@@ -80,6 +80,7 @@ interface ProductFormData {
   slug: string;
   cat: string;
   price: number | string;
+  originalPrice: number | string;
   img: string;
   badge: string;
   desc: string;
@@ -93,6 +94,7 @@ const emptyProductForm: ProductFormData = {
   slug: '',
   cat: '',
   price: '',
+  originalPrice: '',
   img: '',
   badge: '',
   desc: '',
@@ -110,7 +112,7 @@ interface CategoryFormData {
 }
 
 const ICON_OPTIONS = [
-  'LayoutGrid', 'KeyRound', 'Coffee', 'MousePointerClick', 'Box', 'Hand', 'Home', 'Smartphone',
+  'LayoutGrid', 'KeyRound', 'Gift', 'Paintbrush', 'Cpu', 'PenTool',
 ];
 
 const STATUS_LABELS: Record<string, string> = {
@@ -292,6 +294,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
       slug: product.slug,
       cat: product.cat,
       price: product.price,
+      originalPrice: product.originalPrice || '',
       img: product.img,
       badge: product.badge || '',
       desc: product.desc,
@@ -315,6 +318,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
         ...productForm,
         slug,
         price: parseInt(String(productForm.price)),
+        originalPrice: productForm.originalPrice ? parseInt(String(productForm.originalPrice)) : null,
         stock: parseInt(String(productForm.stock)) || 10,
       };
 
@@ -372,6 +376,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
           slug: product.slug,
           cat: product.cat,
           price: product.price,
+          originalPrice: product.originalPrice,
           img: product.img,
           badge: product.badge,
           desc: product.desc,
@@ -639,7 +644,12 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                                 {product.cat}
                               </TableCell>
                               <TableCell className="text-right font-semibold text-thunder-accent text-sm">
-                                {product.price} TND
+                                <div className="flex flex-col items-end">
+                                  <span>{product.price} TND</span>
+                                  {product.originalPrice && (
+                                    <span className="text-[10px] text-thunder-dimmed line-through">{product.originalPrice} TND</span>
+                                  )}
+                                </div>
                               </TableCell>
                               <TableCell>
                                 <div className="flex items-center justify-center gap-1">
@@ -1011,6 +1021,16 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                     type="number"
                     value={productForm.price}
                     onChange={(e) => setProductForm({ ...productForm, price: e.target.value })}
+                    className="h-8 text-sm"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Prix original (promo)</Label>
+                  <Input
+                    type="number"
+                    value={productForm.originalPrice}
+                    onChange={(e) => setProductForm({ ...productForm, originalPrice: e.target.value })}
+                    placeholder="Laisser vide si pas de promo"
                     className="h-8 text-sm"
                   />
                 </div>

@@ -20,7 +20,7 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { name, slug, cat, price, img, badge, desc, stock, colors, media } = body;
+    const { name, slug, cat, price, originalPrice, img, badge, desc, stock, colors, media } = body;
 
     if (!name || !slug || !cat || !price || !img || !desc) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
@@ -32,6 +32,7 @@ export async function POST(request: NextRequest) {
         slug,
         cat,
         price: parseInt(String(price)),
+        originalPrice: originalPrice ? parseInt(String(originalPrice)) : null,
         img,
         badge: badge || null,
         desc,

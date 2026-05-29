@@ -25,6 +25,7 @@ export interface ProductWithRelations {
   slug: string;
   cat: string;
   price: number;
+  originalPrice: number | null;
   img: string;
   badge: string | null;
   desc: string;

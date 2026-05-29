@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus, Truck } from 'lucide-react';
+import { Plus, Truck, Tag } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Product } from '@/lib/data';
@@ -17,12 +17,16 @@ const badgeColors: Record<string, string> = {
   'Nouveau': 'bg-green-500/20 text-green-400 border-green-500/30',
   'Best-seller': 'bg-amber-500/20 text-amber-400 border-amber-500/30',
   'Édition limitée': 'bg-rose-500/20 text-rose-400 border-rose-500/30',
+  'Promo': 'bg-red-500/20 text-red-400 border-red-500/30',
+  'Flash': 'bg-orange-500/20 text-orange-400 border-orange-500/30',
 };
 
 export function ProductCard({ product }: ProductCardProps) {
   const { setSelectedProductId, addToCart, getStock, setCartOpen } = useStore();
   const stock = getStock(product.id);
   const isOutOfStock = stock <= 0;
+  const hasPromo = product.originalPrice && product.originalPrice > product.price;
+  const discount = hasPromo ? Math.round(((product.originalPrice! - product.price) / product.originalPrice!) * 100) : 0;
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -62,6 +66,16 @@ export function ProductCard({ product }: ProductCardProps) {
           className="h-full w-full object-cover product-img-zoom"
           loading="lazy"
         />
+
+        {/* Promo discount badge */}
+        {hasPromo && (
+          <Badge
+            variant="outline"
+            className="absolute top-2 right-2 text-[10px] font-bold bg-red-500/90 text-white border-0 px-2"
+          >
+            -{discount}%
+          </Badge>
+        )}
 
         {/* Badge */}
         {product.badge && (
@@ -117,16 +131,30 @@ export function ProductCard({ product }: ProductCardProps) {
         <h3 className="text-sm font-semibold text-foreground line-clamp-2 leading-tight">
           {product.name}
         </h3>
-        <div className="flex items-center justify-between mt-1">
+        <div className="flex items-center gap-2 mt-1">
           <span className="text-base font-bold text-thunder-accent">
             {product.price} TND
           </span>
+          {hasPromo && (
+            <span className="text-xs text-thunder-dimmed line-through">
+              {product.originalPrice} TND
+            </span>
+          )}
           {stock > 0 && stock <= 3 && (
-            <span className="text-[10px] text-amber-500 font-medium">
+            <span className="text-[10px] text-amber-500 font-medium ml-auto">
               Plus que {stock}
             </span>
           )}
         </div>
+        {/* Promo tag */}
+        {hasPromo && (
+          <div className="flex items-center gap-1 mt-0.5">
+            <Tag className="h-3 w-3 text-red-400" />
+            <span className="text-[10px] font-medium text-red-400">
+              Économisez {product.originalPrice! - product.price} TND
+            </span>
+          </div>
+        )}
       </div>
     </motion.div>
   );

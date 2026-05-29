@@ -22,7 +22,7 @@ const IMAGES = {
   tigerV2: "https://z-cdn-media.chatglm.cn/files/d8ae188b-9b0f-4a40-a693-63332cd4c847.jpg?auth_key=1880014408-1dc6b378a9564340a60bc9a0f92f88bc-0-1d2f6accffc5928292735f813446ed78",
   tigerV3: "https://z-cdn-media.chatglm.cn/files/8b495427-deac-409d-90c0-d4d3d3e31e57.jpg?auth_key=1880014408-1fc1718079c64617bb326572edb9c52f-0-48d1c69c6ca392fbd7c315aefcc67793",
   tigerV4: "https://z-cdn-media.chatglm.cn/files/b08d5e76-b127-46dd-83b5-094046777c49.jpg?auth_key=1880014408-13088ff1127c41d78233c687f4afbd53-0-4d99f17e3672a09bd5fdb7271202e6b1",
-  tigerV5: "https://z-cdn-media.chatglm.cn/files/c64cff4b-331a-46ca-ada4-c049811e131f.jpg?auth_key=1880014408-9826312c9d3b4e54afe46fa856e3f18c-0-dace75ff4969060a085ea682e4fc880e",
+  tigerV5: "https://z-cdn-media.chatglm.cn/files/c64cff4b-331a-46ca-ada4-c049811e131f.jpg?auth_key=1880014408-9826312c9d3b4e54afe46fa856e3f18c-0-dace75ff4989060a085ea682e4fc880e",
   tigerV6: "https://z-cdn-media.chatglm.cn/files/a9253d65-55eb-41cd-b86d-a04916f34f23.jpg?auth_key=1880014408-5a756cd941be48ff86479d01d8fbc61d-0-53a5de6bc4822030251f2fdc1cefd6e2",
   lionV1: "https://z-cdn-media.chatglm.cn/files/5e4b27d4-712b-41b0-b6d8-0160697778e0.jpg?auth_key=1880015302-2a22bd092f0948c1ab4d37cb4ecfa06d-0-4acf3ce453b69d752b4272dc9d1193c9",
   lionV2: "https://z-cdn-media.chatglm.cn/files/92391386-1e86-4843-b5b6-889c52bfa9b4.jpg?auth_key=1880015302-0c871cc8833d460f8659ee166a81086d-0-1f9312226fe1c4e464d28628518724da",
@@ -35,16 +35,14 @@ const IMAGES = {
 async function main() {
   console.log('🌱 Seeding database...');
 
-  // Seed Categories
+  // Seed Categories - Updated to match 3dworld.tn style navigation
   const categoriesData = [
     { id: "all", name: "Tous les modèles", icon: "LayoutGrid", order: 0 },
-    { id: "keychain", name: "Porte-clés flexibles", icon: "KeyRound", order: 1 },
-    { id: "cupholder", name: "Supports de tasses", icon: "Coffee", order: 2 },
-    { id: "clicker", name: "Clickers", icon: "MousePointerClick", order: 3 },
-    { id: "cube", name: "Cubes & Jouets", icon: "Box", order: 4 },
-    { id: "fidget", name: "Fidgets", icon: "Hand", order: 5 },
-    { id: "homedecor", name: "Maison & Décoration", icon: "Home", order: 6 },
-    { id: "mobile", name: "Supports Mobiles", icon: "Smartphone", order: 7 },
+    { id: "keychain", name: "Porte-clés", icon: "KeyRound", order: 1 },
+    { id: "gifts", name: "Cadeaux", icon: "Gift", order: 2 },
+    { id: "homedecor", name: "Décoration", icon: "Paintbrush", order: 3 },
+    { id: "gadgets", name: "Gadgets", icon: "Cpu", order: 4 },
+    { id: "custom3d", name: "3D sur Mesure", icon: "PenTool", order: 5 },
   ];
 
   for (const cat of categoriesData) {
@@ -56,11 +54,12 @@ async function main() {
   }
   console.log('✅ Categories seeded');
 
-  // Seed Products
+  // Seed Products - Updated with new categories and promo prices
   const productsData = [
+    // === PORTE-CLÉS ===
     {
-      id: 1, name: "Renard Flexible", slug: "renard-flexible", cat: "keychain", price: 15, img: IMAGES.foxV1,
-      badge: "Populaire",
+      id: 1, name: "Renard Flexible", slug: "renard-flexible", cat: "keychain", price: 12, originalPrice: 15, img: IMAGES.foxV1,
+      badge: "Flash",
       desc: "Porte-clés renard super flexible. Orange, blanc et noir avec articulation fluide.",
       stock: 10,
       colors: [],
@@ -72,8 +71,8 @@ async function main() {
       ],
     },
     {
-      id: 2, name: "Tigre Flexible — Taro", slug: "tigre-flexible-taro", cat: "keychain", price: 15, img: IMAGES.tigerV1,
-      badge: "Nouveau",
+      id: 2, name: "Tigre Flexible — Taro", slug: "tigre-flexible-taro", cat: "keychain", price: 12, originalPrice: 15, img: IMAGES.tigerV1,
+      badge: "Flash",
       desc: "Porte-clés tigre magnétique super flexible Taro. Rayures orange, blanc et noir.",
       stock: 10,
       colors: [],
@@ -87,8 +86,8 @@ async function main() {
       ],
     },
     {
-      id: 3, name: "Lion Flexible", slug: "lion-flexible", cat: "keychain", price: 15, img: IMAGES.lionV1,
-      badge: "Nouveau",
+      id: 3, name: "Lion Flexible", slug: "lion-flexible", cat: "keychain", price: 12, originalPrice: 15, img: IMAGES.lionV1,
+      badge: "Flash",
       desc: "Porte-clés lion magnétique super flexible. Brun-orange avec crinière détaillée.",
       stock: 10,
       colors: [],
@@ -99,67 +98,12 @@ async function main() {
         { type: "image", url: IMAGES.lionV4, order: 3 },
       ],
     },
+
+    // === CADEAUX ===
     {
-      id: 4, name: "Support Pieuvre Articulé", slug: "support-pieuvre-articule", cat: "cupholder", price: 25, img: IMAGES.octopusS,
-      badge: "Populaire",
-      desc: "Support de tasse articulé en forme de pieuvre. 2 couleurs au choix.",
-      stock: 10,
-      colors: [
-        { colorId: "salmon", name: "Saumon", img: IMAGES.octopusS },
-        { colorId: "yellow", name: "Jaune", img: IMAGES.octopusY },
-      ],
-      media: [
-        { type: "image", url: IMAGES.octopusS, order: 0 },
-      ],
-    },
-    {
-      id: 5, name: "Clicker Champignon Mario", slug: "clicker-champignon-mario", cat: "clicker", price: 12, img: IMAGES.mario,
-      badge: "Best-seller",
-      desc: "Clicker champignon style Super Mario. Son clic craquant ! 3 couleurs.",
-      stock: 10,
-      colors: [
-        { colorId: "red", name: "Rouge", img: IMAGES.mario },
-        { colorId: "blue", name: "Bleu", img: IMAGES.mario },
-        { colorId: "yellow", name: "Jaune", img: IMAGES.mario },
-      ],
-      media: [
-        { type: "image", url: IMAGES.mario, order: 0 },
-      ],
-    },
-    {
-      id: 6, name: "Cube Puzzle Géométrique — Or", slug: "cube-puzzle-geometrique-or", cat: "cube", price: 22, img: IMAGES.cube,
-      badge: "Populaire",
-      desc: "Cube puzzle géométrique intriqué avec pièces dorées et turquoise.",
-      stock: 10,
-      colors: [],
-      media: [
-        { type: "image", url: IMAGES.cube, order: 0 },
-      ],
-    },
-    {
-      id: 7, name: "Fleur Articulée Jaune", slug: "fleur-articulee-jaune", cat: "fidget", price: 16, img: IMAGES.fid,
-      badge: "Populaire",
-      desc: "Fleur articulée jaune. Les pétales s'ouvrent et se ferment en douceur.",
-      stock: 10,
-      colors: [],
-      media: [
-        { type: "image", url: IMAGES.fid, order: 0 },
-      ],
-    },
-    {
-      id: 8, name: "Tableau Islamique Calligraphie", slug: "tableau-islamique-calligraphie", cat: "homedecor", price: 45, img: IMAGES.isl,
-      badge: "Populaire",
-      desc: "Tableau mural islamique circulaire avec calligraphie arabe blanche.",
-      stock: 10,
-      colors: [],
-      media: [
-        { type: "image", url: IMAGES.isl, order: 0 },
-      ],
-    },
-    {
-      id: 14, name: "Tirelire Bateau Pirate – Gardien du Trésor", slug: "tirelire-bateau-pirate", cat: "homedecor", price: 90, img: IMAGES.boatM,
-      badge: "Édition limitée",
-      desc: "Magnifique tirelire bateau pirate 3D imprimé. Coque détaillée, voiles blanches, mâts. Édition limitée à 5 exemplaires.",
+      id: 14, name: "Tirelire Bateau Pirate – Gardien du Trésor", slug: "tirelire-bateau-pirate", cat: "gifts", price: 30, originalPrice: 50, img: IMAGES.boatM,
+      badge: "Promo",
+      desc: "Magnifique tirelire bateau pirate 3D imprimé. Coque détaillée, voiles blanches, mâts. Le cadeau parfait pour les amateurs de piraterie !",
       stock: 5,
       colors: [
         { colorId: "marron", name: "Marron", img: IMAGES.boatM },
@@ -171,9 +115,80 @@ async function main() {
       ],
     },
     {
-      id: 9, name: "Support Robot Mecha", slug: "support-robot-mecha", cat: "mobile", price: 25, img: IMAGES.mob,
+      id: 6, name: "Cube Puzzle Géométrique — Or", slug: "cube-puzzle-geometrique-or", cat: "gifts", price: 22, img: IMAGES.cube,
       badge: "Populaire",
-      desc: "Support téléphone robot mecha noir et or avec rangement câble.",
+      desc: "Cube puzzle géométrique intriqué avec pièces dorées et turquoise. Un cadeau intellectuel et décoratif.",
+      stock: 10,
+      colors: [],
+      media: [
+        { type: "image", url: IMAGES.cube, order: 0 },
+      ],
+    },
+    {
+      id: 8, name: "Tableau Islamique Calligraphie", slug: "tableau-islamique-calligraphie", cat: "gifts", price: 30, originalPrice: 45, img: IMAGES.isl,
+      badge: "Promo",
+      desc: "Tableau mural islamique circulaire avec calligraphie arabe blanche. Un cadeau spirituel et élégant.",
+      stock: 10,
+      colors: [],
+      media: [
+        { type: "image", url: IMAGES.isl, order: 0 },
+      ],
+    },
+
+    // === DÉCORATION ===
+    {
+      id: 17, name: "Tableau Islamique Calligraphie — Grand", slug: "tableau-islamique-grand", cat: "homedecor", price: 30, originalPrice: 50, img: IMAGES.isl,
+      badge: "Promo",
+      desc: "Tableau mural islamique grand format avec calligraphie arabe détaillée. Pièce maîtresse pour votre intérieur.",
+      stock: 8,
+      colors: [],
+      media: [
+        { type: "image", url: IMAGES.isl, order: 0 },
+      ],
+    },
+    {
+      id: 7, name: "Fleur Articulée Jaune", slug: "fleur-articulee-jaune", cat: "homedecor", price: 16, img: IMAGES.fid,
+      badge: "Populaire",
+      desc: "Fleur articulée jaune. Les pétales s'ouvrent et se ferment en douceur. Parfaite comme décoration ou gadget anti-stress.",
+      stock: 10,
+      colors: [],
+      media: [
+        { type: "image", url: IMAGES.fid, order: 0 },
+      ],
+    },
+
+    // === GADGETS ===
+    {
+      id: 4, name: "Support Pieuvre Articulé", slug: "support-pieuvre-articule", cat: "gadgets", price: 25, img: IMAGES.octopusS,
+      badge: "Populaire",
+      desc: "Support de tasse articulé en forme de pieuvre. 2 couleurs au choix. Un gadget pratique et fun !",
+      stock: 10,
+      colors: [
+        { colorId: "salmon", name: "Saumon", img: IMAGES.octopusS },
+        { colorId: "yellow", name: "Jaune", img: IMAGES.octopusY },
+      ],
+      media: [
+        { type: "image", url: IMAGES.octopusS, order: 0 },
+      ],
+    },
+    {
+      id: 5, name: "Clicker Champignon Mario", slug: "clicker-champignon-mario", cat: "gadgets", price: 12, img: IMAGES.mario,
+      badge: "Best-seller",
+      desc: "Clicker champignon style Super Mario. Son clic craquant ! 3 couleurs. Le gadget fidget incontournable !",
+      stock: 10,
+      colors: [
+        { colorId: "red", name: "Rouge", img: IMAGES.mario },
+        { colorId: "blue", name: "Bleu", img: IMAGES.mario },
+        { colorId: "yellow", name: "Jaune", img: IMAGES.mario },
+      ],
+      media: [
+        { type: "image", url: IMAGES.mario, order: 0 },
+      ],
+    },
+    {
+      id: 9, name: "Support Robot Mecha", slug: "support-robot-mecha", cat: "gadgets", price: 25, img: IMAGES.mob,
+      badge: "Populaire",
+      desc: "Support téléphone robot mecha noir et or avec rangement câble. Un gadget geek par excellence !",
       stock: 10,
       colors: [],
       media: [
@@ -181,9 +196,9 @@ async function main() {
       ],
     },
     {
-      id: 15, name: "Support Smartphone Miniature", slug: "support-smartphone-miniature", cat: "mobile", price: 18, img: IMAGES.mini,
+      id: 15, name: "Support Smartphone Miniature", slug: "support-smartphone-miniature", cat: "gadgets", price: 18, img: IMAGES.mini,
       badge: "Nouveau",
-      desc: "Support smartphone miniature pliable, léger et portable. Plusieurs couleurs disponibles. Idéal pour voyages et usage quotidien.",
+      desc: "Support smartphone miniature pliable, léger et portable. Idéal pour voyages et usage quotidien.",
       stock: 10,
       colors: [],
       media: [
@@ -191,9 +206,9 @@ async function main() {
       ],
     },
     {
-      id: 16, name: "Support Téléphone Inclinable", slug: "support-telephone-inclinable", cat: "mobile", price: 28, img: IMAGES.gear,
+      id: 16, name: "Support Téléphone Inclinable", slug: "support-telephone-inclinable", cat: "gadgets", price: 28, img: IMAGES.gear,
       badge: "Populaire",
-      desc: "Support téléphone inclinable créatif en forme de engrenage. Design créatif noir avec pièces bleues. Robuste et stable, compatible tous smartphones.",
+      desc: "Support téléphone inclinable créatif en forme de engrenage. Design créatif noir avec pièces bleues.",
       stock: 10,
       colors: [],
       media: [
@@ -214,6 +229,7 @@ async function main() {
           name: p.name,
           cat: p.cat,
           price: p.price,
+          originalPrice: p.originalPrice ?? null,
           img: p.img,
           badge: p.badge,
           desc: p.desc,
@@ -235,13 +251,14 @@ async function main() {
       }
     } else {
       // Create new product
-      const product = await prisma.product.create({
+      await prisma.product.create({
         data: {
           id: p.id,
           name: p.name,
           slug: p.slug,
           cat: p.cat,
           price: p.price,
+          originalPrice: p.originalPrice ?? null,
           img: p.img,
           badge: p.badge,
           desc: p.desc,
@@ -257,6 +274,16 @@ async function main() {
     }
   }
   console.log('✅ Products seeded');
+
+  // Clean up old categories that are no longer used
+  const validCatIds = categoriesData.map(c => c.id);
+  const allCats = await prisma.category.findMany();
+  for (const cat of allCats) {
+    if (!validCatIds.includes(cat.id)) {
+      await prisma.category.delete({ where: { id: cat.id } });
+    }
+  }
+  console.log('✅ Old categories cleaned up');
 
   // Seed Delivery Zones
   const deliveryZonesData = [

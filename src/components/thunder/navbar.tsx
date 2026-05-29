@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Zap, Search, ShoppingCart, Menu, X, Sparkles, Film, Phone, Settings } from 'lucide-react';
+import { Zap, Search, ShoppingCart, Menu, X, Settings, Home, KeyRound, Gift, Paintbrush, Cpu, PenTool, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -9,15 +9,39 @@ import { useStore } from '@/lib/store';
 import { ThemeToggle } from './theme-toggle';
 
 interface NavbarProps {
-  onExploreClick: () => void;
-  onReelsClick: () => void;
+  onHomeClick: () => void;
   onContactClick: () => void;
 }
 
-export function Navbar({ onExploreClick, onReelsClick, onContactClick }: NavbarProps) {
-  const { getCartCount, setCartOpen, searchQuery, setSearchQuery, mobileSidebarOpen, setMobileSidebarOpen, setAdminOpen } = useStore();
+const navItems = [
+  { id: 'home', label: 'Accueil', icon: Home },
+  { id: 'keychain', label: 'Porte clés', icon: KeyRound },
+  { id: 'gifts', label: 'Cadeaux', icon: Gift },
+  { id: 'homedecor', label: 'Décoration', icon: Paintbrush },
+  { id: 'gadgets', label: 'Gadgets', icon: Cpu },
+  { id: 'custom3d', label: '3D sur Mesure', icon: PenTool },
+  { id: 'contact', label: 'Contact', icon: Phone },
+];
+
+export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
+  const { getCartCount, setCartOpen, searchQuery, setSearchQuery, mobileSidebarOpen, setMobileSidebarOpen, setAdminOpen, setSelectedCategory } = useStore();
   const cartCount = getCartCount();
   const [searchFocused, setSearchFocused] = useState(false);
+
+  const handleNavClick = (id: string) => {
+    if (id === 'home') {
+      onHomeClick();
+    } else if (id === 'contact') {
+      onContactClick();
+    } else if (id === 'custom3d') {
+      onContactClick();
+    } else {
+      setSelectedCategory(id);
+      // Scroll to products section
+      const el = document.getElementById('explorer');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-xl transition-theme">
@@ -34,7 +58,7 @@ export function Navbar({ onExploreClick, onReelsClick, onContactClick }: NavbarP
         </Button>
 
         {/* Logo */}
-        <div className="flex items-center gap-2 mr-2">
+        <div className="flex items-center gap-2 mr-2 shrink-0">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-thunder-accent">
             <Zap className="h-5 w-5 text-white" />
           </div>
@@ -44,34 +68,37 @@ export function Navbar({ onExploreClick, onReelsClick, onContactClick }: NavbarP
           </span>
         </div>
 
+        {/* Nav links - desktop */}
+        <nav className="hidden md:flex items-center gap-0.5">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Button
+                key={item.id}
+                variant="ghost"
+                size="sm"
+                onClick={() => handleNavClick(item.id)}
+                className="text-xs gap-1 text-thunder-dimmed hover:text-thunder-accent px-2"
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {item.label}
+              </Button>
+            );
+          })}
+        </nav>
+
         {/* Search */}
-        <div className={`relative flex-1 max-w-md mx-2 transition-all ${searchFocused ? 'scale-[1.02]' : ''}`}>
+        <div className={`relative flex-1 max-w-xs mx-2 transition-all ${searchFocused ? 'scale-[1.02]' : ''}`}>
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-thunder-dimmed" />
           <Input
-            placeholder="Rechercher un produit..."
+            placeholder="Rechercher..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onFocus={() => setSearchFocused(true)}
             onBlur={() => setSearchFocused(false)}
-            className="pl-9 h-9 bg-card border-border focus:border-thunder-accent transition-all"
+            className="pl-9 h-9 bg-card border-border focus:border-thunder-accent transition-all text-sm"
           />
         </div>
-
-        {/* Nav links - desktop */}
-        <nav className="hidden md:flex items-center gap-1">
-          <Button variant="ghost" size="sm" onClick={onExploreClick} className="text-sm gap-1.5 text-thunder-dimmed hover:text-thunder-accent">
-            <Sparkles className="h-4 w-4" />
-            Explorer
-          </Button>
-          <Button variant="ghost" size="sm" onClick={onReelsClick} className="text-sm gap-1.5 text-thunder-dimmed hover:text-thunder-accent">
-            <Film className="h-4 w-4" />
-            Reels
-          </Button>
-          <Button variant="ghost" size="sm" onClick={onContactClick} className="text-sm gap-1.5 text-thunder-dimmed hover:text-thunder-accent">
-            <Phone className="h-4 w-4" />
-            Contact
-          </Button>
-        </nav>
 
         <div className="flex items-center gap-1 ml-auto">
           <ThemeToggle />
@@ -114,6 +141,32 @@ export function Navbar({ onExploreClick, onReelsClick, onContactClick }: NavbarP
           </Button>
         </div>
       </div>
+
+      {/* Mobile nav menu */}
+      {mobileSidebarOpen && (
+        <div className="md:hidden border-t border-border bg-background/95 backdrop-blur-xl">
+          <div className="flex flex-col py-2 px-4 gap-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Button
+                  key={item.id}
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    handleNavClick(item.id);
+                    setMobileSidebarOpen(false);
+                  }}
+                  className="justify-start text-sm gap-2 text-thunder-dimmed hover:text-thunder-accent"
+                >
+                  <Icon className="h-4 w-4" />
+                  {item.label}
+                </Button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </header>
   );
 }

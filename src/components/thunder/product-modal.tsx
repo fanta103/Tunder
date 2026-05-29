@@ -21,6 +21,7 @@ function toProduct(p: ProductWithRelations): Product {
     name: p.name,
     cat: p.cat,
     price: p.price,
+    originalPrice: p.originalPrice ?? undefined,
     img: p.img,
     badge: p.badge || '',
     desc: p.desc,
@@ -115,6 +116,8 @@ export function ProductModal() {
     'Nouveau': 'bg-green-500/20 text-green-400 border-green-500/30',
     'Best-seller': 'bg-amber-500/20 text-amber-400 border-amber-500/30',
     'Édition limitée': 'bg-rose-500/20 text-rose-400 border-rose-500/30',
+    'Promo': 'bg-red-500/20 text-red-400 border-red-500/30',
+    'Flash': 'bg-orange-500/20 text-orange-400 border-orange-500/30',
   };
 
   const freeZoneList = settings?.freeZones ? settings.freeZones.split(',').map((z) => z.trim()) : ['Nabeul Centre', 'Soliman', 'Grombalia'];
@@ -231,8 +234,20 @@ export function ProductModal() {
             </div>
 
             {/* Price */}
-            <div className="text-2xl font-bold text-thunder-accent">
-              {product.price} <span className="text-sm font-normal text-thunder-dimmed">TND</span>
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl font-bold text-thunder-accent">
+                {product.price} <span className="text-sm font-normal text-thunder-dimmed">TND</span>
+              </span>
+              {product.originalPrice && product.originalPrice > product.price && (
+                <>
+                  <span className="text-base text-thunder-dimmed line-through">
+                    {product.originalPrice} TND
+                  </span>
+                  <Badge className="bg-red-500/20 text-red-400 border-red-500/30 text-[10px] border" variant="outline">
+                    -{Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
+                  </Badge>
+                </>
+              )}
             </div>
 
             {/* Color selector */}

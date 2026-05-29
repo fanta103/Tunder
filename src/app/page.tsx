@@ -4,11 +4,13 @@ import { useRef, useCallback } from 'react';
 import { Navbar } from '@/components/thunder/navbar';
 import { HeroCarousel } from '@/components/thunder/hero-carousel';
 import { FreeBanner } from '@/components/thunder/free-banner';
+import { FlashBanner } from '@/components/thunder/flash-banner';
 import { Sidebar } from '@/components/thunder/sidebar';
 import { ProductGrid } from '@/components/thunder/product-grid';
 import { CartDrawer } from '@/components/thunder/cart-drawer';
 import { ProductModal } from '@/components/thunder/product-modal';
 import { ReelsSection } from '@/components/thunder/reels-section';
+import { TestimonialsSection } from '@/components/thunder/testimonials-section';
 import { ContactSection } from '@/components/thunder/contact-section';
 import { Footer } from '@/components/thunder/footer';
 import { WhatsAppButton } from '@/components/thunder/whatsapp-button';
@@ -16,17 +18,12 @@ import { AdminDashboard } from '@/components/thunder/admin-dashboard';
 import { useStore } from '@/lib/store';
 
 export default function Home() {
-  const exploreRef = useRef<HTMLDivElement>(null);
-  const reelsRef = useRef<HTMLDivElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
   const contactRef = useRef<HTMLDivElement>(null);
   const { adminOpen, setAdminOpen } = useStore();
 
-  const scrollToExplore = useCallback(() => {
-    exploreRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, []);
-
-  const scrollToReels = useCallback(() => {
-    reelsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const scrollToTop = useCallback(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const scrollToContact = useCallback(() => {
@@ -35,10 +32,12 @@ export default function Home() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
+      {/* Anchor for scroll to top */}
+      <div ref={topRef} />
+
       {/* Navbar */}
       <Navbar
-        onExploreClick={scrollToExplore}
-        onReelsClick={scrollToReels}
+        onHomeClick={scrollToTop}
         onContactClick={scrollToContact}
       />
 
@@ -46,7 +45,10 @@ export default function Home() {
       <main className="flex-1 pt-16">
         {/* Hero section */}
         <div className="mx-auto max-w-7xl px-4 pt-4">
-          <HeroCarousel onCategoryClick={scrollToExplore} />
+          <HeroCarousel onCategoryClick={() => {
+            const el = document.getElementById('explorer');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }} />
         </div>
 
         {/* Free delivery banner */}
@@ -54,16 +56,26 @@ export default function Home() {
           <FreeBanner />
         </div>
 
+        {/* Flash Sale Banner */}
+        <div className="mx-auto max-w-7xl px-4 mt-4">
+          <FlashBanner />
+        </div>
+
         {/* Product section */}
-        <div id="explorer" ref={exploreRef} className="mx-auto max-w-7xl px-4 py-6">
+        <div id="explorer" className="mx-auto max-w-7xl px-4 py-6">
           <div className="flex gap-4">
             <Sidebar />
             <ProductGrid />
           </div>
         </div>
 
+        {/* Testimonials section */}
+        <div className="mx-auto max-w-7xl px-4">
+          <TestimonialsSection />
+        </div>
+
         {/* Reels section */}
-        <div ref={reelsRef} className="mx-auto max-w-7xl px-4">
+        <div className="mx-auto max-w-7xl px-4">
           <ReelsSection />
         </div>
 

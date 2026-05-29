@@ -1,6 +1,6 @@
 'use client';
 
-import { LayoutGrid, KeyRound, Coffee, MousePointerClick, Box, Hand, Home, Smartphone, Truck } from 'lucide-react';
+import { LayoutGrid, KeyRound, Gift, Paintbrush, Cpu, PenTool, Truck } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
 import { cn } from '@/lib/utils';
@@ -10,12 +10,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 const iconMap: Record<string, React.ElementType> = {
   LayoutGrid,
   KeyRound,
-  Coffee,
-  MousePointerClick,
-  Box,
-  Hand,
-  Home,
-  Smartphone,
+  Gift,
+  Paintbrush,
+  Cpu,
+  PenTool,
 };
 
 export function Sidebar() {
@@ -33,7 +31,7 @@ export function Sidebar() {
         <h3 className="text-xs font-semibold text-thunder-dimmed uppercase tracking-wider mb-2 px-3">
           Catégories
         </h3>
-        {Array.from({ length: 7 }).map((_, i) => (
+        {Array.from({ length: 6 }).map((_, i) => (
           <Skeleton key={i} className="h-9 w-full rounded-lg" />
         ))}
       </aside>

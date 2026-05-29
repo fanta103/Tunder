@@ -55,6 +55,7 @@ export interface Product {
   name: string;
   cat: string;
   price: number;
+  originalPrice?: number;
   img: string;
   badge: string;
   desc: string;

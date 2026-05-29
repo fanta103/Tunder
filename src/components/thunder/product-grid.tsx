@@ -19,6 +19,7 @@ function toProduct(p: ProductWithRelations): Product {
     name: p.name,
     cat: p.cat,
     price: p.price,
+    originalPrice: p.originalPrice ?? undefined,
     img: p.img,
     badge: p.badge || '',
     desc: p.desc,
@@ -90,12 +91,10 @@ export function ProductGrid() {
   const mobileCategories = useMemo(() => {
     const emojiMap: Record<string, string> = {
       keychain: '🔑',
-      cupholder: '☕',
-      clicker: '👆',
-      cube: '🧊',
-      fidget: '✋',
-      homedecor: '🏠',
-      mobile: '📱',
+      gifts: '🎁',
+      homedecor: '🎨',
+      gadgets: '⚙️',
+      custom3d: '🛠️',
     };
     return [
       { id: 'all', name: 'Tous' },
