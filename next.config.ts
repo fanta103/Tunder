@@ -1,12 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "standalone",
-  /* config options here */
-  typescript: {
-    ignoreBuildErrors: true,
+  reactStrictMode: true,
+  images: {
+    remotePatterns: [
+      { protocol: 'https', hostname: 'z-cdn-media.chatglm.cn' },
+      { protocol: 'https', hostname: 'makerworld.bblmw.com' },
+    ],
   },
-  reactStrictMode: false,
 };
 
 export default nextConfig;

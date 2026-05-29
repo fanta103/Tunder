@@ -61,6 +61,8 @@ import {
   X,
   Database,
   Loader2,
+  Lock,
+  LogOut,
 } from 'lucide-react';
 import { useSiteData, type ProductWithRelations, type CategoryDB, type DeliveryZoneDB } from '@/lib/use-data';
 import { useQueryClient } from '@tanstack/react-query';
@@ -130,6 +132,59 @@ const STATUS_COLORS: Record<string, string> = {
 export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
   const { products, categories, deliveryZones, settings, isLoading, refetch } = useSiteData();
   const queryClient = useQueryClient();
+
+  // Admin auth state
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [loginInput, setLoginInput] = useState('');
+  const [loginError, setLoginError] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  // Load token from localStorage on mount
+  useEffect(() => {
+    const stored = localStorage.getItem('thunder3d-admin-token');
+    if (stored) {
+      setAdminToken(stored);
+      setIsAuthenticated(true);
+    }
+  }, []);
+
+  const handleLogin = () => {
+    if (loginInput.trim()) {
+      localStorage.setItem('thunder3d-admin-token', loginInput.trim());
+      setAdminToken(loginInput.trim());
+      setIsAuthenticated(true);
+      setLoginInput('');
+      setLoginError(false);
+    } else {
+      setLoginError(true);
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('thunder3d-admin-token');
+    setAdminToken(null);
+    setIsAuthenticated(false);
+    setLoginInput('');
+  };
+
+  // Helper to get auth headers
+  const getAuthHeaders = (): Record<string, string> => {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (adminToken) {
+      headers['Authorization'] = `Bearer ${adminToken}`;
+    }
+    return headers;
+  };
+
+  // Helper to check for 401 and force re-login
+  const checkAuthResponse = (res: Response) => {
+    if (res.status === 401) {
+      handleLogout();
+      throw new Error('Unauthorized');
+    }
+  };
 
   // Products tab state
   const [productSearch, setProductSearch] = useState('');
@@ -266,17 +321,19 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
       if (editingProduct) {
         const res = await fetch(`/api/products/${editingProduct.id}`, {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders(),
           body: JSON.stringify(payload),
         });
+        checkAuthResponse(res);
         if (!res.ok) throw new Error();
         toast.success('Produit mis à jour');
       } else {
         const res = await fetch('/api/products', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders(),
           body: JSON.stringify(payload),
         });
+        checkAuthResponse(res);
         if (!res.ok) throw new Error();
         toast.success('Produit créé');
       }
@@ -293,7 +350,8 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
   const handleDeleteProduct = async () => {
     if (!deleteProductDialog) return;
     try {
-      const res = await fetch(`/api/products/${deleteProductDialog.id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/products/${deleteProductDialog.id}`, { method: 'DELETE', headers: getAuthHeaders() });
+      checkAuthResponse(res);
       if (!res.ok) throw new Error();
       toast.success('Produit supprimé');
       setDeleteProductDialog(null);
@@ -308,7 +366,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
     try {
       const res = await fetch(`/api/products/${product.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(),
         body: JSON.stringify({
           name: product.name,
           slug: product.slug,
@@ -322,6 +380,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
           media: product.media.map((m) => ({ type: m.type, url: m.url, order: m.order })),
         }),
       });
+      checkAuthResponse(res);
       if (!res.ok) throw new Error();
       queryClient.invalidateQueries({ queryKey: ['products'] });
       toast.success(`Stock mis à jour : ${newStock}`);
@@ -350,11 +409,12 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
     }
     try {
       // Use upsert via settings-like approach - for now just update if exists
-      await fetch('/api/categories', {
+      const res = await fetch('/api/categories', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(),
         body: JSON.stringify(categoryForm),
       });
+      checkAuthResponse(res);
       toast.success(editingCategory ? 'Catégorie mise à jour' : 'Catégorie créée');
       setCategoryDialogOpen(false);
       queryClient.invalidateQueries({ queryKey: ['categories'] });
@@ -366,7 +426,8 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
   const handleDeleteCategory = async () => {
     if (!deleteCategoryDialog) return;
     try {
-      await fetch(`/api/categories/${deleteCategoryDialog.id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/categories/${deleteCategoryDialog.id}`, { method: 'DELETE', headers: getAuthHeaders() });
+      checkAuthResponse(res);
       toast.success('Catégorie supprimée');
       setDeleteCategoryDialog(null);
       queryClient.invalidateQueries({ queryKey: ['categories'] });
@@ -380,9 +441,10 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
     try {
       const res = await fetch(`/api/orders/${orderId}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(),
         body: JSON.stringify({ status }),
       });
+      checkAuthResponse(res);
       if (!res.ok) throw new Error();
       toast.success('Statut mis à jour');
       loadOrders();
@@ -397,9 +459,10 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
     try {
       const res = await fetch('/api/settings', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(),
         body: JSON.stringify(settingsForm),
       });
+      checkAuthResponse(res);
       if (!res.ok) throw new Error();
       toast.success('Paramètres sauvegardés');
       queryClient.invalidateQueries({ queryKey: ['settings'] });
@@ -414,7 +477,8 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
   const handleSeed = async () => {
     setSeeding(true);
     try {
-      const res = await fetch('/api/seed', { method: 'POST' });
+      const res = await fetch('/api/seed', { method: 'POST', headers: getAuthHeaders() });
+      checkAuthResponse(res);
       if (!res.ok) throw new Error();
       toast.success('Base de données réinitialisée');
       refetch();
@@ -436,11 +500,55 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full sm:max-w-3xl p-0">
         <SheetHeader className="p-4 pb-2 border-b border-border">
-          <SheetTitle className="flex items-center gap-2">
-            <Settings className="h-5 w-5 text-thunder-accent" />
-            Administration
+          <SheetTitle className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Settings className="h-5 w-5 text-thunder-accent" />
+              Administration
+            </div>
+            {isAuthenticated && (
+              <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-thunder-dimmed" onClick={handleLogout}>
+                <LogOut className="h-3.5 w-3.5" />
+                Déconnexion
+              </Button>
+            )}
           </SheetTitle>
         </SheetHeader>
+
+        {!isAuthenticated ? (
+          <div className="flex flex-col items-center justify-center h-[calc(100vh-4rem)] p-8">
+            <div className="w-full max-w-sm space-y-6">
+              <div className="flex flex-col items-center gap-3">
+                <div className="h-16 w-16 rounded-full bg-thunder-accent/15 flex items-center justify-center">
+                  <Lock className="h-8 w-8 text-thunder-accent" />
+                </div>
+                <h2 className="text-lg font-semibold">Accès administrateur</h2>
+                <p className="text-sm text-thunder-dimmed text-center">
+                  Entrez la clé d&apos;administration pour accéder au tableau de bord.
+                </p>
+              </div>
+              <div className="space-y-3">
+                <Input
+                  type="password"
+                  placeholder="Clé d'administration"
+                  value={loginInput}
+                  onChange={(e) => { setLoginInput(e.target.value); setLoginError(false); }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') handleLogin(); }}
+                  className="h-10 text-center"
+                />
+                {loginError && (
+                  <p className="text-xs text-destructive text-center">Veuillez entrer une clé valide</p>
+                )}
+                <Button
+                  className="w-full bg-thunder-accent hover:bg-thunder-accent-light text-white gap-2"
+                  onClick={handleLogin}
+                >
+                  <Lock className="h-4 w-4" />
+                  Déverrouiller
+                </Button>
+              </div>
+            </div>
+          </div>
+        ) : (
 
         <Tabs defaultValue="products" className="flex flex-col h-[calc(100vh-4rem)]">
           <div className="px-4 pt-2">
@@ -845,8 +953,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
             </ScrollArea>
           </TabsContent>
         </Tabs>
-
-        {/* Product Dialog */}
+        )}
         <Dialog open={productDialogOpen} onOpenChange={setProductDialogOpen}>
           <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
             <DialogHeader>
