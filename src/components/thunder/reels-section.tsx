@@ -1,10 +1,44 @@
 'use client';
 
 import { Play } from 'lucide-react';
-import { reels } from '@/lib/data';
+import { useSiteData } from '@/lib/use-data';
 import { motion } from 'framer-motion';
+import { useMemo } from 'react';
+
+interface Reel {
+  img: string;
+  title: string;
+}
 
 export function ReelsSection() {
+  const { products, isLoading } = useSiteData();
+
+  // Auto-generate reels from product media
+  const reels = useMemo<Reel[]>(() => {
+    const reelItems: Reel[] = [];
+    products.forEach((product) => {
+      // Use the first media image for each product as a reel
+      if (product.media.length > 0) {
+        reelItems.push({
+          img: product.media[0].url,
+          title: product.name,
+        });
+      }
+      // Also add subsequent media as additional reels
+      product.media.slice(1).forEach((m) => {
+        if (m.type === 'image') {
+          reelItems.push({
+            img: m.url,
+            title: product.name,
+          });
+        }
+      });
+    });
+    return reelItems;
+  }, [products]);
+
+  if (isLoading || reels.length === 0) return null;
+
   return (
     <section id="reels" className="py-8">
       <div className="flex items-center gap-3 mb-6">
@@ -22,7 +56,7 @@ export function ReelsSection() {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ delay: i * 0.05 }}
+            transition={{ delay: Math.min(i * 0.05, 0.5) }}
             className="group relative aspect-[9/16] rounded-xl overflow-hidden bg-card cursor-pointer"
           >
             <img

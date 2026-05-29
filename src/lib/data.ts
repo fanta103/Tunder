@@ -1,4 +1,4 @@
-// Image URLs
+// Image URLs - kept for backward compatibility
 export const IMAGES = {
   cup: "https://makerworld.bblmw.com/makerworld/model/USf5e1b5f92be8a3/design/f64a777944bc52d4.jpg?x-oss-process=image/resize,w_1000/format,webp",
   cube: "https://z-cdn-media.chatglm.cn/files/87da8e53-8144-4941-9ec4-7a0ecf7e36de.png?auth_key=1880010075-607d0452cf014fdbabce5a073b78cb59-0-7d1ed7263c4e151b782ae193c1379e87",
@@ -29,23 +29,12 @@ export const IMAGES = {
   boatP: "https://z-cdn-media.chatglm.cn/files/adcc339d-037e-4d8c-a4cd-14374c102026.jpg?auth_key=1880059392-7ba33d94a3d441f1923c01bfd8c0807a-0-ceba087b165a4ce6bf5934e933a7c2da",
 };
 
-// Categories
+// Category interface
 export interface Category {
   id: string;
   name: string;
   icon: string;
 }
-
-export const categories: Category[] = [
-  { id: "all", name: "Tous les modèles", icon: "LayoutGrid" },
-  { id: "keychain", name: "Porte-clés flexibles", icon: "KeyRound" },
-  { id: "cupholder", name: "Supports de tasses", icon: "Coffee" },
-  { id: "clicker", name: "Clickers", icon: "MousePointerClick" },
-  { id: "cube", name: "Cubes & Jouets", icon: "Box" },
-  { id: "fidget", name: "Fidgets", icon: "Hand" },
-  { id: "homedecor", name: "Maison & Décoration", icon: "Home" },
-  { id: "mobile", name: "Supports Mobiles", icon: "Smartphone" },
-];
 
 // Product color variant
 export interface ProductColor {
@@ -74,96 +63,7 @@ export interface Product {
   colors?: ProductColor[];
 }
 
-export const products: Product[] = [
-  {
-    id: 1, name: "Renard Flexible", cat: "keychain", price: 15, img: IMAGES.foxV1,
-    badge: "Populaire",
-    desc: "Porte-clés renard super flexible. Orange, blanc et noir avec articulation fluide.",
-    media: [{ type: "image", url: IMAGES.foxV1 }, { type: "image", url: IMAGES.foxV2 }, { type: "image", url: IMAGES.foxV3 }, { type: "image", url: IMAGES.foxV4 }],
-    stock: 10
-  },
-  {
-    id: 2, name: "Tigre Flexible — Taro", cat: "keychain", price: 15, img: IMAGES.tigerV1,
-    badge: "Nouveau",
-    desc: "Porte-clés tigre magnétique super flexible Taro. Rayures orange, blanc et noir.",
-    media: [{ type: "image", url: IMAGES.tigerV1 }, { type: "image", url: IMAGES.tigerV2 }, { type: "image", url: IMAGES.tigerV3 }, { type: "image", url: IMAGES.tigerV4 }, { type: "image", url: IMAGES.tigerV5 }, { type: "image", url: IMAGES.tigerV6 }],
-    stock: 10
-  },
-  {
-    id: 3, name: "Lion Flexible", cat: "keychain", price: 15, img: IMAGES.lionV1,
-    badge: "Nouveau",
-    desc: "Porte-clés lion magnétique super flexible. Brun-orange avec crinière détaillée.",
-    media: [{ type: "image", url: IMAGES.lionV1 }, { type: "image", url: IMAGES.lionV2 }, { type: "image", url: IMAGES.lionV3 }, { type: "image", url: IMAGES.lionV4 }],
-    stock: 10
-  },
-  {
-    id: 4, name: "Support Pieuvre Articulé", cat: "cupholder", price: 25, img: IMAGES.octopusS,
-    badge: "Populaire",
-    desc: "Support de tasse articulé en forme de pieuvre. 2 couleurs au choix.",
-    colors: [{ id: "salmon", name: "Saumon", img: IMAGES.octopusS }, { id: "yellow", name: "Jaune", img: IMAGES.octopusY }],
-    media: [{ type: "image", url: IMAGES.octopusS }],
-    stock: 10
-  },
-  {
-    id: 5, name: "Clicker Champignon Mario", cat: "clicker", price: 12, img: IMAGES.mario,
-    badge: "Best-seller",
-    desc: "Clicker champignon style Super Mario. Son clic craquant ! 3 couleurs.",
-    colors: [{ id: "red", name: "Rouge", img: IMAGES.mario }, { id: "blue", name: "Bleu", img: IMAGES.mario }, { id: "yellow", name: "Jaune", img: IMAGES.mario }],
-    media: [{ type: "image", url: IMAGES.mario }],
-    stock: 10
-  },
-  {
-    id: 6, name: "Cube Puzzle Géométrique — Or", cat: "cube", price: 22, img: IMAGES.cube,
-    badge: "Populaire",
-    desc: "Cube puzzle géométrique intriqué avec pièces dorées et turquoise.",
-    media: [{ type: "image", url: IMAGES.cube }],
-    stock: 10
-  },
-  {
-    id: 7, name: "Fleur Articulée Jaune", cat: "fidget", price: 16, img: IMAGES.fid,
-    badge: "Populaire",
-    desc: "Fleur articulée jaune. Les pétales s'ouvrent et se ferment en douceur.",
-    media: [{ type: "image", url: IMAGES.fid }],
-    stock: 10
-  },
-  {
-    id: 8, name: "Tableau Islamique Calligraphie", cat: "homedecor", price: 45, img: IMAGES.isl,
-    badge: "Populaire",
-    desc: "Tableau mural islamique circulaire avec calligraphie arabe blanche.",
-    media: [{ type: "image", url: IMAGES.isl }],
-    stock: 10
-  },
-  {
-    id: 14, name: "Tirelire Bateau Pirate – Gardien du Trésor", cat: "homedecor", price: 90, img: IMAGES.boatM,
-    badge: "Édition limitée", stock: 5,
-    desc: "Magnifique tirelire bateau pirate 3D imprimé. Coque détaillée, voiles blanches, mâts. Édition limitée à 5 exemplaires.",
-    colors: [{ id: "marron", name: "Marron", img: IMAGES.boatM }, { id: "salmon", name: "Saumon", img: IMAGES.boatP }],
-    media: [{ type: "image", url: IMAGES.boatM }, { type: "image", url: IMAGES.boatP }],
-  },
-  {
-    id: 9, name: "Support Robot Mecha", cat: "mobile", price: 25, img: IMAGES.mob,
-    badge: "Populaire",
-    desc: "Support téléphone robot mecha noir et or avec rangement câble.",
-    media: [{ type: "image", url: IMAGES.mob }],
-    stock: 10
-  },
-  {
-    id: 15, name: "Support Smartphone Miniature", cat: "mobile", price: 18, img: IMAGES.mini,
-    badge: "Nouveau",
-    desc: "Support smartphone miniature pliable, léger et portable. Plusieurs couleurs disponibles. Idéal pour voyages et usage quotidien.",
-    media: [{ type: "image", url: IMAGES.mini }],
-    stock: 10
-  },
-  {
-    id: 16, name: "Support Téléphone Inclinable", cat: "mobile", price: 28, img: IMAGES.gear,
-    badge: "Populaire",
-    desc: "Support téléphone inclinable créatif en forme de engrenage. Design créatif noir avec pièces bleues. Robuste et stable, compatible tous smartphones.",
-    media: [{ type: "image", url: IMAGES.gear }, { type: "image", url: IMAGES.gear }],
-    stock: 10
-  },
-];
-
-// Carousel slides
+// Carousel slide
 export interface CarouselSlide {
   img: string;
   title: string;
@@ -171,82 +71,25 @@ export interface CarouselSlide {
   cat: string;
 }
 
-export const carouselSlides: CarouselSlide[] = [
-  { img: IMAGES.foxV1, title: "Porte-clés flexibles", subtitle: "Renard, Tigre & Lion — mains magnétiques", cat: "keychain" },
-  { img: IMAGES.octopusS, title: "Supports de tasses", subtitle: "Support pieuvre articulé — 2 couleurs", cat: "cupholder" },
-  { img: IMAGES.mario, title: "Clickers", subtitle: "Clicker champignon — 3 couleurs", cat: "clicker" },
-  { img: IMAGES.cube, title: "Cubes & Jouets", subtitle: "Cube puzzle géométrique", cat: "cube" },
-  { img: IMAGES.fid, title: "Fidgets", subtitle: "Fleur articulée et fidgets", cat: "fidget" },
-  { img: IMAGES.boatM, title: "Maison & Décoration", subtitle: "Tirelire Bateau Pirate — Édition limitée 🚀 Livraison gratuite", cat: "homedecor" },
-  { img: IMAGES.mini, title: "Supports Mobiles", subtitle: "Miniature & Inclinable — nouveautés", cat: "mobile" },
-];
-
-// Reels data
+// Reel
 export interface Reel {
   img: string;
   title: string;
 }
 
-export const reels: Reel[] = [
-  { img: IMAGES.lionV3, title: "Lion Magnétique" },
-  { img: IMAGES.tigerV5, title: "Tigre Magnétique" },
-  { img: IMAGES.tigerV6, title: "Tigre Super Flex" },
-  { img: IMAGES.foxV1, title: "Renard Flex" },
-  { img: IMAGES.octopusS, title: "Support Pieuvre" },
-  { img: IMAGES.mario, title: "Clicker Mario" },
-  { img: IMAGES.fid, title: "Fleur Fidget" },
-  { img: IMAGES.cube, title: "Cube Puzzle" },
-  { img: IMAGES.boatM, title: "Bateau Pirate 3D" },
-  { img: IMAGES.mini, title: "Support Miniature" },
-  { img: IMAGES.gear, title: "Support Inclinable" },
-];
-
-// Delivery zones
-export const FREE_ZONES = "Nabeul Centre, Soliman, Grombalia";
-export const DELIVERY_FEE = 7;
-
+// Delivery zone
 export interface DeliveryZone {
   name: string;
   type: "free" | "paid";
 }
 
-export const deliveryZones: DeliveryZone[] = [
-  { name: "Nabeul Centre", type: "free" },
-  { name: "Soliman", type: "free" },
-  { name: "Grombalia", type: "free" },
-  { name: "Tunis (+7 TND)", type: "paid" },
-  { name: "Ariana (+7 TND)", type: "paid" },
-  { name: "Ben Arous (+7 TND)", type: "paid" },
-  { name: "Manouba (+7 TND)", type: "paid" },
-  { name: "Nabeul (hors centre) (+7 TND)", type: "paid" },
-  { name: "Zaghouan (+7 TND)", type: "paid" },
-  { name: "Bizerte (+7 TND)", type: "paid" },
-  { name: "Béja (+7 TND)", type: "paid" },
-  { name: "Jendouba (+7 TND)", type: "paid" },
-  { name: "Le Kef (+7 TND)", type: "paid" },
-  { name: "Siliana (+7 TND)", type: "paid" },
-  { name: "Sousse (+7 TND)", type: "paid" },
-  { name: "Monastir (+7 TND)", type: "paid" },
-  { name: "Mahdia (+7 TND)", type: "paid" },
-  { name: "Sfax (+7 TND)", type: "paid" },
-  { name: "Kairouan (+7 TND)", type: "paid" },
-  { name: "Kasserine (+7 TND)", type: "paid" },
-  { name: "Sidi Bouzid (+7 TND)", type: "paid" },
-  { name: "Gabès (+7 TND)", type: "paid" },
-  { name: "Médenine (+7 TND)", type: "paid" },
-  { name: "Tataouine (+7 TND)", type: "paid" },
-  { name: "Gafsa (+7 TND)", type: "paid" },
-  { name: "Tozeur (+7 TND)", type: "paid" },
-  { name: "Kébili (+7 TND)", type: "paid" },
-];
-
 // Contact info
-export const CONTACT = {
-  email: "zitounalab1997@gmail.com",
-  whatsapp: "+21650036264",
-  instagram: "thunder3d.tn",
-  facebook: "Thunder 3D",
-  whatsappUrl: "https://wa.me/21650036264",
-  instagramUrl: "https://instagram.com/thunder3d.tn",
-  facebookUrl: "https://facebook.com/Thunder3Dtn",
-};
+export interface ContactInfo {
+  email: string;
+  whatsapp: string;
+  instagram: string;
+  facebook: string;
+  whatsappUrl: string;
+  instagramUrl: string;
+  facebookUrl: string;
+}

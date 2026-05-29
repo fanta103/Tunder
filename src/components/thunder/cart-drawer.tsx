@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   Sheet,
   SheetContent,
@@ -13,10 +13,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator';
 import { Trash2, ShoppingBag, Truck, AlertCircle, Mail } from 'lucide-react';
 import { useStore } from '@/lib/store';
-import { deliveryZones, CONTACT, DELIVERY_FEE, FREE_ZONES } from '@/lib/data';
+import { useSiteData } from '@/lib/use-data';
 import { toast } from 'sonner';
 
 export function CartDrawer() {
+  const { deliveryZones, settings } = useSiteData();
   const {
     cart, cartOpen, setCartOpen,
     removeFromCart, clearCart,
@@ -27,10 +28,14 @@ export function CartDrawer() {
   const [deliveryZone, setDeliveryZone] = useState('');
   const cartTotal = getCartTotal();
   const cartCount = getCartCount();
-  const deliveryFee = getDeliveryFee(deliveryZone);
+  const deliveryFee = getDeliveryFee(deliveryZone, settings?.freeZones, settings?.deliveryFee);
   const total = cartTotal + deliveryFee;
 
-  const isFreeZone = deliveryZone === 'Nabeul Centre' || deliveryZone === 'Soliman' || deliveryZone === 'Grombalia';
+  const freeZoneList = useMemo(() => {
+    return settings?.freeZones ? settings.freeZones.split(',').map((z) => z.trim()) : ['Nabeul Centre', 'Soliman', 'Grombalia'];
+  }, [settings]);
+
+  const isFreeZone = freeZoneList.includes(deliveryZone);
   const showDeliveryWarning = deliveryZone && !isFreeZone;
 
   const handleValidateOrder = () => {
@@ -43,12 +48,13 @@ export function CartDrawer() {
       return;
     }
 
+    const fee = settings?.deliveryFee ?? 7;
     const items = cart.map((item) => `- ${item.name} (${item.color}) × ${item.quantity} = ${item.price * item.quantity} TND`).join('\n');
     const subject = encodeURIComponent(`Commande Thunder 3D — ${cartCount} article(s)`);
     const body = encodeURIComponent(
-      `Bonjour,\n\nJe souhaite commander :\n\n${items}\n\nSous-total : ${cartTotal} TND\nLivraison : ${isFreeZone ? 'Gratuite' : `${DELIVERY_FEE} TND`}\nZone : ${deliveryZone}\nTotal : ${total} TND\n\nMerci !`
+      `Bonjour,\n\nJe souhaite commander :\n\n${items}\n\nSous-total : ${cartTotal} TND\nLivraison : ${isFreeZone ? 'Gratuite' : `${fee} TND`}\nZone : ${deliveryZone}\nTotal : ${total} TND\n\nMerci !`
     );
-    window.open(`mailto:${CONTACT.email}?subject=${subject}&body=${body}`);
+    window.open(`mailto:${settings?.email ?? ''}?subject=${subject}&body=${body}`);
   };
 
   const handleClearCart = () => {
@@ -159,7 +165,7 @@ export function CartDrawer() {
                   ) : (
                     <AlertCircle className="h-3 w-3" />
                   )}
-                  {isFreeZone ? 'Livraison gratuite !' : `Frais de livraison : ${DELIVERY_FEE} TND`}
+                  {isFreeZone ? 'Livraison gratuite !' : `Frais de livraison : ${settings?.deliveryFee ?? 7} TND`}
                 </div>
               )}
             </div>
@@ -174,7 +180,7 @@ export function CartDrawer() {
               </div>
               <div className="flex justify-between text-thunder-dimmed">
                 <span>Livraison</span>
-                <span>{deliveryZone ? (isFreeZone ? 'Gratuite' : `${DELIVERY_FEE} TND`) : '—'}</span>
+                <span>{deliveryZone ? (isFreeZone ? 'Gratuite' : `${settings?.deliveryFee ?? 7} TND`) : '—'}</span>
               </div>
               <div className="flex justify-between font-bold text-foreground text-base pt-1">
                 <span>Total</span>

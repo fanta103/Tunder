@@ -1,0 +1,84 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+
+export async function GET(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const product = await db.product.findUnique({
+      where: { id: parseInt(id) },
+      include: {
+        colors: { orderBy: { id: 'asc' } },
+        media: { orderBy: { order: 'asc' } },
+      },
+    });
+
+    if (!product) {
+      return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+    }
+
+    return NextResponse.json(product);
+  } catch (error) {
+    console.error('Error fetching product:', error);
+    return NextResponse.json({ error: 'Failed to fetch product' }, { status: 500 });
+  }
+}
+
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const body = await request.json();
+    const { name, slug, cat, price, img, badge, desc, stock, colors, media } = body;
+
+    // First delete existing colors and media
+    await db.productColor.deleteMany({ where: { productId: parseInt(id) } });
+    await db.productMedia.deleteMany({ where: { productId: parseInt(id) } });
+
+    // Update product with new data
+    const product = await db.product.update({
+      where: { id: parseInt(id) },
+      data: {
+        name,
+        slug,
+        cat,
+        price: parseInt(String(price)),
+        img,
+        badge: badge || null,
+        desc,
+        stock: stock ? parseInt(String(stock)) : 10,
+        colors: colors?.length > 0 ? { create: colors } : undefined,
+        media: media?.length > 0 ? { create: media } : undefined,
+      },
+      include: {
+        colors: true,
+        media: true,
+      },
+    });
+
+    return NextResponse.json(product);
+  } catch (error) {
+    console.error('Error updating product:', error);
+    return NextResponse.json({ error: 'Failed to update product' }, { status: 400 });
+  }
+}
+
+export async function DELETE(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    await db.product.delete({
+      where: { id: parseInt(id) },
+    });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('Error deleting product:', error);
+    return NextResponse.json({ error: 'Failed to delete product' }, { status: 400 });
+  }
+}

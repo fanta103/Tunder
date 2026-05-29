@@ -1,0 +1,128 @@
+'use client';
+
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+
+// Types matching the API responses
+export interface ProductColorDB {
+  id: number;
+  productId: number;
+  colorId: string;
+  name: string;
+  img: string;
+}
+
+export interface ProductMediaDB {
+  id: number;
+  productId: number;
+  type: string;
+  url: string;
+  order: number;
+}
+
+export interface ProductWithRelations {
+  id: number;
+  name: string;
+  slug: string;
+  cat: string;
+  price: number;
+  img: string;
+  badge: string | null;
+  desc: string;
+  stock: number;
+  createdAt: string;
+  updatedAt: string;
+  colors: ProductColorDB[];
+  media: ProductMediaDB[];
+}
+
+export interface CategoryDB {
+  id: string;
+  name: string;
+  icon: string;
+  order: number;
+}
+
+export interface DeliveryZoneDB {
+  id: number;
+  name: string;
+  type: string;
+  order: number;
+}
+
+export interface SiteSettingDB {
+  id: number;
+  email: string;
+  whatsapp: string;
+  instagram: string;
+  facebook: string;
+  whatsappUrl: string;
+  instagramUrl: string;
+  facebookUrl: string;
+  freeZones: string;
+  deliveryFee: number;
+}
+
+export interface SiteData {
+  products: ProductWithRelations[];
+  categories: CategoryDB[];
+  deliveryZones: DeliveryZoneDB[];
+  settings: SiteSettingDB | null;
+  isLoading: boolean;
+  refetch: () => void;
+}
+
+async function fetchJSON<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to fetch ${url}`);
+  return res.json();
+}
+
+export function useSiteData(): SiteData {
+  const queryClient = useQueryClient();
+
+  const productsQuery = useQuery({
+    queryKey: ['products'],
+    queryFn: () => fetchJSON<ProductWithRelations[]>('/api/products'),
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: true,
+  });
+
+  const categoriesQuery = useQuery({
+    queryKey: ['categories'],
+    queryFn: () => fetchJSON<CategoryDB[]>('/api/categories'),
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: true,
+  });
+
+  const deliveryZonesQuery = useQuery({
+    queryKey: ['delivery-zones'],
+    queryFn: () => fetchJSON<DeliveryZoneDB[]>('/api/delivery-zones'),
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: true,
+  });
+
+  const settingsQuery = useQuery({
+    queryKey: ['settings'],
+    queryFn: () => fetchJSON<SiteSettingDB>('/api/settings'),
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: true,
+  });
+
+  const isLoading = productsQuery.isLoading || categoriesQuery.isLoading || deliveryZonesQuery.isLoading || settingsQuery.isLoading;
+
+  const refetch = () => {
+    queryClient.invalidateQueries({ queryKey: ['products'] });
+    queryClient.invalidateQueries({ queryKey: ['categories'] });
+    queryClient.invalidateQueries({ queryKey: ['delivery-zones'] });
+    queryClient.invalidateQueries({ queryKey: ['settings'] });
+  };
+
+  return {
+    products: productsQuery.data ?? [],
+    categories: categoriesQuery.data ?? [],
+    deliveryZones: deliveryZonesQuery.data ?? [],
+    settings: settingsQuery.data ?? null,
+    isLoading,
+    refetch,
+  };
+}

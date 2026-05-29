@@ -1,0 +1,36 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+
+export async function GET() {
+  try {
+    const categories = await db.category.findMany({
+      orderBy: { order: 'asc' },
+    });
+    return NextResponse.json(categories);
+  } catch (error) {
+    console.error('Error fetching categories:', error);
+    return NextResponse.json({ error: 'Failed to fetch categories' }, { status: 500 });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const { id, name, icon, order } = body;
+
+    if (!id || !name) {
+      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    }
+
+    const category = await db.category.upsert({
+      where: { id },
+      update: { name, icon, order: order ?? 0 },
+      create: { id, name, icon: icon || 'LayoutGrid', order: order ?? 0 },
+    });
+
+    return NextResponse.json(category);
+  } catch (error) {
+    console.error('Error creating/updating category:', error);
+    return NextResponse.json({ error: 'Failed to save category' }, { status: 400 });
+  }
+}

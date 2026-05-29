@@ -7,15 +7,24 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Mail, Phone, Instagram, Facebook, Send } from 'lucide-react';
-import { CONTACT, deliveryZones } from '@/lib/data';
+import { useSiteData } from '@/lib/use-data';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 
 export function ContactSection() {
+  const { deliveryZones, settings } = useSiteData();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [governorate, setGovernorate] = useState('');
   const [message, setMessage] = useState('');
+
+  const email = settings?.email || '';
+  const whatsapp = settings?.whatsapp || '';
+  const instagram = settings?.instagram || '';
+  const facebook = settings?.facebook || '';
+  const whatsappUrl = settings?.whatsappUrl || '';
+  const instagramUrl = settings?.instagramUrl || '';
+  const facebookUrl = settings?.facebookUrl || '';
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,7 +36,7 @@ export function ContactSection() {
     const body = encodeURIComponent(
       `Nom : ${name}\nTéléphone : ${phone}\nGouvernorat : ${governorate}\n\nMessage :\n${message}`
     );
-    window.open(`mailto:${CONTACT.email}?subject=${subject}&body=${body}`);
+    window.open(`mailto:${email}?subject=${subject}&body=${body}`);
     toast.success('Message préparé !');
   };
 
@@ -116,63 +125,71 @@ export function ContactSection() {
           <div className="rounded-xl border border-border bg-card p-4 sm:p-6 space-y-4">
             <h3 className="font-semibold text-foreground mb-4">Nous contacter</h3>
 
-            <a
-              href={`mailto:${CONTACT.email}`}
-              className="flex items-center gap-3 p-3 rounded-lg bg-thunder-surface border border-border hover:border-thunder-accent/40 transition-all group"
-            >
-              <div className="h-10 w-10 rounded-full bg-thunder-accent/15 flex items-center justify-center group-hover:bg-thunder-accent/25 transition-colors">
-                <Mail className="h-5 w-5 text-thunder-accent" />
-              </div>
-              <div>
-                <p className="text-xs text-thunder-dimmed">Email</p>
-                <p className="text-sm font-medium text-foreground">{CONTACT.email}</p>
-              </div>
-            </a>
+            {email && (
+              <a
+                href={`mailto:${email}`}
+                className="flex items-center gap-3 p-3 rounded-lg bg-thunder-surface border border-border hover:border-thunder-accent/40 transition-all group"
+              >
+                <div className="h-10 w-10 rounded-full bg-thunder-accent/15 flex items-center justify-center group-hover:bg-thunder-accent/25 transition-colors">
+                  <Mail className="h-5 w-5 text-thunder-accent" />
+                </div>
+                <div>
+                  <p className="text-xs text-thunder-dimmed">Email</p>
+                  <p className="text-sm font-medium text-foreground">{email}</p>
+                </div>
+              </a>
+            )}
 
-            <a
-              href={CONTACT.whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-3 p-3 rounded-lg bg-thunder-surface border border-border hover:border-green-500/40 transition-all group"
-            >
-              <div className="h-10 w-10 rounded-full bg-green-500/15 flex items-center justify-center group-hover:bg-green-500/25 transition-colors">
-                <Phone className="h-5 w-5 text-green-500" />
-              </div>
-              <div>
-                <p className="text-xs text-thunder-dimmed">WhatsApp</p>
-                <p className="text-sm font-medium text-foreground">{CONTACT.whatsapp}</p>
-              </div>
-            </a>
+            {whatsappUrl && (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 p-3 rounded-lg bg-thunder-surface border border-border hover:border-green-500/40 transition-all group"
+              >
+                <div className="h-10 w-10 rounded-full bg-green-500/15 flex items-center justify-center group-hover:bg-green-500/25 transition-colors">
+                  <Phone className="h-5 w-5 text-green-500" />
+                </div>
+                <div>
+                  <p className="text-xs text-thunder-dimmed">WhatsApp</p>
+                  <p className="text-sm font-medium text-foreground">{whatsapp}</p>
+                </div>
+              </a>
+            )}
 
-            <a
-              href={CONTACT.instagramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-3 p-3 rounded-lg bg-thunder-surface border border-border hover:border-pink-500/40 transition-all group"
-            >
-              <div className="h-10 w-10 rounded-full bg-pink-500/15 flex items-center justify-center group-hover:bg-pink-500/25 transition-colors">
-                <Instagram className="h-5 w-5 text-pink-500" />
-              </div>
-              <div>
-                <p className="text-xs text-thunder-dimmed">Instagram</p>
-                <p className="text-sm font-medium text-foreground">@{CONTACT.instagram}</p>
-              </div>
-            </a>
+            {instagramUrl && (
+              <a
+                href={instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 p-3 rounded-lg bg-thunder-surface border border-border hover:border-pink-500/40 transition-all group"
+              >
+                <div className="h-10 w-10 rounded-full bg-pink-500/15 flex items-center justify-center group-hover:bg-pink-500/25 transition-colors">
+                  <Instagram className="h-5 w-5 text-pink-500" />
+                </div>
+                <div>
+                  <p className="text-xs text-thunder-dimmed">Instagram</p>
+                  <p className="text-sm font-medium text-foreground">@{instagram}</p>
+                </div>
+              </a>
+            )}
 
-            <a
-              href={CONTACT.facebookUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-3 p-3 rounded-lg bg-thunder-surface border border-border hover:border-blue-500/40 transition-all group"
-            >
-              <div className="h-10 w-10 rounded-full bg-blue-500/15 flex items-center justify-center group-hover:bg-blue-500/25 transition-colors">
-                <Facebook className="h-5 w-5 text-blue-500" />
-              </div>
-              <div>
-                <p className="text-xs text-thunder-dimmed">Facebook</p>
-                <p className="text-sm font-medium text-foreground">{CONTACT.facebook}</p>
-              </div>
-            </a>
+            {facebookUrl && (
+              <a
+                href={facebookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 p-3 rounded-lg bg-thunder-surface border border-border hover:border-blue-500/40 transition-all group"
+              >
+                <div className="h-10 w-10 rounded-full bg-blue-500/15 flex items-center justify-center group-hover:bg-blue-500/25 transition-colors">
+                  <Facebook className="h-5 w-5 text-blue-500" />
+                </div>
+                <div>
+                  <p className="text-xs text-thunder-dimmed">Facebook</p>
+                  <p className="text-sm font-medium text-foreground">{facebook}</p>
+                </div>
+              </a>
+            )}
           </div>
         </motion.div>
       </div>

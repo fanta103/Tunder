@@ -1,10 +1,11 @@
 'use client';
 
 import { LayoutGrid, KeyRound, Coffee, MousePointerClick, Box, Hand, Home, Smartphone, Truck } from 'lucide-react';
-import { categories, products, FREE_ZONES } from '@/lib/data';
 import { useStore } from '@/lib/store';
+import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
 import { cn } from '@/lib/utils';
 import { motion } from 'framer-motion';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const iconMap: Record<string, React.ElementType> = {
   LayoutGrid,
@@ -18,12 +19,26 @@ const iconMap: Record<string, React.ElementType> = {
 };
 
 export function Sidebar() {
+  const { categories, products, settings, isLoading } = useSiteData();
   const { selectedCategory, setSelectedCategory } = useStore();
 
   const getCategoryCount = (catId: string) => {
     if (catId === 'all') return products.length;
     return products.filter((p) => p.cat === catId).length;
   };
+
+  if (isLoading) {
+    return (
+      <aside className="hidden lg:flex flex-col w-56 shrink-0 border-r border-border bg-card/30 p-4 gap-1 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
+        <h3 className="text-xs font-semibold text-thunder-dimmed uppercase tracking-wider mb-2 px-3">
+          Catégories
+        </h3>
+        {Array.from({ length: 7 }).map((_, i) => (
+          <Skeleton key={i} className="h-9 w-full rounded-lg" />
+        ))}
+      </aside>
+    );
+  }
 
   return (
     <aside className="hidden lg:flex flex-col w-56 shrink-0 border-r border-border bg-card/30 p-4 gap-1 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
@@ -66,7 +81,7 @@ export function Sidebar() {
             <Truck className="h-4 w-4 text-thunder-green" />
             <span className="text-xs font-semibold text-thunder-green">Livraison gratuite</span>
           </div>
-          <p className="text-xs text-thunder-dimmed">{FREE_ZONES}</p>
+          <p className="text-xs text-thunder-dimmed">{settings?.freeZones || 'Nabeul Centre, Soliman, Grombalia'}</p>
         </div>
       </div>
     </aside>

@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { products, DELIVERY_FEE } from './data';
 
 export interface CartItem {
   id: number;
@@ -20,8 +19,8 @@ interface StoreState {
   clearCart: () => void;
   getCartTotal: () => number;
   getCartCount: () => number;
-  getDeliveryFee: (zone: string) => number;
-  
+  getDeliveryFee: (zone: string, freeZones?: string, deliveryFee?: number) => number;
+
   // Filters
   selectedCategory: string;
   setSelectedCategory: (cat: string) => void;
@@ -29,30 +28,32 @@ interface StoreState {
   setSearchQuery: (q: string) => void;
   sortOrder: string;
   setSortOrder: (order: string) => void;
-  
+
   // Product detail modal
   selectedProductId: number | null;
   setSelectedProductId: (id: number | null) => void;
-  
+
   // Cart drawer
   cartOpen: boolean;
   setCartOpen: (open: boolean) => void;
-  
+
   // Mobile sidebar
   mobileSidebarOpen: boolean;
   setMobileSidebarOpen: (open: boolean) => void;
-  
-  // Stock (persisted)
+
+  // Admin dashboard
+  adminOpen: boolean;
+  setAdminOpen: (open: boolean) => void;
+
+  // Stock (persisted - initialized from server data)
   stock: Record<number, number>;
+  initStock: (stockMap: Record<number, number>) => void;
   decreaseStock: (id: number, qty: number) => void;
   getStock: (id: number) => number;
   resetStock: () => void;
 }
 
-const initialStock: Record<number, number> = {};
-products.forEach((p) => {
-  initialStock[p.id] = p.stock ?? 10;
-});
+const defaultStock: Record<number, number> = {};
 
 export const useStore = create<StoreState>()(
   persist(
@@ -117,14 +118,15 @@ export const useStore = create<StoreState>()(
       getCartCount: () => {
         return get().cart.reduce((sum, item) => sum + item.quantity, 0);
       },
-      getDeliveryFee: (zone: string) => {
+      getDeliveryFee: (zone: string, freeZones?: string, deliveryFee?: number) => {
         if (!zone) return 0;
-        if (zone === 'Nabeul Centre' || zone === 'Soliman' || zone === 'Grombalia') {
+        const freeZoneList = freeZones ? freeZones.split(',').map((z) => z.trim()) : ['Nabeul Centre', 'Soliman', 'Grombalia'];
+        if (freeZoneList.includes(zone)) {
           return 0;
         }
-        return DELIVERY_FEE;
+        return deliveryFee ?? 7;
       },
-      
+
       // Filters
       selectedCategory: 'all',
       setSelectedCategory: (cat) => set({ selectedCategory: cat }),
@@ -132,21 +134,33 @@ export const useStore = create<StoreState>()(
       setSearchQuery: (q) => set({ searchQuery: q }),
       sortOrder: 'default',
       setSortOrder: (order) => set({ sortOrder: order }),
-      
+
       // Product detail modal
       selectedProductId: null,
       setSelectedProductId: (id) => set({ selectedProductId: id }),
-      
+
       // Cart drawer
       cartOpen: false,
       setCartOpen: (open) => set({ cartOpen: open }),
-      
+
       // Mobile sidebar
       mobileSidebarOpen: false,
       setMobileSidebarOpen: (open) => set({ mobileSidebarOpen: open }),
-      
+
+      // Admin dashboard
+      adminOpen: false,
+      setAdminOpen: (open) => set({ adminOpen: open }),
+
       // Stock
-      stock: initialStock,
+      stock: defaultStock,
+      initStock: (stockMap) => {
+        const current = get().stock;
+        // Only init if stock is empty or has missing keys
+        const needsInit = Object.keys(stockMap).some((key) => !(key in current));
+        if (needsInit || Object.keys(current).length === 0) {
+          set({ stock: { ...stockMap, ...current } });
+        }
+      },
       decreaseStock: (id, qty) => {
         const { stock } = get();
         set({
@@ -159,7 +173,7 @@ export const useStore = create<StoreState>()(
       getStock: (id) => {
         return get().stock[id] ?? 10;
       },
-      resetStock: () => set({ stock: initialStock }),
+      resetStock: () => set({ stock: defaultStock }),
     }),
     {
       name: 'thunder3d-store',

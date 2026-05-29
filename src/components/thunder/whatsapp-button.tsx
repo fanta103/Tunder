@@ -1,12 +1,15 @@
 'use client';
 
 import { MessageCircle } from 'lucide-react';
-import { CONTACT } from '@/lib/data';
+import { useSiteData } from '@/lib/use-data';
 
 export function WhatsAppButton() {
+  const { settings } = useSiteData();
+  const whatsappUrl = settings?.whatsappUrl || 'https://wa.me/21650036264';
+
   return (
     <a
-      href={CONTACT.whatsappUrl}
+      href={whatsappUrl}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Contacter sur WhatsApp"

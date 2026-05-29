@@ -1,19 +1,57 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { ChevronLeft, ChevronRight, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { carouselSlides } from '@/lib/data';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useSiteData } from '@/lib/use-data';
 import { useStore } from '@/lib/store';
 import { motion, AnimatePresence } from 'framer-motion';
+
+interface CarouselSlide {
+  img: string;
+  title: string;
+  subtitle: string;
+  cat: string;
+}
 
 interface HeroCarouselProps {
   onCategoryClick: () => void;
 }
 
 export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
+  const { categories, products, settings, isLoading } = useSiteData();
   const [current, setCurrent] = useState(0);
   const { setSelectedCategory } = useStore();
+
+  // Auto-generate carousel slides from categories with products
+  const carouselSlides = useMemo<CarouselSlide[]>(() => {
+    if (products.length === 0 || categories.length === 0) return [];
+
+    const categoryProducts = new Map<string, typeof products>();
+    products.forEach((p) => {
+      const list = categoryProducts.get(p.cat) || [];
+      list.push(p);
+      categoryProducts.set(p.cat, list);
+    });
+
+    return categories
+      .filter((c) => c.id !== 'all' && categoryProducts.has(c.id))
+      .map((cat) => {
+        const catProds = categoryProducts.get(cat.id) || [];
+        const firstProduct = catProds[0];
+        const colorCount = catProds.reduce((sum, p) => sum + (p.colors?.length || 0), 0);
+        const deliveryNote = cat.id === 'homedecor' ? ' — Édition limitée 🚀 Livraison gratuite' : '';
+
+        return {
+          img: firstProduct?.img || '',
+          title: cat.name,
+          subtitle: `${catProds.map((p) => p.name).join(', ')}${deliveryNote}${colorCount > 0 ? ` — ${colorCount} couleurs` : ''}`,
+          cat: cat.id,
+        };
+      });
+  }, [categories, products]);
+
   const total = carouselSlides.length;
 
   const goTo = useCallback((index: number) => {
@@ -24,14 +62,25 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   const prev = useCallback(() => goTo(current - 1), [current, goTo]);
 
   useEffect(() => {
+    if (total === 0) return;
     const timer = setInterval(next, 10000);
     return () => clearInterval(timer);
-  }, [next]);
+  }, [next, total]);
 
   const handleSlideClick = (cat: string) => {
     setSelectedCategory(cat);
     onCategoryClick();
   };
+
+  if (isLoading) {
+    return (
+      <div className="relative w-full overflow-hidden rounded-xl aspect-[16/7] sm:aspect-[16/6] lg:aspect-[16/5]">
+        <Skeleton className="absolute inset-0" />
+      </div>
+    );
+  }
+
+  if (total === 0) return null;
 
   return (
     <div className="relative w-full overflow-hidden rounded-xl aspect-[16/7] sm:aspect-[16/6] lg:aspect-[16/5]">

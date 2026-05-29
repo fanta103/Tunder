@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Zap, Search, ShoppingCart, Menu, X, Sparkles, Film, Phone } from 'lucide-react';
+import { Zap, Search, ShoppingCart, Menu, X, Sparkles, Film, Phone, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -15,7 +15,7 @@ interface NavbarProps {
 }
 
 export function Navbar({ onExploreClick, onReelsClick, onContactClick }: NavbarProps) {
-  const { getCartCount, setCartOpen, searchQuery, setSearchQuery, mobileSidebarOpen, setMobileSidebarOpen } = useStore();
+  const { getCartCount, setCartOpen, searchQuery, setSearchQuery, mobileSidebarOpen, setMobileSidebarOpen, setAdminOpen } = useStore();
   const cartCount = getCartCount();
   const [searchFocused, setSearchFocused] = useState(false);
 
@@ -75,6 +75,17 @@ export function Navbar({ onExploreClick, onReelsClick, onContactClick }: NavbarP
 
         <div className="flex items-center gap-1 ml-auto">
           <ThemeToggle />
+
+          {/* Admin button - subtle gear icon */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-9 w-9 text-thunder-dimmed/50 hover:text-thunder-accent"
+            onClick={() => setAdminOpen(true)}
+            aria-label="Administration"
+          >
+            <Settings className="h-4 w-4" />
+          </Button>
 
           {/* Cart */}
           <Button

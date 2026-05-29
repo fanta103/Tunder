@@ -1,9 +1,15 @@
 'use client';
 
 import { Zap, Mail, Phone, Truck } from 'lucide-react';
-import { CONTACT, FREE_ZONES, DELIVERY_FEE } from '@/lib/data';
+import { useSiteData } from '@/lib/use-data';
 
 export function Footer() {
+  const { settings } = useSiteData();
+  const email = settings?.email || '';
+  const whatsapp = settings?.whatsapp || '';
+  const freeZones = settings?.freeZones || 'Nabeul Centre, Soliman, Grombalia';
+  const deliveryFee = settings?.deliveryFee ?? 7;
+
   return (
     <footer className="mt-auto border-t border-border bg-card/50">
       <div className="mx-auto max-w-7xl px-4 py-8">
@@ -25,14 +31,18 @@ export function Footer() {
           <div className="space-y-3">
             <h3 className="font-semibold text-thunder-text">Contact</h3>
             <div className="space-y-2 text-sm text-thunder-dimmed">
-              <a href={`mailto:${CONTACT.email}`} className="flex items-center gap-2 hover:text-thunder-accent transition-colors">
-                <Mail className="h-4 w-4" />
-                {CONTACT.email}
-              </a>
-              <a href={`tel:${CONTACT.whatsapp}`} className="flex items-center gap-2 hover:text-thunder-accent transition-colors">
-                <Phone className="h-4 w-4" />
-                {CONTACT.whatsapp}
-              </a>
+              {email && (
+                <a href={`mailto:${email}`} className="flex items-center gap-2 hover:text-thunder-accent transition-colors">
+                  <Mail className="h-4 w-4" />
+                  {email}
+                </a>
+              )}
+              {whatsapp && (
+                <a href={`tel:${whatsapp}`} className="flex items-center gap-2 hover:text-thunder-accent transition-colors">
+                  <Phone className="h-4 w-4" />
+                  {whatsapp}
+                </a>
+              )}
             </div>
           </div>
 
@@ -42,11 +52,11 @@ export function Footer() {
             <div className="space-y-2 text-sm text-thunder-dimmed">
               <div className="flex items-center gap-2">
                 <Truck className="h-4 w-4 text-thunder-green" />
-                <span>Gratuite : {FREE_ZONES}</span>
+                <span>Gratuite : {freeZones}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Truck className="h-4 w-4 text-thunder-accent" />
-                <span>Autres gouvernorats : +{DELIVERY_FEE} TND</span>
+                <span>Autres gouvernorats : +{deliveryFee} TND</span>
               </div>
             </div>
           </div>

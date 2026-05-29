@@ -1,0 +1,56 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+
+export async function GET() {
+  try {
+    const products = await db.product.findMany({
+      orderBy: { id: 'asc' },
+      include: {
+        colors: { orderBy: { id: 'asc' } },
+        media: { orderBy: { order: 'asc' } },
+      },
+    });
+    return NextResponse.json(products);
+  } catch (error) {
+    console.error('Error fetching products:', error);
+    return NextResponse.json({ error: 'Failed to fetch products' }, { status: 500 });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const { name, slug, cat, price, img, badge, desc, stock, colors, media } = body;
+
+    if (!name || !slug || !cat || !price || !img || !desc) {
+      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    }
+
+    const product = await db.product.create({
+      data: {
+        name,
+        slug,
+        cat,
+        price: parseInt(String(price)),
+        img,
+        badge: badge || null,
+        desc,
+        stock: stock ? parseInt(String(stock)) : 10,
+        colors: colors?.length > 0 ? { create: colors } : undefined,
+        media: media?.length > 0 ? { create: media } : undefined,
+      },
+      include: {
+        colors: true,
+        media: true,
+      },
+    });
+
+    return NextResponse.json(product, { status: 201 });
+  } catch (error: unknown) {
+    console.error('Error creating product:', error);
+    const message = error instanceof Error && 'code' in error && error.code === 'P2002'
+      ? 'A product with this slug already exists'
+      : 'Failed to create product';
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+}

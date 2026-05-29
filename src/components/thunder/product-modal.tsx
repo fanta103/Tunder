@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -9,20 +9,42 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Minus, Plus, ShoppingCart, Mail, Truck, Shield, CreditCard, ChevronLeft, ChevronRight, ZoomIn } from 'lucide-react';
-import { Product, products, CONTACT, categories } from '@/lib/data';
+import { Product } from '@/lib/data';
 import { useStore } from '@/lib/store';
+import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
 import { toast } from 'sonner';
 
+// Convert API product to component-friendly format
+function toProduct(p: ProductWithRelations): Product {
+  return {
+    id: p.id,
+    name: p.name,
+    cat: p.cat,
+    price: p.price,
+    img: p.img,
+    badge: p.badge || '',
+    desc: p.desc,
+    stock: p.stock,
+    colors: p.colors.map((c) => ({ id: c.colorId, name: c.name, img: c.img })),
+    media: p.media.map((m) => ({ type: m.type as 'image' | 'video', url: m.url })),
+  };
+}
+
 export function ProductModal() {
+  const { products: rawProducts, categories, settings, isLoading } = useSiteData();
   const { selectedProductId, setSelectedProductId, addToCart, getStock, setCartOpen } = useStore();
-  const product: Product | undefined = products.find((p) => p.id === selectedProductId);
+
+  const product: Product | undefined = useMemo(() => {
+    const raw = rawProducts.find((p) => p.id === selectedProductId);
+    return raw ? toProduct(raw) : undefined;
+  }, [rawProducts, selectedProductId]);
 
   const [selectedColor, setSelectedColor] = useState<string>('');
   const [quantity, setQuantity] = useState(1);
   const [mediaIndex, setMediaIndex] = useState(0);
   const [isZoomed, setIsZoomed] = useState(false);
 
-  // Sync state when product changes via a separate "previousId" pattern
+  // Sync state when product changes
   const [prevId, setPrevId] = useState<number | null>(null);
   if (product && product.id !== prevId) {
     setPrevId(product.id);
@@ -85,7 +107,7 @@ export function ProductModal() {
     const body = encodeURIComponent(
       `Bonjour,\n\nJe souhaite commander :\n- Produit : ${product.name}\n- Couleur : ${colorName}\n- Quantité : ${quantity}\n- Prix unitaire : ${product.price} TND\n- Total : ${product.price * quantity} TND\n\nMerci !`
     );
-    window.open(`mailto:${CONTACT.email}?subject=${subject}&body=${body}`);
+    window.open(`mailto:${settings?.email ?? ''}?subject=${subject}&body=${body}`);
   };
 
   const badgeColors: Record<string, string> = {
@@ -94,6 +116,8 @@ export function ProductModal() {
     'Best-seller': 'bg-amber-500/20 text-amber-400 border-amber-500/30',
     'Édition limitée': 'bg-rose-500/20 text-rose-400 border-rose-500/30',
   };
+
+  const freeZoneList = settings?.freeZones ? settings.freeZones.split(',').map((z) => z.trim()) : ['Nabeul Centre', 'Soliman', 'Grombalia'];
 
   return (
     <Dialog open={selectedProductId !== null} onOpenChange={(open) => !open && setSelectedProductId(null)}>
@@ -192,18 +216,18 @@ export function ProductModal() {
               </span>
             </div>
 
-            {/* Free delivery info - shown for all products */}
+            {/* Free delivery info */}
             <div className="rounded-lg bg-thunder-green/10 border border-thunder-green/20 p-2.5 space-y-1.5">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-thunder-green">
                 <Truck className="h-3.5 w-3.5" />
                 Livraison GRATUITE
               </div>
               <div className="flex flex-wrap gap-1">
-                <span className="text-[10px] bg-thunder-green/15 text-thunder-green px-2 py-0.5 rounded-full">Nabeul Centre</span>
-                <span className="text-[10px] bg-thunder-green/15 text-thunder-green px-2 py-0.5 rounded-full">Soliman</span>
-                <span className="text-[10px] bg-thunder-green/15 text-thunder-green px-2 py-0.5 rounded-full">Grombalia</span>
+                {freeZoneList.map((zone) => (
+                  <span key={zone} className="text-[10px] bg-thunder-green/15 text-thunder-green px-2 py-0.5 rounded-full">{zone}</span>
+                ))}
               </div>
-              <p className="text-[10px] text-thunder-dimmed">Autre gouvernorat : +7 TND</p>
+              <p className="text-[10px] text-thunder-dimmed">Autre gouvernorat : +{settings?.deliveryFee ?? 7} TND</p>
             </div>
 
             {/* Price */}

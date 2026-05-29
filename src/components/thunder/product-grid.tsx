@@ -1,19 +1,53 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { ArrowUpDown, LayoutGrid } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { products } from '@/lib/data';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useStore } from '@/lib/store';
+import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
 import { ProductCard } from './product-card';
 import { AnimatePresence } from 'framer-motion';
 
+import type { Product } from '@/lib/data';
+
+// Convert API product to component-friendly format
+function toProduct(p: ProductWithRelations): Product {
+  return {
+    id: p.id,
+    name: p.name,
+    cat: p.cat,
+    price: p.price,
+    img: p.img,
+    badge: p.badge || '',
+    desc: p.desc,
+    stock: p.stock,
+    colors: p.colors.map((c) => ({ id: c.colorId, name: c.name, img: c.img })),
+    media: p.media.map((m) => ({ type: m.type as 'image' | 'video', url: m.url })),
+  };
+}
+
 export function ProductGrid() {
-  const { selectedCategory, searchQuery, sortOrder } = useStore();
+  const { products: rawProducts, categories, isLoading } = useSiteData();
+  const { selectedCategory, searchQuery, sortOrder, initStock } = useStore();
   const setSelectedCategory = useStore((s) => s.setSelectedCategory);
   const setSortOrder = useStore((s) => s.setSortOrder);
   const [visibleCount, setVisibleCount] = useState(8);
+
+  // Convert products
+  const products = useMemo(() => rawProducts.map(toProduct), [rawProducts]);
+
+  // Initialize stock from server data
+  useEffect(() => {
+    if (rawProducts.length > 0) {
+      const stockMap: Record<number, number> = {};
+      rawProducts.forEach((p) => {
+        stockMap[p.id] = p.stock;
+      });
+      initStock(stockMap);
+    }
+  }, [rawProducts, initStock]);
 
   const filtered = useMemo(() => {
     let result = [...products];
@@ -47,10 +81,48 @@ export function ProductGrid() {
     }
 
     return result;
-  }, [selectedCategory, searchQuery, sortOrder]);
+  }, [products, selectedCategory, searchQuery, sortOrder]);
 
   const visible = filtered.slice(0, visibleCount);
   const hasMore = visibleCount < filtered.length;
+
+  // Mobile category pills derived from API categories
+  const mobileCategories = useMemo(() => {
+    const emojiMap: Record<string, string> = {
+      keychain: '🔑',
+      cupholder: '☕',
+      clicker: '👆',
+      cube: '🧊',
+      fidget: '✋',
+      homedecor: '🏠',
+      mobile: '📱',
+    };
+    return [
+      { id: 'all', name: 'Tous' },
+      ...categories
+        .filter((c) => c.id !== 'all')
+        .map((c) => ({
+          id: c.id,
+          name: `${emojiMap[c.id] || ''} ${c.name}`,
+        })),
+    ];
+  }, [categories]);
+
+  if (isLoading) {
+    return (
+      <div className="flex-1 min-w-0">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="space-y-2">
+              <Skeleton className="aspect-square rounded-xl" />
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex-1 min-w-0">
@@ -78,16 +150,7 @@ export function ProductGrid() {
 
       {/* Mobile category pills */}
       <div className="flex gap-2 overflow-x-auto pb-3 mb-4 lg:hidden scrollbar-none">
-        {[
-          { id: 'all', name: 'Tous' },
-          { id: 'keychain', name: '🔑 Porte-clés' },
-          { id: 'cupholder', name: '☕ Supports tasses' },
-          { id: 'clicker', name: '👆 Clickers' },
-          { id: 'cube', name: '🧊 Cubes' },
-          { id: 'fidget', name: '✋ Fidgets' },
-          { id: 'homedecor', name: '🏠 Déco' },
-          { id: 'mobile', name: '📱 Mobile' },
-        ].map((cat) => (
+        {mobileCategories.map((cat) => (
           <button
             key={cat.id}
             onClick={() => setSelectedCategory(cat.id)}

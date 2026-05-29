@@ -12,11 +12,14 @@ import { ReelsSection } from '@/components/thunder/reels-section';
 import { ContactSection } from '@/components/thunder/contact-section';
 import { Footer } from '@/components/thunder/footer';
 import { WhatsAppButton } from '@/components/thunder/whatsapp-button';
+import { AdminDashboard } from '@/components/thunder/admin-dashboard';
+import { useStore } from '@/lib/store';
 
 export default function Home() {
   const exploreRef = useRef<HTMLDivElement>(null);
   const reelsRef = useRef<HTMLDivElement>(null);
   const contactRef = useRef<HTMLDivElement>(null);
+  const { adminOpen, setAdminOpen } = useStore();
 
   const scrollToExplore = useCallback(() => {
     exploreRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -77,6 +80,9 @@ export default function Home() {
       <WhatsAppButton />
       <CartDrawer />
       <ProductModal />
+
+      {/* Admin Dashboard */}
+      <AdminDashboard open={adminOpen} onOpenChange={setAdminOpen} />
     </div>
   );
 }
