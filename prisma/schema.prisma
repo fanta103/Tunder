@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -84,8 +84,8 @@ model Order {
   id           Int      @id @default(autoincrement())
   customerName String
   customerPhone String
-  customerZone String
   items        String   // JSON string
+  customerZone String
   subtotal     Int
   deliveryFee  Int
   total        Int
