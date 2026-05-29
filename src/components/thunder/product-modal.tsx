@@ -1,0 +1,305 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Minus, Plus, ShoppingCart, Mail, Truck, Shield, CreditCard, ChevronLeft, ChevronRight, ZoomIn } from 'lucide-react';
+import { Product, products, CONTACT, categories } from '@/lib/data';
+import { useStore } from '@/lib/store';
+import { toast } from 'sonner';
+
+export function ProductModal() {
+  const { selectedProductId, setSelectedProductId, addToCart, getStock, setCartOpen } = useStore();
+  const product: Product | undefined = products.find((p) => p.id === selectedProductId);
+
+  const [selectedColor, setSelectedColor] = useState<string>('');
+  const [quantity, setQuantity] = useState(1);
+  const [mediaIndex, setMediaIndex] = useState(0);
+  const [isZoomed, setIsZoomed] = useState(false);
+
+  // Sync state when product changes via a separate "previousId" pattern
+  const [prevId, setPrevId] = useState<number | null>(null);
+  if (product && product.id !== prevId) {
+    setPrevId(product.id);
+    setSelectedColor(product.colors?.[0]?.id ?? 'default');
+    setQuantity(1);
+    setMediaIndex(0);
+    setIsZoomed(false);
+  }
+
+  // Keyboard navigation for media
+  useEffect(() => {
+    if (!product) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') {
+        setMediaIndex((i) => Math.min(i + 1, product.media.length - 1));
+      } else if (e.key === 'ArrowLeft') {
+        setMediaIndex((i) => Math.max(i - 1, 0));
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [product]);
+
+  if (!product) return null;
+
+  const stock = getStock(product.id);
+  const isOutOfStock = stock <= 0;
+  const currentColor = product.colors?.find((c) => c.id === selectedColor);
+  const currentImg = currentColor?.img ?? product.media[mediaIndex]?.url ?? product.img;
+  const catName = categories.find((c) => c.id === product.cat)?.name ?? product.cat;
+
+  const handleAddToCart = () => {
+    if (isOutOfStock) return;
+    if (product.colors && product.colors.length > 0 && !selectedColor) {
+      toast.error('Veuillez choisir une couleur');
+      return;
+    }
+    if (quantity > stock) {
+      toast.error(`Quantité max : ${stock}`);
+      return;
+    }
+    const colorObj = product.colors?.find((c) => c.id === selectedColor);
+    const colorName = colorObj?.name ?? 'Standard';
+    for (let i = 0; i < quantity; i++) {
+      addToCart({
+        id: product.id,
+        name: product.name,
+        color: colorName,
+        price: product.price,
+        img: colorObj?.img ?? product.img,
+      });
+    }
+    toast.success(`${quantity}× "${product.name}" (${colorName}) ajouté au panier`);
+    setSelectedProductId(null);
+  };
+
+  const handleEmailOrder = () => {
+    const colorName = currentColor?.name ?? 'Standard';
+    const subject = encodeURIComponent(`Commande — ${product.name}`);
+    const body = encodeURIComponent(
+      `Bonjour,\n\nJe souhaite commander :\n- Produit : ${product.name}\n- Couleur : ${colorName}\n- Quantité : ${quantity}\n- Prix unitaire : ${product.price} TND\n- Total : ${product.price * quantity} TND\n\nMerci !`
+    );
+    window.open(`mailto:${CONTACT.email}?subject=${subject}&body=${body}`);
+  };
+
+  const badgeColors: Record<string, string> = {
+    'Populaire': 'bg-thunder-accent/20 text-thunder-accent-light border-thunder-accent/30',
+    'Nouveau': 'bg-green-500/20 text-green-400 border-green-500/30',
+    'Best-seller': 'bg-amber-500/20 text-amber-400 border-amber-500/30',
+    'Édition limitée': 'bg-rose-500/20 text-rose-400 border-rose-500/30',
+  };
+
+  return (
+    <Dialog open={selectedProductId !== null} onOpenChange={(open) => !open && setSelectedProductId(null)}>
+      <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto p-0 gap-0" showCloseButton={true}>
+        <DialogTitle className="sr-only">{product.name}</DialogTitle>
+        <div className="flex flex-col md:flex-row">
+          {/* Left: Media */}
+          <div className="md:w-1/2 p-4 bg-thunder-surface/50">
+            {/* Main image */}
+            <div className="relative aspect-square rounded-lg overflow-hidden bg-card mb-3">
+              <img
+                src={currentImg}
+                alt={product.name}
+                className={`h-full w-full object-cover transition-transform duration-300 cursor-zoom-in ${isZoomed ? 'scale-150' : ''}`}
+                onClick={() => setIsZoomed(!isZoomed)}
+              />
+              {isZoomed && (
+                <div className="absolute top-2 right-2">
+                  <ZoomIn className="h-4 w-4 text-white/60" />
+                </div>
+              )}
+              {/* Navigation arrows for media */}
+              {product.media.length > 1 && !currentColor && (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="absolute left-1 top-1/2 -translate-y-1/2 h-7 w-7 bg-black/40 text-white hover:bg-black/60"
+                    onClick={() => setMediaIndex((i) => Math.max(i - 1, 0))}
+                    disabled={mediaIndex === 0}
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 bg-black/40 text-white hover:bg-black/60"
+                    onClick={() => setMediaIndex((i) => Math.min(i + 1, product.media.length - 1))}
+                    disabled={mediaIndex === product.media.length - 1}
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </>
+              )}
+            </div>
+            {/* Thumbnails */}
+            {product.media.length > 1 && !currentColor && (
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {product.media.map((m, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setMediaIndex(i)}
+                    className={`shrink-0 h-14 w-14 rounded-md overflow-hidden border-2 transition-all ${
+                      i === mediaIndex ? 'border-thunder-accent' : 'border-transparent opacity-60 hover:opacity-100'
+                    }`}
+                  >
+                    <img src={m.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                  </button>
+                ))}
+              </div>
+            )}
+            {/* Color thumbnails */}
+            {product.colors && product.colors.length > 1 && (
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {product.colors.map((c) => (
+                  <button
+                    key={c.id}
+                    onClick={() => { setSelectedColor(c.id); setIsZoomed(false); }}
+                    className={`shrink-0 h-14 w-14 rounded-md overflow-hidden border-2 transition-all ${
+                      selectedColor === c.id ? 'border-thunder-accent' : 'border-transparent opacity-60 hover:opacity-100'
+                    }`}
+                  >
+                    <img src={c.img} alt={c.name} className="h-full w-full object-cover" loading="lazy" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Right: Details */}
+          <div className="md:w-1/2 p-4 sm:p-6 flex flex-col gap-3">
+            {/* Badge */}
+            {product.badge && (
+              <Badge variant="outline" className={`w-fit text-xs ${badgeColors[product.badge] || ''}`}>
+                {product.badge}
+              </Badge>
+            )}
+
+            <h2 className="text-lg sm:text-xl font-bold text-foreground">{product.name}</h2>
+
+            <div className="flex items-center gap-2 text-xs text-thunder-dimmed">
+              <span>{catName}</span>
+              <span>•</span>
+              <span className={isOutOfStock ? 'text-destructive' : stock <= 3 ? 'text-amber-500' : 'text-thunder-green'}>
+                {isOutOfStock ? 'Rupture de stock' : stock <= 3 ? `Plus que ${stock} en stock` : `${stock} en stock`}
+              </span>
+            </div>
+
+            {/* Free delivery info - shown for all products */}
+            <div className="rounded-lg bg-thunder-green/10 border border-thunder-green/20 p-2.5 space-y-1.5">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-thunder-green">
+                <Truck className="h-3.5 w-3.5" />
+                Livraison GRATUITE
+              </div>
+              <div className="flex flex-wrap gap-1">
+                <span className="text-[10px] bg-thunder-green/15 text-thunder-green px-2 py-0.5 rounded-full">Nabeul Centre</span>
+                <span className="text-[10px] bg-thunder-green/15 text-thunder-green px-2 py-0.5 rounded-full">Soliman</span>
+                <span className="text-[10px] bg-thunder-green/15 text-thunder-green px-2 py-0.5 rounded-full">Grombalia</span>
+              </div>
+              <p className="text-[10px] text-thunder-dimmed">Autre gouvernorat : +7 TND</p>
+            </div>
+
+            {/* Price */}
+            <div className="text-2xl font-bold text-thunder-accent">
+              {product.price} <span className="text-sm font-normal text-thunder-dimmed">TND</span>
+            </div>
+
+            {/* Color selector */}
+            {product.colors && product.colors.length > 1 && (
+              <div className="space-y-2">
+                <span className="text-xs font-medium text-thunder-dimmed">Couleur</span>
+                <div className="flex gap-2">
+                  {product.colors.map((c) => (
+                    <button
+                      key={c.id}
+                      onClick={() => { setSelectedColor(c.id); setIsZoomed(false); }}
+                      className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+                        selectedColor === c.id
+                          ? 'bg-thunder-accent text-white'
+                          : 'bg-card border border-border text-thunder-dimmed hover:border-thunder-accent/40'
+                      }`}
+                    >
+                      {c.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Quantity */}
+            <div className="space-y-2">
+              <span className="text-xs font-medium text-thunder-dimmed">Quantité</span>
+              <div className="flex items-center gap-3">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  disabled={quantity <= 1}
+                >
+                  <Minus className="h-3 w-3" />
+                </Button>
+                <span className="w-8 text-center font-semibold text-sm">{quantity}</span>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={() => setQuantity((q) => Math.min(stock, q + 1))}
+                  disabled={quantity >= stock}
+                >
+                  <Plus className="h-3 w-3" />
+                </Button>
+              </div>
+            </div>
+
+            {/* Description */}
+            <p className="text-sm text-thunder-dimmed leading-relaxed">{product.desc}</p>
+
+            {/* Actions */}
+            <div className="flex flex-col gap-2 mt-2">
+              <Button
+                className="w-full bg-thunder-accent hover:bg-thunder-accent-light text-white gap-2"
+                onClick={handleAddToCart}
+                disabled={isOutOfStock}
+              >
+                <ShoppingCart className="h-4 w-4" />
+                {isOutOfStock ? 'Rupture de stock' : 'Ajouter au panier'}
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full border-thunder-accent/30 text-thunder-accent hover:bg-thunder-accent/10 gap-2"
+                onClick={handleEmailOrder}
+              >
+                <Mail className="h-4 w-4" />
+                Commander par email
+              </Button>
+            </div>
+
+            {/* Footer features */}
+            <div className="grid grid-cols-3 gap-2 mt-2 pt-3 border-t border-border">
+              <div className="flex flex-col items-center gap-1 text-center">
+                <Truck className="h-4 w-4 text-thunder-accent" />
+                <span className="text-[10px] text-thunder-dimmed">Livraison Tunisie</span>
+              </div>
+              <div className="flex flex-col items-center gap-1 text-center">
+                <Shield className="h-4 w-4 text-thunder-accent" />
+                <span className="text-[10px] text-thunder-dimmed">Qualité 3D</span>
+              </div>
+              <div className="flex flex-col items-center gap-1 text-center">
+                <CreditCard className="h-4 w-4 text-thunder-accent" />
+                <span className="text-[10px] text-thunder-dimmed">Paiement livraison</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

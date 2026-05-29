@@ -1,0 +1,82 @@
+'use client';
+
+import { useRef, useCallback } from 'react';
+import { Navbar } from '@/components/thunder/navbar';
+import { HeroCarousel } from '@/components/thunder/hero-carousel';
+import { FreeBanner } from '@/components/thunder/free-banner';
+import { Sidebar } from '@/components/thunder/sidebar';
+import { ProductGrid } from '@/components/thunder/product-grid';
+import { CartDrawer } from '@/components/thunder/cart-drawer';
+import { ProductModal } from '@/components/thunder/product-modal';
+import { ReelsSection } from '@/components/thunder/reels-section';
+import { ContactSection } from '@/components/thunder/contact-section';
+import { Footer } from '@/components/thunder/footer';
+import { WhatsAppButton } from '@/components/thunder/whatsapp-button';
+
+export default function Home() {
+  const exploreRef = useRef<HTMLDivElement>(null);
+  const reelsRef = useRef<HTMLDivElement>(null);
+  const contactRef = useRef<HTMLDivElement>(null);
+
+  const scrollToExplore = useCallback(() => {
+    exploreRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+
+  const scrollToReels = useCallback(() => {
+    reelsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+
+  const scrollToContact = useCallback(() => {
+    contactRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+
+  return (
+    <div className="min-h-screen flex flex-col bg-background text-foreground">
+      {/* Navbar */}
+      <Navbar
+        onExploreClick={scrollToExplore}
+        onReelsClick={scrollToReels}
+        onContactClick={scrollToContact}
+      />
+
+      {/* Main content */}
+      <main className="flex-1 pt-16">
+        {/* Hero section */}
+        <div className="mx-auto max-w-7xl px-4 pt-4">
+          <HeroCarousel onCategoryClick={scrollToExplore} />
+        </div>
+
+        {/* Free delivery banner */}
+        <div className="mx-auto max-w-7xl px-4 mt-4">
+          <FreeBanner />
+        </div>
+
+        {/* Product section */}
+        <div id="explorer" ref={exploreRef} className="mx-auto max-w-7xl px-4 py-6">
+          <div className="flex gap-4">
+            <Sidebar />
+            <ProductGrid />
+          </div>
+        </div>
+
+        {/* Reels section */}
+        <div ref={reelsRef} className="mx-auto max-w-7xl px-4">
+          <ReelsSection />
+        </div>
+
+        {/* Contact section */}
+        <div ref={contactRef} className="mx-auto max-w-7xl px-4">
+          <ContactSection />
+        </div>
+      </main>
+
+      {/* Footer */}
+      <Footer />
+
+      {/* Floating elements */}
+      <WhatsAppButton />
+      <CartDrawer />
+      <ProductModal />
+    </div>
+  );
+}

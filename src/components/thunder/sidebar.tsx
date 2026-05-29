@@ -1,0 +1,74 @@
+'use client';
+
+import { LayoutGrid, KeyRound, Coffee, MousePointerClick, Box, Hand, Home, Smartphone, Truck } from 'lucide-react';
+import { categories, products, FREE_ZONES } from '@/lib/data';
+import { useStore } from '@/lib/store';
+import { cn } from '@/lib/utils';
+import { motion } from 'framer-motion';
+
+const iconMap: Record<string, React.ElementType> = {
+  LayoutGrid,
+  KeyRound,
+  Coffee,
+  MousePointerClick,
+  Box,
+  Hand,
+  Home,
+  Smartphone,
+};
+
+export function Sidebar() {
+  const { selectedCategory, setSelectedCategory } = useStore();
+
+  const getCategoryCount = (catId: string) => {
+    if (catId === 'all') return products.length;
+    return products.filter((p) => p.cat === catId).length;
+  };
+
+  return (
+    <aside className="hidden lg:flex flex-col w-56 shrink-0 border-r border-border bg-card/30 p-4 gap-1 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
+      <h3 className="text-xs font-semibold text-thunder-dimmed uppercase tracking-wider mb-2 px-3">
+        Catégories
+      </h3>
+      {categories.map((cat) => {
+        const Icon = iconMap[cat.icon] || LayoutGrid;
+        const isActive = selectedCategory === cat.id;
+        const count = getCategoryCount(cat.id);
+        return (
+          <motion.button
+            key={cat.id}
+            whileHover={{ x: 2 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() => setSelectedCategory(cat.id)}
+            className={cn(
+              'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-all w-full text-left',
+              isActive
+                ? 'bg-thunder-accent/15 text-thunder-accent font-medium'
+                : 'text-thunder-dimmed hover:bg-thunder-hover hover:text-thunder-text'
+            )}
+          >
+            <Icon className="h-4 w-4 shrink-0" />
+            <span className="flex-1 truncate">{cat.name}</span>
+            <span className={cn(
+              'text-xs px-1.5 py-0.5 rounded-full',
+              isActive ? 'bg-thunder-accent/20 text-thunder-accent' : 'bg-muted text-thunder-dimmed'
+            )}>
+              {count}
+            </span>
+          </motion.button>
+        );
+      })}
+
+      {/* Free delivery info */}
+      <div className="mt-auto pt-4">
+        <div className="rounded-xl bg-thunder-green/10 border border-thunder-green/20 p-3">
+          <div className="flex items-center gap-2 mb-1">
+            <Truck className="h-4 w-4 text-thunder-green" />
+            <span className="text-xs font-semibold text-thunder-green">Livraison gratuite</span>
+          </div>
+          <p className="text-xs text-thunder-dimmed">{FREE_ZONES}</p>
+        </div>
+      </div>
+    </aside>
+  );
+}

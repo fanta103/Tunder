@@ -1,0 +1,181 @@
+'use client';
+
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Mail, Phone, Instagram, Facebook, Send } from 'lucide-react';
+import { CONTACT, deliveryZones } from '@/lib/data';
+import { toast } from 'sonner';
+import { motion } from 'framer-motion';
+
+export function ContactSection() {
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [governorate, setGovernorate] = useState('');
+  const [message, setMessage] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name || !phone || !governorate || !message) {
+      toast.error('Veuillez remplir tous les champs');
+      return;
+    }
+    const subject = encodeURIComponent(`Contact — Thunder 3D`);
+    const body = encodeURIComponent(
+      `Nom : ${name}\nTéléphone : ${phone}\nGouvernorat : ${governorate}\n\nMessage :\n${message}`
+    );
+    window.open(`mailto:${CONTACT.email}?subject=${subject}&body=${body}`);
+    toast.success('Message préparé !');
+  };
+
+  return (
+    <section id="contact" className="py-8">
+      <div className="flex items-center gap-3 mb-6">
+        <div className="h-6 w-1 rounded-full bg-thunder-accent" />
+        <h2 className="text-xl sm:text-2xl font-bold text-foreground">Contact</h2>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Form */}
+        <motion.form
+          initial={{ opacity: 0, x: -20 }}
+          whileInView={{ opacity: 1, x: 0 }}
+          viewport={{ once: true }}
+          className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-6"
+          onSubmit={handleSubmit}
+        >
+          <div className="space-y-2">
+            <Label htmlFor="name" className="text-sm">Nom</Label>
+            <Input
+              id="name"
+              placeholder="Votre nom"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="bg-thunder-surface border-border"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="phone" className="text-sm">Téléphone</Label>
+            <Input
+              id="phone"
+              placeholder="+216 ..."
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className="bg-thunder-surface border-border"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="governorate" className="text-sm">Gouvernorat</Label>
+            <Select value={governorate} onValueChange={setGovernorate}>
+              <SelectTrigger className="w-full bg-thunder-surface border-border">
+                <SelectValue placeholder="Sélectionner" />
+              </SelectTrigger>
+              <SelectContent>
+                {deliveryZones.map((z) => (
+                  <SelectItem key={z.name} value={z.name}>
+                    {z.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="message" className="text-sm">Message</Label>
+            <Textarea
+              id="message"
+              placeholder="Votre message..."
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              rows={4}
+              className="bg-thunder-surface border-border resize-none"
+            />
+          </div>
+
+          <Button
+            type="submit"
+            className="w-full bg-thunder-accent hover:bg-thunder-accent-light text-white gap-2"
+          >
+            <Send className="h-4 w-4" />
+            Envoyer
+          </Button>
+        </motion.form>
+
+        {/* Contact links */}
+        <motion.div
+          initial={{ opacity: 0, x: 20 }}
+          whileInView={{ opacity: 1, x: 0 }}
+          viewport={{ once: true }}
+          className="space-y-4"
+        >
+          <div className="rounded-xl border border-border bg-card p-4 sm:p-6 space-y-4">
+            <h3 className="font-semibold text-foreground mb-4">Nous contacter</h3>
+
+            <a
+              href={`mailto:${CONTACT.email}`}
+              className="flex items-center gap-3 p-3 rounded-lg bg-thunder-surface border border-border hover:border-thunder-accent/40 transition-all group"
+            >
+              <div className="h-10 w-10 rounded-full bg-thunder-accent/15 flex items-center justify-center group-hover:bg-thunder-accent/25 transition-colors">
+                <Mail className="h-5 w-5 text-thunder-accent" />
+              </div>
+              <div>
+                <p className="text-xs text-thunder-dimmed">Email</p>
+                <p className="text-sm font-medium text-foreground">{CONTACT.email}</p>
+              </div>
+            </a>
+
+            <a
+              href={CONTACT.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-3 p-3 rounded-lg bg-thunder-surface border border-border hover:border-green-500/40 transition-all group"
+            >
+              <div className="h-10 w-10 rounded-full bg-green-500/15 flex items-center justify-center group-hover:bg-green-500/25 transition-colors">
+                <Phone className="h-5 w-5 text-green-500" />
+              </div>
+              <div>
+                <p className="text-xs text-thunder-dimmed">WhatsApp</p>
+                <p className="text-sm font-medium text-foreground">{CONTACT.whatsapp}</p>
+              </div>
+            </a>
+
+            <a
+              href={CONTACT.instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-3 p-3 rounded-lg bg-thunder-surface border border-border hover:border-pink-500/40 transition-all group"
+            >
+              <div className="h-10 w-10 rounded-full bg-pink-500/15 flex items-center justify-center group-hover:bg-pink-500/25 transition-colors">
+                <Instagram className="h-5 w-5 text-pink-500" />
+              </div>
+              <div>
+                <p className="text-xs text-thunder-dimmed">Instagram</p>
+                <p className="text-sm font-medium text-foreground">@{CONTACT.instagram}</p>
+              </div>
+            </a>
+
+            <a
+              href={CONTACT.facebookUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-3 p-3 rounded-lg bg-thunder-surface border border-border hover:border-blue-500/40 transition-all group"
+            >
+              <div className="h-10 w-10 rounded-full bg-blue-500/15 flex items-center justify-center group-hover:bg-blue-500/25 transition-colors">
+                <Facebook className="h-5 w-5 text-blue-500" />
+              </div>
+              <div>
+                <p className="text-xs text-thunder-dimmed">Facebook</p>
+                <p className="text-sm font-medium text-foreground">{CONTACT.facebook}</p>
+              </div>
+            </a>
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
