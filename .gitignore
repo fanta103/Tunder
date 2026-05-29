@@ -30,8 +30,11 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# env files
+.env
+.env.local
+.env.production
+.env.production.local
 
 # vercel
 .vercel
@@ -52,3 +55,15 @@ prompt
 server.log
 # Skills directory
 /skills/
+# Local SQLite database
+/db/
+# Upload directory
+/upload/
+# Sanity migration files (dev reference)
+/sanity/
+# Mini services
+/mini-services/
+# Dev destination file
+/destination_site.json
+# Caddyfile (local dev proxy)
+/Caddyfile
