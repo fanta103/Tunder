@@ -99,3 +99,45 @@ Added persistent storage to the Thunder 3D e-commerce site by replacing all hard
 - Dev server runs successfully on port 3000
 - All API routes return data correctly from SQLite database
 - Products, categories, delivery zones, and settings load from database
+
+---
+
+## Date: 2026-05-30 — Production Deployment Preparation
+
+### Summary
+Migrated the database from local SQLite to Neon PostgreSQL for Vercel deployment, verified the production build, and prepared the project for GitHub + Vercel deployment.
+
+### Changes Made
+
+#### 1. Neon PostgreSQL Migration
+- Updated `schema.prod.prisma` already existed with `provider = "postgresql"`
+- Pushed schema to Neon database at `ep-hidden-butterfly-ab4sd7vo.eu-west-2.aws.neon.tech`
+- Seeded the Neon database with all 12 products, 8 categories, 27 delivery zones, and 1 site setting
+- Verified all data via Prisma count queries against Neon
+
+#### 2. Production Build Configuration
+- Updated `package.json` build script: `cp prisma/schema.prod.prisma prisma/schema.prisma && prisma generate && next build`
+- Simplified `vercel.json` to only specify framework, buildCommand, and installCommand
+- Local dev still uses SQLite (`schema.sqlite.prisma` is the default `schema.prisma`)
+- Vercel build swaps to PostgreSQL schema before building
+
+#### 3. Environment & Security
+- Updated `.env` to use SQLite for local dev (restored from `schema.sqlite.prisma`)
+- Created `.env.example` with documentation for all required env vars
+- Updated `.gitignore` to exclude `.env`, `.env.local`, `.env.production`, etc.
+- Added exclusions for `/db/`, `/upload/`, `/sanity/`, `/mini-services/`, `Caddyfile`, etc.
+
+#### 4. Build Verification
+- `next build` compiles successfully with PostgreSQL schema + Neon DATABASE_URL
+- All 12 API routes render correctly (products, categories, orders, delivery-zones, settings, seed, upload)
+- Static page generation works for `/` route
+
+#### 5. Deployment Artifacts
+- Created `thunder3d-repo.bundle` — full git bundle for cloning
+- Created `thunder3d-deploy.tar.gz` — project archive excluding dev files
+- Created `deploy.sh` — deployment script with step-by-step instructions
+
+### Pending (User Action Required)
+- Push code to GitHub: `git push -u origin main`
+- Deploy to Vercel: Import from GitHub repo `Thunder3D007/malek`
+- Set Vercel env vars: `DATABASE_URL`, `ADMIN_SECRET`
