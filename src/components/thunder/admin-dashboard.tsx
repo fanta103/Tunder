@@ -63,6 +63,9 @@ import {
   Loader2,
   Lock,
   LogOut,
+  Upload,
+  Image as ImageIcon,
+  Film,
 } from 'lucide-react';
 import { useSiteData, type ProductWithRelations, type CategoryDB, type DeliveryZoneDB } from '@/lib/use-data';
 import { useQueryClient } from '@tanstack/react-query';
@@ -134,6 +137,66 @@ const STATUS_COLORS: Record<string, string> = {
 export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
   const { products, categories, deliveryZones, settings, isLoading, refetch } = useSiteData();
   const queryClient = useQueryClient();
+
+  // Upload state
+  const [uploadingField, setUploadingField] = useState<string | null>(null);
+
+  // Upload a file to Cloudinary via our API
+  const uploadFile = async (file: File, folder: string = 'products'): Promise<string> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('folder', folder);
+
+    const res = await fetch('/api/upload', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${adminToken}`,
+      },
+      body: formData,
+    });
+
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || 'Erreur lors de l\'upload');
+    }
+
+    const data = await res.json();
+    return data.url;
+  };
+
+  // Handle file upload for a specific field
+  const handleFileUpload = async (
+    file: File,
+    field: string,
+    index?: number
+  ) => {
+    const fieldKey = index !== undefined ? `${field}-${index}` : field;
+    setUploadingField(fieldKey);
+
+    try {
+      const url = await uploadFile(file);
+
+      if (field === 'img') {
+        setProductForm({ ...productForm, img: url });
+      } else if (field === 'color-img' && index !== undefined) {
+        const colors = [...productForm.colors];
+        colors[index] = { ...colors[index], img: url };
+        setProductForm({ ...productForm, colors });
+      } else if (field === 'media-url' && index !== undefined) {
+        const media = [...productForm.media];
+        const isVideo = file.type.startsWith('video/');
+        media[index] = { ...media[index], url, type: isVideo ? 'video' : 'image' };
+        setProductForm({ ...productForm, media });
+      }
+
+      toast.success('Fichier uploadé avec succès');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Erreur lors de l\'upload';
+      toast.error(message);
+    } finally {
+      setUploadingField(null);
+    }
+  };
 
   // Admin auth state
   const [adminToken, setAdminToken] = useState<string | null>(null);
@@ -698,11 +761,20 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                               className="border-b border-border hover:bg-thunder-hover/50 transition-colors"
                             >
                               <TableCell>
-                                <img
-                                  src={product.img}
-                                  alt={product.name}
-                                  className="h-10 w-10 rounded-md object-cover"
-                                />
+                                {product.img && (product.img.startsWith('http') || product.img.startsWith('/')) ? (
+                                  <img
+                                    src={product.img}
+                                    alt={product.name}
+                                    className="h-10 w-10 rounded-md object-cover"
+                                    onError={(e) => {
+                                      (e.target as HTMLImageElement).outerHTML = '<div class="h-10 w-10 rounded-md bg-thunder-surface flex items-center justify-center text-xs text-thunder-dimmed">?</div>';
+                                    }}
+                                  />
+                                ) : (
+                                  <div className="h-10 w-10 rounded-md bg-thunder-surface flex items-center justify-center text-lg">
+                                    {product.img || '📦'}
+                                  </div>
+                                )}
                               </TableCell>
                               <TableCell className="font-medium text-sm max-w-[150px] truncate">
                                 {product.name}
@@ -1113,13 +1185,54 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs">Image principale (URL)</Label>
-                <Input
-                  value={productForm.img}
-                  onChange={(e) => setProductForm({ ...productForm, img: e.target.value })}
-                  className="h-8 text-sm"
-                  placeholder="https://..."
-                />
+                <Label className="text-xs">Image principale</Label>
+                <div className="flex gap-2">
+                  <Input
+                    value={productForm.img}
+                    onChange={(e) => setProductForm({ ...productForm, img: e.target.value })}
+                    className="h-8 text-sm flex-1"
+                    placeholder="URL ou uploader un fichier"
+                  />
+                  <label className="cursor-pointer">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleFileUpload(file, 'img');
+                        e.target.value = '';
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1"
+                      disabled={uploadingField === 'img'}
+                      asChild
+                    >
+                      <span>
+                        {uploadingField === 'img' ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Upload className="h-3.5 w-3.5" />
+                        )}
+                        {uploadingField === 'img' ? '...' : 'Upload'}
+                      </span>
+                    </Button>
+                  </label>
+                </div>
+                {productForm.img && (
+                  <div className="mt-1 h-16 w-16 rounded-md overflow-hidden border border-border">
+                    <img
+                      src={productForm.img}
+                      alt="Aperçu"
+                      className="h-full w-full object-cover"
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -1194,16 +1307,46 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                       }}
                       className="h-8 text-xs"
                     />
-                    <Input
-                      placeholder="Image URL"
-                      value={color.img}
-                      onChange={(e) => {
-                        const colors = [...productForm.colors];
-                        colors[i] = { ...colors[i], img: e.target.value };
-                        setProductForm({ ...productForm, colors });
-                      }}
-                      className="h-8 text-xs flex-1"
-                    />
+                    <div className="flex items-center gap-1 flex-1">
+                      <Input
+                        placeholder="Image URL"
+                        value={color.img}
+                        onChange={(e) => {
+                          const colors = [...productForm.colors];
+                          colors[i] = { ...colors[i], img: e.target.value };
+                          setProductForm({ ...productForm, colors });
+                        }}
+                        className="h-8 text-xs flex-1"
+                      />
+                      <label className="cursor-pointer shrink-0">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleFileUpload(file, 'color-img', i);
+                            e.target.value = '';
+                          }}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          className="h-8 w-8 shrink-0"
+                          disabled={uploadingField === `color-img-${i}`}
+                          asChild
+                        >
+                          <span>
+                            {uploadingField === `color-img-${i}` ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <ImageIcon className="h-3.5 w-3.5" />
+                            )}
+                          </span>
+                        </Button>
+                      </label>
+                    </div>
                     <Button
                       variant="ghost"
                       size="icon"
@@ -1258,16 +1401,48 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                         <SelectItem value="video">Vidéo</SelectItem>
                       </SelectContent>
                     </Select>
-                    <Input
-                      placeholder="URL"
-                      value={m.url}
-                      onChange={(e) => {
-                        const media = [...productForm.media];
-                        media[i] = { ...media[i], url: e.target.value };
-                        setProductForm({ ...productForm, media });
-                      }}
-                      className="h-8 text-xs flex-1"
-                    />
+                    <div className="flex items-center gap-1 flex-1">
+                      <Input
+                        placeholder="URL ou uploader"
+                        value={m.url}
+                        onChange={(e) => {
+                          const media = [...productForm.media];
+                          media[i] = { ...media[i], url: e.target.value };
+                          setProductForm({ ...productForm, media });
+                        }}
+                        className="h-8 text-xs flex-1"
+                      />
+                      <label className="cursor-pointer shrink-0">
+                        <input
+                          type="file"
+                          accept={m.type === 'video' ? 'video/*' : 'image/*'}
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleFileUpload(file, 'media-url', i);
+                            e.target.value = '';
+                          }}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          className="h-8 w-8 shrink-0"
+                          disabled={uploadingField === `media-url-${i}`}
+                          asChild
+                        >
+                          <span>
+                            {uploadingField === `media-url-${i}` ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : m.type === 'video' ? (
+                              <Film className="h-3.5 w-3.5" />
+                            ) : (
+                              <ImageIcon className="h-3.5 w-3.5" />
+                            )}
+                          </span>
+                        </Button>
+                      </label>
+                    </div>
                     <Button
                       variant="ghost"
                       size="icon"

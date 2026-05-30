@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Minus, Plus, ShoppingCart, Mail, Truck, Shield, CreditCard, ChevronLeft, ChevronRight, ZoomIn, MessageCircle } from 'lucide-react';
+import { Minus, Plus, ShoppingCart, Mail, Truck, Shield, CreditCard, ChevronLeft, ChevronRight, ZoomIn, MessageCircle, Film } from 'lucide-react';
 import { Product } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
@@ -134,15 +134,32 @@ export function ProductModal() {
         <div className="flex flex-col md:flex-row">
           {/* Left: Media */}
           <div className="md:w-1/2 p-4 bg-thunder-surface/50">
-            {/* Main image */}
+            {/* Main media display */}
             <div className="relative aspect-square rounded-lg overflow-hidden bg-card mb-3">
-              <img
-                src={currentImg}
-                alt={product.name}
-                className={`h-full w-full object-cover transition-transform duration-300 cursor-zoom-in ${isZoomed ? 'scale-150' : ''}`}
-                onClick={() => setIsZoomed(!isZoomed)}
-              />
-              {isZoomed && (
+              {/* Check if current media is a video */}
+              {(() => {
+                const currentMedia = product.media[mediaIndex];
+                const isVideo = currentMedia?.type === 'video' || (currentColor ? false : currentMedia?.url?.match(/\.(mp4|webm|ogg|mov)(\?|$)/i));
+                if (isVideo && !currentColor) {
+                  return (
+                    <video
+                      src={currentMedia?.url || currentImg}
+                      controls
+                      className="h-full w-full object-contain bg-black"
+                      autoPlay={false}
+                    />
+                  );
+                }
+                return (
+                  <img
+                    src={currentImg}
+                    alt={product.name}
+                    className={`h-full w-full object-cover transition-transform duration-300 cursor-zoom-in ${isZoomed ? 'scale-150' : ''}`}
+                    onClick={() => setIsZoomed(!isZoomed)}
+                  />
+                );
+              })()}
+              {isZoomed && !product.media[mediaIndex]?.type?.includes('video') && (
                 <div className="absolute top-2 right-2">
                   <ZoomIn className="h-4 w-4 text-white/60" />
                 </div>
@@ -182,7 +199,13 @@ export function ProductModal() {
                       i === mediaIndex ? 'border-thunder-accent' : 'border-transparent opacity-60 hover:opacity-100'
                     }`}
                   >
-                    <img src={m.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                    {m.type === 'video' ? (
+                      <div className="h-full w-full bg-black/80 flex items-center justify-center">
+                        <Film className="h-5 w-5 text-white/70" />
+                      </div>
+                    ) : (
+                      <img src={m.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                    )}
                   </button>
                 ))}
               </div>

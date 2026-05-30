@@ -60,12 +60,26 @@ export function ProductCard({ product }: ProductCardProps) {
     >
       {/* Image */}
       <div className="relative aspect-square overflow-hidden bg-thunder-surface">
-        <img
-          src={product.img}
-          alt={product.name}
-          className="h-full w-full object-cover product-img-zoom"
-          loading="lazy"
-        />
+        {product.img && (product.img.startsWith('http') || product.img.startsWith('/')) ? (
+          <img
+            src={product.img}
+            alt={product.name}
+            className="h-full w-full object-cover product-img-zoom"
+            loading="lazy"
+            onError={(e) => {
+              const target = e.target as HTMLImageElement;
+              target.style.display = 'none';
+              if (target.nextElementSibling) {
+                (target.nextElementSibling as HTMLElement).style.display = 'flex';
+              }
+            }}
+          />
+        ) : null}
+        <div
+          className={`h-full w-full items-center justify-center text-4xl ${product.img && (product.img.startsWith('http') || product.img.startsWith('/')) ? 'hidden' : 'flex'}`}
+        >
+          {product.img || '🖨️'}
+        </div>
 
         {/* Promo discount badge */}
         {hasPromo && (
