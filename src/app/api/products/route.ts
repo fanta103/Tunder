@@ -26,10 +26,30 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing required fields: name, cat, price' }, { status: 400 });
     }
 
+    // Generate a unique slug
+    let baseSlug = slug || name.toLowerCase()
+      .replace(/[àáâãäå]/g, 'a')
+      .replace(/[èéêë]/g, 'e')
+      .replace(/[ìíîï]/g, 'i')
+      .replace(/[òóôõö]/g, 'o')
+      .replace(/[ùúûü]/g, 'u')
+      .replace(/[ç]/g, 'c')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+
+    let finalSlug = baseSlug;
+    let suffix = 1;
+
+    // Check if slug already exists, append number if needed
+    while (await db.product.findUnique({ where: { slug: finalSlug } })) {
+      finalSlug = `${baseSlug}-${suffix}`;
+      suffix++;
+    }
+
     const product = await db.product.create({
       data: {
         name,
-        slug: slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+        slug: finalSlug,
         cat,
         price: parseInt(String(price)) || 0,
         originalPrice: originalPrice ? parseInt(String(originalPrice)) : null,
@@ -49,9 +69,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(product, { status: 201 });
   } catch (error: unknown) {
     console.error('Error creating product:', error);
-    const message = error instanceof Error && 'code' in error && error.code === 'P2002'
-      ? 'A product with this slug already exists'
-      : 'Failed to create product';
+    const message = error instanceof Error ? error.message : 'Failed to create product';
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }

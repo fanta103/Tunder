@@ -148,13 +148,12 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
     const stored = localStorage.getItem('thunder3d-admin-token');
     if (stored) {
       // Verify the stored token is still valid
-      fetch('/api/settings', {
-        method: 'PUT',
+      fetch('/api/auth/verify', {
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${stored}`,
         },
-        body: JSON.stringify({ verifyOnly: true }),
       }).then((res) => {
         if (res.status === 401) {
           // Token is invalid, clear it
@@ -186,13 +185,12 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
 
     try {
       // Verify the key against the server
-      const res = await fetch('/api/settings', {
-        method: 'PUT',
+      const res = await fetch('/api/auth/verify', {
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${loginInput.trim()}`,
         },
-        body: JSON.stringify({ verifyOnly: true }),
       });
 
       if (res.status === 401) {
