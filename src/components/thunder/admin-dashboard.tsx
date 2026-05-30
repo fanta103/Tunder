@@ -307,7 +307,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
 
   const handleSaveProduct = async () => {
     if (!productForm.name || !productForm.cat || !productForm.price) {
-      toast.error('Veuillez remplir les champs obligatoires');
+      toast.error('Veuillez remplir les champs obligatoires (Nom, Catégorie, Prix)');
       return;
     }
 
@@ -315,11 +315,17 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
     try {
       const slug = productForm.slug || generateSlug(productForm.name);
       const payload = {
-        ...productForm,
+        name: productForm.name,
         slug,
+        cat: productForm.cat,
         price: parseInt(String(productForm.price)),
         originalPrice: productForm.originalPrice ? parseInt(String(productForm.originalPrice)) : null,
+        img: productForm.img || '',
+        badge: productForm.badge || '',
+        desc: productForm.desc || '',
         stock: parseInt(String(productForm.stock)) || 10,
+        colors: productForm.colors,
+        media: productForm.media,
       };
 
       if (editingProduct) {
@@ -329,7 +335,10 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
           body: JSON.stringify(payload),
         });
         checkAuthResponse(res);
-        if (!res.ok) throw new Error();
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || 'Erreur serveur');
+        }
         toast.success('Produit mis à jour');
       } else {
         const res = await fetch('/api/products', {
@@ -338,14 +347,18 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
           body: JSON.stringify(payload),
         });
         checkAuthResponse(res);
-        if (!res.ok) throw new Error();
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || 'Erreur serveur');
+        }
         toast.success('Produit créé');
       }
 
       setProductDialogOpen(false);
       queryClient.invalidateQueries({ queryKey: ['products'] });
-    } catch {
-      toast.error("Erreur lors de la sauvegarde du produit");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Erreur lors de la sauvegarde du produit";
+      toast.error(message);
     } finally {
       setSaving(false);
     }

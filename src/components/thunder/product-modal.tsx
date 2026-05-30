@@ -127,8 +127,6 @@ export function ProductModal() {
     'Flash': 'bg-orange-500/20 text-orange-400 border-orange-500/30',
   };
 
-  const freeZoneList = settings?.freeZones ? settings.freeZones.split(',').map((z) => z.trim()) : ['Nabeul Centre', 'Soliman', 'Grombalia'];
-
   return (
     <Dialog open={selectedProductId !== null} onOpenChange={(open) => !open && setSelectedProductId(null)}>
       <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto p-0 gap-0" showCloseButton={true}>
@@ -224,20 +222,6 @@ export function ProductModal() {
               <span className={isOutOfStock ? 'text-destructive' : stock <= 3 ? 'text-amber-500' : 'text-thunder-green'}>
                 {isOutOfStock ? 'Rupture de stock' : stock <= 3 ? `Plus que ${stock} en stock` : `${stock} en stock`}
               </span>
-            </div>
-
-            {/* Free delivery info */}
-            <div className="rounded-lg bg-thunder-green/10 border border-thunder-green/20 p-2.5 space-y-1.5">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-thunder-green">
-                <Truck className="h-3.5 w-3.5" />
-                Livraison GRATUITE
-              </div>
-              <div className="flex flex-wrap gap-1">
-                {freeZoneList.map((zone) => (
-                  <span key={zone} className="text-[10px] bg-thunder-green/15 text-thunder-green px-2 py-0.5 rounded-full">{zone}</span>
-                ))}
-              </div>
-              <p className="text-[10px] text-thunder-dimmed">Autre gouvernorat : +{settings?.deliveryFee ?? 7} TND</p>
             </div>
 
             {/* Price */}

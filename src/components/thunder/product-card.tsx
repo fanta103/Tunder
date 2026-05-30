@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus, Truck, Tag } from 'lucide-react';
+import { Plus, Tag } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Product } from '@/lib/data';
@@ -86,14 +86,6 @@ export function ProductCard({ product }: ProductCardProps) {
             {product.badge}
           </Badge>
         )}
-
-        {/* Free delivery badge - all products */}
-        <div className="absolute bottom-7 left-2">
-          <Badge className="text-[9px] font-semibold bg-green-500/90 text-white border-0 gap-0.5 px-1.5 py-0" variant="outline">
-            <Truck className="h-2.5 w-2.5" />
-            Gratuit
-          </Badge>
-        </div>
 
         {/* Color indicator */}
         {product.colors && product.colors.length > 1 && (

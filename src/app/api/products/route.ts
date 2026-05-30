@@ -22,20 +22,20 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { name, slug, cat, price, originalPrice, img, badge, desc, stock, colors, media } = body;
 
-    if (!name || !slug || !cat || !price || !img || !desc) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    if (!name || !cat || price === undefined || price === null) {
+      return NextResponse.json({ error: 'Missing required fields: name, cat, price' }, { status: 400 });
     }
 
     const product = await db.product.create({
       data: {
         name,
-        slug,
+        slug: slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
         cat,
-        price: parseInt(String(price)),
+        price: parseInt(String(price)) || 0,
         originalPrice: originalPrice ? parseInt(String(originalPrice)) : null,
-        img,
+        img: img || '',
         badge: badge || null,
-        desc,
+        desc: desc || '',
         stock: stock ? parseInt(String(stock)) : 10,
         colors: colors?.length > 0 ? { create: colors } : undefined,
         media: media?.length > 0 ? { create: media } : undefined,
