@@ -141,3 +141,25 @@ Migrated the database from local SQLite to Neon PostgreSQL for Vercel deployment
 - Push code to GitHub: `git push -u origin main`
 - Deploy to Vercel: Import from GitHub repo `Thunder3D007/malek`
 - Set Vercel env vars: `DATABASE_URL`, `ADMIN_SECRET`
+---
+Task ID: 1
+Agent: Main
+Task: Fix three bugs - remove Livraison GRATUITE, fix admin add product, fix Commander button
+
+Work Log:
+- Deleted free-banner.tsx component
+- Removed "Gratuit" truck badge from product-card.tsx
+- Removed "Livraison GRATUITE" section from product-modal.tsx
+- Fixed API POST /api/products to make img/desc optional with defaults
+- Improved admin dashboard handleSaveProduct with better error messages and explicit payload
+- Rewrote cart-drawer.tsx with customer name/phone fields and proper order creation
+- Added order success confirmation screen
+- WhatsApp/Email buttons now work without mandatory delivery zone
+- Build successful, pushed to GitHub, Railway deployment SUCCESS
+
+Stage Summary:
+- All three bugs fixed and deployed to https://thunder007.up.railway.app/
+- Livraison GRATUITE text removed from homepage
+- Admin can now add products without filling img/desc
+- Commander button now shows checkout form with customer info and creates order
+
