@@ -32,6 +32,8 @@ export function CartDrawer() {
   const [customerPhone, setCustomerPhone] = useState('');
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [placingOrder, setPlacingOrder] = useState(false);
+  const [sendingEmailOrder, setSendingEmailOrder] = useState(false);
+  const [emailOrderSent, setEmailOrderSent] = useState(false);
 
   const cartTotal = getCartTotal();
   const cartCount = getCartCount();
@@ -46,9 +48,11 @@ export function CartDrawer() {
   const showDeliveryWarning = deliveryZone && !isFreeZone;
 
   const canPlaceOrder = cart.length > 0 && deliveryZone && customerName.trim() && customerPhone.trim();
+  const canEmailOrder = cart.length > 0 && customerName.trim() && customerPhone.trim();
 
   const resetOrderForm = () => {
     setOrderPlaced(false);
+    setEmailOrderSent(false);
     setCustomerName('');
     setCustomerPhone('');
     setDeliveryZone('');
@@ -125,21 +129,56 @@ export function CartDrawer() {
     window.open(url, '_blank');
   };
 
-  const handleEmailOrder = () => {
+  const handleEmailOrder = async () => {
     if (cart.length === 0) {
       toast.error('Votre panier est vide');
       return;
     }
 
-    const fee = settings?.deliveryFee ?? 7;
-    const email = settings?.email || 'zitounalab1997@gmail.com';
-    const items = cart.map((item) => `- ${item.name} (${item.color}) × ${item.quantity} = ${item.price * item.quantity} TND`).join('\n');
-    const customerInfo = customerName.trim() ? `\nNom : ${customerName}\nTéléphone : ${customerPhone}` : '';
-    const subject = encodeURIComponent(`Commande Thunder 3D — ${cartCount} article(s)`);
-    const body = encodeURIComponent(
-      `Bonjour,\n\nJe souhaite commander :\n\n${items}${customerInfo}\n\nSous-total : ${cartTotal} TND\nLivraison : ${deliveryZone ? (isFreeZone ? 'Gratuite' : `${fee} TND`) : 'À confirmer'}\nZone : ${deliveryZone || 'À préciser'}\nTotal : ${deliveryZone ? `${total} TND` : 'À confirmer'}\n\nMerci !`
-    );
-    window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+    if (!customerName.trim() || !customerPhone.trim()) {
+      toast.error('Veuillez remplir votre nom et téléphone');
+      return;
+    }
+
+    setSendingEmailOrder(true);
+    try {
+      const itemsJson = cart.map((item) => ({
+        name: item.name,
+        color: item.color,
+        quantity: item.quantity,
+        price: item.price,
+        total: item.price * item.quantity,
+      }));
+
+      const res = await fetch('/api/send-order-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customerName: customerName.trim(),
+          customerPhone: customerPhone.trim(),
+          customerZone: deliveryZone,
+          items: itemsJson,
+          subtotal: cartTotal,
+          deliveryFee,
+          total,
+          source: 'cart',
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || 'Erreur lors de l\'envoi');
+      }
+
+      setEmailOrderSent(true);
+      toast.success('Commande envoyée par email avec succès !');
+      clearCart();
+    } catch (err: any) {
+      toast.error(err.message || 'Erreur lors de l\'envoi de la commande par email');
+    } finally {
+      setSendingEmailOrder(false);
+    }
   };
 
   const handleClearCart = () => {
@@ -149,7 +188,7 @@ export function CartDrawer() {
 
   const handleClose = (open: boolean) => {
     setCartOpen(open);
-    if (!open && orderPlaced) {
+    if (!open && (orderPlaced || emailOrderSent)) {
       resetOrderForm();
     }
   };
@@ -164,15 +203,19 @@ export function CartDrawer() {
           </SheetTitle>
         </SheetHeader>
 
-        {orderPlaced ? (
+        {orderPlaced || emailOrderSent ? (
           /* Order success */
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
             <div className="h-16 w-16 rounded-full bg-green-500/15 flex items-center justify-center mb-4">
               <CheckCircle className="h-8 w-8 text-green-500" />
             </div>
-            <h3 className="text-lg font-bold text-foreground mb-2">Commande envoyée !</h3>
+            <h3 className="text-lg font-bold text-foreground mb-2">
+              {emailOrderSent ? 'Commande envoyée par email !' : 'Commande envoyée !'}
+            </h3>
             <p className="text-sm text-thunder-dimmed mb-6">
-              Votre commande a été envoyée avec succès. Vous allez être redirigé vers WhatsApp pour confirmer les détails.
+              {emailOrderSent
+                ? 'Votre commande a été envoyée par email avec succès. Nous vous contacterons bientôt pour confirmer.'
+                : 'Votre commande a été envoyée avec succès. Vous allez être redirigé vers WhatsApp pour confirmer les détails.'}
             </p>
             <Button
               className="bg-thunder-accent hover:bg-thunder-accent-light text-white"
@@ -347,9 +390,14 @@ export function CartDrawer() {
                     variant="outline"
                     className="w-full border-thunder-accent/30 text-thunder-accent hover:bg-thunder-accent/10 gap-2"
                     onClick={handleEmailOrder}
+                    disabled={sendingEmailOrder || !canEmailOrder}
                   >
-                    <Mail className="h-4 w-4" />
-                    Commander par email
+                    {sendingEmailOrder ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Mail className="h-4 w-4" />
+                    )}
+                    {sendingEmailOrder ? 'Envoi en cours...' : 'Commander par email'}
                   </Button>
                   <Button
                     variant="ghost"

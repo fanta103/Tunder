@@ -15,6 +15,11 @@ export function middleware(request: NextRequest) {
       return NextResponse.next();
     }
 
+    // Allow POST to /api/send-order-email (email ordering)
+    if (method === 'POST' && request.nextUrl.pathname === '/api/send-order-email') {
+      return NextResponse.next();
+    }
+
     // Allow POST to /api/auth/verify (admin login verification)
     if (method === 'POST' && request.nextUrl.pathname === '/api/auth/verify') {
       return NextResponse.next();

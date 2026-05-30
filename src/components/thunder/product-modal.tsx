@@ -8,7 +8,9 @@ import {
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Minus, Plus, ShoppingCart, Mail, Truck, Shield, CreditCard, ChevronLeft, ChevronRight, ZoomIn, MessageCircle, Film } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Minus, Plus, ShoppingCart, Mail, Truck, Shield, CreditCard, ChevronLeft, ChevronRight, ZoomIn, MessageCircle, Film, Loader2, CheckCircle, User, Phone, MapPin } from 'lucide-react';
 import { Product } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
@@ -32,7 +34,7 @@ function toProduct(p: ProductWithRelations): Product {
 }
 
 export function ProductModal() {
-  const { products: rawProducts, categories, settings, isLoading } = useSiteData();
+  const { products: rawProducts, categories, settings, deliveryZones, isLoading } = useSiteData();
   const { selectedProductId, setSelectedProductId, addToCart, getStock, setCartOpen } = useStore();
 
   const product: Product | undefined = useMemo(() => {
@@ -45,6 +47,12 @@ export function ProductModal() {
   const [mediaIndex, setMediaIndex] = useState(0);
   const [isZoomed, setIsZoomed] = useState(false);
 
+  // Email order form state
+  const [showEmailForm, setShowEmailForm] = useState(false);
+  const [emailForm, setEmailForm] = useState({ name: '', phone: '', address: '', zone: '' });
+  const [sendingEmail, setSendingEmail] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
+
   // Sync state when product changes
   const [prevId, setPrevId] = useState<number | null>(null);
   if (product && product.id !== prevId) {
@@ -53,6 +61,9 @@ export function ProductModal() {
     setQuantity(1);
     setMediaIndex(0);
     setIsZoomed(false);
+    setShowEmailForm(false);
+    setEmailSent(false);
+    setEmailForm({ name: '', phone: '', address: '', zone: '' });
   }
 
   // Keyboard navigation for media
@@ -76,6 +87,9 @@ export function ProductModal() {
   const currentColor = product.colors?.find((c) => c.id === selectedColor);
   const currentImg = currentColor?.img ?? product.media[mediaIndex]?.url ?? product.img;
   const catName = categories.find((c) => c.id === product.cat)?.name ?? product.cat;
+  const colorName = currentColor?.name ?? 'Standard';
+  const itemTotal = product.price * quantity;
+  const deliveryFee = deliveryZones.find(z => z.name === emailForm.zone)?.type === 'free' ? 0 : (settings?.deliveryFee ?? 7);
 
   const handleAddToCart = () => {
     if (isOutOfStock) return;
@@ -88,35 +102,75 @@ export function ProductModal() {
       return;
     }
     const colorObj = product.colors?.find((c) => c.id === selectedColor);
-    const colorName = colorObj?.name ?? 'Standard';
+    const cn = colorObj?.name ?? 'Standard';
     for (let i = 0; i < quantity; i++) {
       addToCart({
         id: product.id,
         name: product.name,
-        color: colorName,
+        color: cn,
         price: product.price,
         img: colorObj?.img ?? product.img,
       });
     }
-    toast.success(`${quantity}× "${product.name}" (${colorName}) ajouté au panier`);
+    toast.success(`${quantity}× "${product.name}" (${cn}) ajouté au panier`);
     setSelectedProductId(null);
   };
 
   const handleWhatsAppOrder = () => {
-    const colorName = currentColor?.name ?? 'Standard';
-    const message = `Bonjour ! Je souhaite commander :\n\n• ${product.name}\n• Couleur : ${colorName}\n• Quantité : ${quantity}\n• Prix unitaire : ${product.price} TND\n• Total : ${product.price * quantity} TND\n\nMerci !`;
+    const message = `Bonjour ! Je souhaite commander :\n\n• ${product.name}\n• Couleur : ${colorName}\n• Quantité : ${quantity}\n• Prix unitaire : ${product.price} TND\n• Total : ${itemTotal} TND\n\nMerci !`;
     const whatsappUrl = settings?.whatsappUrl || `https://wa.me/21650036264`;
     window.open(`${whatsappUrl}?text=${encodeURIComponent(message)}`, '_blank');
   };
 
-  const handleEmailOrder = () => {
-    const colorName = currentColor?.name ?? 'Standard';
-    const email = settings?.email || 'zitounalab1997@gmail.com';
-    const subject = encodeURIComponent(`Commande — ${product.name}`);
-    const body = encodeURIComponent(
-      `Bonjour,\n\nJe souhaite commander :\n- Produit : ${product.name}\n- Couleur : ${colorName}\n- Quantité : ${quantity}\n- Prix unitaire : ${product.price} TND\n- Total : ${product.price * quantity} TND\n\nMerci !`
-    );
-    window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+  const handleEmailOrderClick = () => {
+    if (isOutOfStock) return;
+    setShowEmailForm(true);
+    setEmailSent(false);
+  };
+
+  const handleSendEmailOrder = async () => {
+    if (!emailForm.name.trim() || !emailForm.phone.trim()) {
+      toast.error('Veuillez remplir votre nom et téléphone');
+      return;
+    }
+
+    setSendingEmail(true);
+    try {
+      const res = await fetch('/api/send-order-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customerName: emailForm.name.trim(),
+          customerPhone: emailForm.phone.trim(),
+          customerAddress: emailForm.address.trim(),
+          customerZone: emailForm.zone,
+          items: [{
+            name: product.name,
+            color: colorName,
+            quantity,
+            price: product.price,
+            total: itemTotal,
+          }],
+          subtotal: itemTotal,
+          deliveryFee: emailForm.zone ? deliveryFee : 0,
+          total: emailForm.zone ? itemTotal + deliveryFee : itemTotal,
+          source: 'product',
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || 'Erreur lors de l\'envoi');
+      }
+
+      setEmailSent(true);
+      toast.success('Commande envoyée par email avec succès !');
+    } catch (err: any) {
+      toast.error(err.message || 'Erreur lors de l\'envoi de la commande');
+    } finally {
+      setSendingEmail(false);
+    }
   };
 
   const badgeColors: Record<string, string> = {
@@ -137,7 +191,6 @@ export function ProductModal() {
           <div className="md:w-1/2 p-4 bg-thunder-surface/50">
             {/* Main media display */}
             <div className="relative aspect-square rounded-lg overflow-hidden bg-card mb-3">
-              {/* Check if current media is a video */}
               {(() => {
                 const currentMedia = product.media[mediaIndex];
                 const isVideo = currentMedia?.type === 'video' || (currentColor ? false : currentMedia?.url?.match(/\.(mp4|webm|ogg|mov)(\?|$)/i));
@@ -316,33 +369,150 @@ export function ProductModal() {
             {/* Description */}
             <p className="text-sm text-thunder-dimmed leading-relaxed">{product.desc}</p>
 
+            {/* Email Order Form */}
+            {showEmailForm && !emailSent && (
+              <div className="rounded-lg border border-thunder-accent/30 bg-thunder-accent/5 p-4 space-y-3">
+                <div className="flex items-center gap-2 text-sm font-semibold text-thunder-accent">
+                  <Mail className="h-4 w-4" />
+                  Commander par email
+                </div>
+                <p className="text-xs text-thunder-dimmed">Remplissez vos informations, un email de commande sera envoyé automatiquement.</p>
+
+                {/* Order summary */}
+                <div className="rounded-md bg-card border border-border p-3 text-xs space-y-1">
+                  <div className="flex justify-between"><span className="text-thunder-dimmed">Produit</span><span className="font-medium">{product.name}</span></div>
+                  <div className="flex justify-between"><span className="text-thunder-dimmed">Couleur</span><span>{colorName}</span></div>
+                  <div className="flex justify-between"><span className="text-thunder-dimmed">Quantité</span><span>{quantity}</span></div>
+                  <div className="flex justify-between"><span className="text-thunder-dimmed">Prix unitaire</span><span>{product.price} TND</span></div>
+                  <div className="flex justify-between font-bold text-thunder-accent pt-1 border-t border-border"><span>Total</span><span>{itemTotal} TND</span></div>
+                </div>
+
+                {/* Customer fields */}
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <Label className="text-xs flex items-center gap-1"><User className="h-3 w-3" /> Nom *</Label>
+                      <Input
+                        placeholder="Votre nom"
+                        value={emailForm.name}
+                        onChange={(e) => setEmailForm({ ...emailForm, name: e.target.value })}
+                        className="h-8 text-sm bg-card"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs flex items-center gap-1"><Phone className="h-3 w-3" /> Téléphone *</Label>
+                      <Input
+                        placeholder="Votre téléphone"
+                        type="tel"
+                        value={emailForm.phone}
+                        onChange={(e) => setEmailForm({ ...emailForm, phone: e.target.value })}
+                        className="h-8 text-sm bg-card"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs flex items-center gap-1"><MapPin className="h-3 w-3" /> Adresse</Label>
+                    <Input
+                      placeholder="Votre adresse complète"
+                      value={emailForm.address}
+                      onChange={(e) => setEmailForm({ ...emailForm, address: e.target.value })}
+                      className="h-8 text-sm bg-card"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs flex items-center gap-1"><Truck className="h-3 w-3" /> Zone de livraison</Label>
+                    <select
+                      value={emailForm.zone}
+                      onChange={(e) => setEmailForm({ ...emailForm, zone: e.target.value })}
+                      className="w-full h-8 text-sm bg-card border border-input rounded-md px-2"
+                    >
+                      <option value="">Sélectionner votre zone</option>
+                      {deliveryZones.map((z) => (
+                        <option key={z.name} value={z.name}>{z.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  {emailForm.zone && (
+                    <div className={`text-xs rounded-md px-3 py-1.5 ${
+                      deliveryZones.find(z => z.name === emailForm.zone)?.type === 'free'
+                        ? 'bg-green-500/10 text-green-500' : 'bg-amber-500/10 text-amber-500'
+                    }`}>
+                      {deliveryZones.find(z => z.name === emailForm.zone)?.type === 'free'
+                        ? 'Livraison gratuite !' : `Frais de livraison : ${settings?.deliveryFee ?? 7} TND`}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex gap-2">
+                  <Button
+                    className="flex-1 bg-thunder-accent hover:bg-thunder-accent-light text-white gap-2"
+                    onClick={handleSendEmailOrder}
+                    disabled={sendingEmail || !emailForm.name.trim() || !emailForm.phone.trim()}
+                  >
+                    {sendingEmail ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+                    {sendingEmail ? 'Envoi en cours...' : 'Envoyer la commande'}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowEmailForm(false)}
+                    className="text-thunder-dimmed"
+                  >
+                    Annuler
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Email sent confirmation */}
+            {emailSent && (
+              <div className="rounded-lg border border-green-500/30 bg-green-500/5 p-4 text-center space-y-2">
+                <div className="h-12 w-12 rounded-full bg-green-500/15 flex items-center justify-center mx-auto">
+                  <CheckCircle className="h-6 w-6 text-green-500" />
+                </div>
+                <p className="text-sm font-semibold text-green-600">Commande envoyée par email !</p>
+                <p className="text-xs text-thunder-dimmed">Nous avons bien reçu votre commande. Nous vous contacterons bientôt.</p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => { setEmailSent(false); setShowEmailForm(false); }}
+                  className="mt-1"
+                >
+                  Fermer
+                </Button>
+              </div>
+            )}
+
             {/* Actions */}
-            <div className="flex flex-col gap-2 mt-2">
-              <Button
-                className="w-full bg-thunder-accent hover:bg-thunder-accent-light text-white gap-2"
-                onClick={handleAddToCart}
-                disabled={isOutOfStock}
-              >
-                <ShoppingCart className="h-4 w-4" />
-                {isOutOfStock ? 'Rupture de stock' : 'Ajouter au panier'}
-              </Button>
-              <Button
-                variant="outline"
-                className="w-full border-green-600/30 text-green-600 hover:bg-green-600/10 gap-2"
-                onClick={handleWhatsAppOrder}
-              >
-                <MessageCircle className="h-4 w-4" />
-                Commander via WhatsApp
-              </Button>
-              <Button
-                variant="outline"
-                className="w-full border-thunder-accent/30 text-thunder-accent hover:bg-thunder-accent/10 gap-2"
-                onClick={handleEmailOrder}
-              >
-                <Mail className="h-4 w-4" />
-                Commander par email
-              </Button>
-            </div>
+            {!showEmailForm && (
+              <div className="flex flex-col gap-2 mt-2">
+                <Button
+                  className="w-full bg-thunder-accent hover:bg-thunder-accent-light text-white gap-2"
+                  onClick={handleAddToCart}
+                  disabled={isOutOfStock}
+                >
+                  <ShoppingCart className="h-4 w-4" />
+                  {isOutOfStock ? 'Rupture de stock' : 'Ajouter au panier'}
+                </Button>
+                <Button
+                  variant="outline"
+                  className="w-full border-green-600/30 text-green-600 hover:bg-green-600/10 gap-2"
+                  onClick={handleWhatsAppOrder}
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  Commander via WhatsApp
+                </Button>
+                <Button
+                  variant="outline"
+                  className="w-full border-thunder-accent/30 text-thunder-accent hover:bg-thunder-accent/10 gap-2"
+                  onClick={handleEmailOrderClick}
+                  disabled={isOutOfStock}
+                >
+                  <Mail className="h-4 w-4" />
+                  Commander par email
+                </Button>
+              </div>
+            )}
 
             {/* Footer features */}
             <div className="grid grid-cols-3 gap-2 mt-2 pt-3 border-t border-border">
