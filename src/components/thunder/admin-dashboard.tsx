@@ -139,26 +139,79 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [loginInput, setLoginInput] = useState('');
   const [loginError, setLoginError] = useState(false);
+  const [loginErrorMessage, setLoginErrorMessage] = useState('');
+  const [loginLoading, setLoginLoading] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-  // Load token from localStorage on mount
+  // Load token from localStorage on mount and verify it
   useEffect(() => {
     const stored = localStorage.getItem('thunder3d-admin-token');
     if (stored) {
-      setAdminToken(stored);
-      setIsAuthenticated(true);
+      // Verify the stored token is still valid
+      fetch('/api/settings', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${stored}`,
+        },
+        body: JSON.stringify({ verifyOnly: true }),
+      }).then((res) => {
+        if (res.status === 401) {
+          // Token is invalid, clear it
+          localStorage.removeItem('thunder3d-admin-token');
+          setAdminToken(null);
+          setIsAuthenticated(false);
+        } else {
+          setAdminToken(stored);
+          setIsAuthenticated(true);
+        }
+      }).catch(() => {
+        // Network error, still try with stored token
+        setAdminToken(stored);
+        setIsAuthenticated(true);
+      });
     }
   }, []);
 
-  const handleLogin = () => {
-    if (loginInput.trim()) {
+  const handleLogin = async () => {
+    if (!loginInput.trim()) {
+      setLoginError(true);
+      setLoginErrorMessage('Veuillez entrer une clé');
+      return;
+    }
+
+    setLoginLoading(true);
+    setLoginError(false);
+    setLoginErrorMessage('');
+
+    try {
+      // Verify the key against the server
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${loginInput.trim()}`,
+        },
+        body: JSON.stringify({ verifyOnly: true }),
+      });
+
+      if (res.status === 401) {
+        setLoginError(true);
+        setLoginErrorMessage('Clé incorrecte');
+        setLoginLoading(false);
+        return;
+      }
+
       localStorage.setItem('thunder3d-admin-token', loginInput.trim());
       setAdminToken(loginInput.trim());
       setIsAuthenticated(true);
       setLoginInput('');
       setLoginError(false);
-    } else {
+    } catch {
       setLoginError(true);
+      setLoginErrorMessage('Erreur de connexion');
+    } finally {
+      setLoginLoading(false);
     }
   };
 
@@ -184,6 +237,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
   const checkAuthResponse = (res: Response) => {
     if (res.status === 401) {
       handleLogout();
+      toast.error('Session expirée. Veuillez vous reconnecter.');
       throw new Error('Unauthorized');
     }
   };
@@ -549,19 +603,21 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                   type="password"
                   placeholder="Clé d'administration"
                   value={loginInput}
-                  onChange={(e) => { setLoginInput(e.target.value); setLoginError(false); }}
+                  onChange={(e) => { setLoginInput(e.target.value); setLoginError(false); setLoginErrorMessage(''); }}
                   onKeyDown={(e) => { if (e.key === 'Enter') handleLogin(); }}
                   className="h-10 text-center"
+                  disabled={loginLoading}
                 />
                 {loginError && (
-                  <p className="text-xs text-destructive text-center">Veuillez entrer une clé valide</p>
+                  <p className="text-xs text-destructive text-center">{loginErrorMessage || 'Clé incorrecte'}</p>
                 )}
                 <Button
                   className="w-full bg-thunder-accent hover:bg-thunder-accent-light text-white gap-2"
                   onClick={handleLogin}
+                  disabled={loginLoading}
                 >
-                  <Lock className="h-4 w-4" />
-                  Déverrouiller
+                  {loginLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
+                  {loginLoading ? 'Vérification...' : 'Déverrouiller'}
                 </Button>
               </div>
             </div>
