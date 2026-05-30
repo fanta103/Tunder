@@ -41,47 +41,47 @@ export function ContactSection() {
   };
 
   return (
-    <section id="contact" className="py-8">
-      <div className="flex items-center gap-3 mb-6">
-        <div className="h-6 w-1 rounded-full bg-thunder-accent" />
-        <h2 className="text-xl sm:text-2xl font-bold text-foreground">Contact</h2>
+    <section id="contact" className="py-6 sm:py-8">
+      <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
+        <div className="h-5 w-1 sm:h-6 sm:w-1 rounded-full bg-thunder-accent" />
+        <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-foreground">Contact</h2>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         {/* Form */}
         <motion.form
           initial={{ opacity: 0, x: -20 }}
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true }}
-          className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-6"
+          className="space-y-3 sm:space-y-4 rounded-xl border border-border bg-card p-3 sm:p-6"
           onSubmit={handleSubmit}
         >
-          <div className="space-y-2">
-            <Label htmlFor="name" className="text-sm">Nom</Label>
+          <div className="space-y-1.5 sm:space-y-2">
+            <Label htmlFor="name" className="text-xs sm:text-sm">Nom</Label>
             <Input
               id="name"
               placeholder="Votre nom"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="bg-thunder-surface border-border"
+              className="bg-thunder-surface border-border h-9 sm:h-10 text-sm"
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="phone" className="text-sm">Téléphone</Label>
+          <div className="space-y-1.5 sm:space-y-2">
+            <Label htmlFor="phone" className="text-xs sm:text-sm">Téléphone</Label>
             <Input
               id="phone"
               placeholder="+216 ..."
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="bg-thunder-surface border-border"
+              className="bg-thunder-surface border-border h-9 sm:h-10 text-sm"
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="governorate" className="text-sm">Gouvernorat</Label>
+          <div className="space-y-1.5 sm:space-y-2">
+            <Label htmlFor="governorate" className="text-xs sm:text-sm">Gouvernorat</Label>
             <Select value={governorate} onValueChange={setGovernorate}>
-              <SelectTrigger className="w-full bg-thunder-surface border-border">
+              <SelectTrigger className="w-full bg-thunder-surface border-border h-9 sm:h-10 text-sm">
                 <SelectValue placeholder="Sélectionner" />
               </SelectTrigger>
               <SelectContent>
@@ -94,23 +94,23 @@ export function ContactSection() {
             </Select>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="message" className="text-sm">Message</Label>
+          <div className="space-y-1.5 sm:space-y-2">
+            <Label htmlFor="message" className="text-xs sm:text-sm">Message</Label>
             <Textarea
               id="message"
               placeholder="Votre message..."
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              rows={4}
-              className="bg-thunder-surface border-border resize-none"
+              rows={3}
+              className="bg-thunder-surface border-border resize-none text-sm"
             />
           </div>
 
           <Button
             type="submit"
-            className="w-full bg-thunder-accent hover:bg-thunder-accent-light text-white gap-2"
+            className="w-full bg-thunder-accent hover:bg-thunder-accent-light text-white gap-2 h-9 sm:h-10 text-sm"
           >
-            <Send className="h-4 w-4" />
+            <Send className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             Envoyer
           </Button>
         </motion.form>
@@ -120,22 +120,22 @@ export function ContactSection() {
           initial={{ opacity: 0, x: 20 }}
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true }}
-          className="space-y-4"
+          className="space-y-3 sm:space-y-4"
         >
-          <div className="rounded-xl border border-border bg-card p-4 sm:p-6 space-y-4">
-            <h3 className="font-semibold text-foreground mb-4">Nous contacter</h3>
+          <div className="rounded-xl border border-border bg-card p-3 sm:p-6 space-y-3 sm:space-y-4">
+            <h3 className="font-semibold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Nous contacter</h3>
 
             {email && (
               <a
                 href={`mailto:${email}`}
-                className="flex items-center gap-3 p-3 rounded-lg bg-thunder-surface border border-border hover:border-thunder-accent/40 transition-all group"
+                className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg bg-thunder-surface border border-border hover:border-thunder-accent/40 transition-all group"
               >
-                <div className="h-10 w-10 rounded-full bg-thunder-accent/15 flex items-center justify-center group-hover:bg-thunder-accent/25 transition-colors">
-                  <Mail className="h-5 w-5 text-thunder-accent" />
+                <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-thunder-accent/15 flex items-center justify-center group-hover:bg-thunder-accent/25 transition-colors shrink-0">
+                  <Mail className="h-4 w-4 sm:h-5 sm:w-5 text-thunder-accent" />
                 </div>
                 <div>
-                  <p className="text-xs text-thunder-dimmed">Email</p>
-                  <p className="text-sm font-medium text-foreground">{email}</p>
+                  <p className="text-[10px] sm:text-xs text-thunder-dimmed">Email</p>
+                  <p className="text-xs sm:text-sm font-medium text-foreground">{email}</p>
                 </div>
               </a>
             )}
@@ -145,14 +145,14 @@ export function ContactSection() {
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-3 p-3 rounded-lg bg-thunder-surface border border-border hover:border-green-500/40 transition-all group"
+                className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg bg-thunder-surface border border-border hover:border-green-500/40 transition-all group"
               >
-                <div className="h-10 w-10 rounded-full bg-green-500/15 flex items-center justify-center group-hover:bg-green-500/25 transition-colors">
-                  <Phone className="h-5 w-5 text-green-500" />
+                <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-green-500/15 flex items-center justify-center group-hover:bg-green-500/25 transition-colors shrink-0">
+                  <Phone className="h-4 w-4 sm:h-5 sm:w-5 text-green-500" />
                 </div>
                 <div>
-                  <p className="text-xs text-thunder-dimmed">WhatsApp</p>
-                  <p className="text-sm font-medium text-foreground">{whatsapp}</p>
+                  <p className="text-[10px] sm:text-xs text-thunder-dimmed">WhatsApp</p>
+                  <p className="text-xs sm:text-sm font-medium text-foreground">{whatsapp}</p>
                 </div>
               </a>
             )}
@@ -162,14 +162,14 @@ export function ContactSection() {
                 href={instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-3 p-3 rounded-lg bg-thunder-surface border border-border hover:border-pink-500/40 transition-all group"
+                className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg bg-thunder-surface border border-border hover:border-pink-500/40 transition-all group"
               >
-                <div className="h-10 w-10 rounded-full bg-pink-500/15 flex items-center justify-center group-hover:bg-pink-500/25 transition-colors">
-                  <Instagram className="h-5 w-5 text-pink-500" />
+                <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-pink-500/15 flex items-center justify-center group-hover:bg-pink-500/25 transition-colors shrink-0">
+                  <Instagram className="h-4 w-4 sm:h-5 sm:w-5 text-pink-500" />
                 </div>
                 <div>
-                  <p className="text-xs text-thunder-dimmed">Instagram</p>
-                  <p className="text-sm font-medium text-foreground">@{instagram}</p>
+                  <p className="text-[10px] sm:text-xs text-thunder-dimmed">Instagram</p>
+                  <p className="text-xs sm:text-sm font-medium text-foreground">@{instagram}</p>
                 </div>
               </a>
             )}
@@ -179,14 +179,14 @@ export function ContactSection() {
                 href={facebookUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-3 p-3 rounded-lg bg-thunder-surface border border-border hover:border-blue-500/40 transition-all group"
+                className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg bg-thunder-surface border border-border hover:border-blue-500/40 transition-all group"
               >
-                <div className="h-10 w-10 rounded-full bg-blue-500/15 flex items-center justify-center group-hover:bg-blue-500/25 transition-colors">
-                  <Facebook className="h-5 w-5 text-blue-500" />
+                <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-blue-500/15 flex items-center justify-center group-hover:bg-blue-500/25 transition-colors shrink-0">
+                  <Facebook className="h-4 w-4 sm:h-5 sm:w-5 text-blue-500" />
                 </div>
                 <div>
-                  <p className="text-xs text-thunder-dimmed">Facebook</p>
-                  <p className="text-sm font-medium text-foreground">{facebook}</p>
+                  <p className="text-[10px] sm:text-xs text-thunder-dimmed">Facebook</p>
+                  <p className="text-xs sm:text-sm font-medium text-foreground">{facebook}</p>
                 </div>
               </a>
             )}

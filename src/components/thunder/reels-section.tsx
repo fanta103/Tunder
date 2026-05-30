@@ -40,16 +40,16 @@ export function ReelsSection() {
   if (isLoading || reels.length === 0) return null;
 
   return (
-    <section id="reels" className="py-8">
-      <div className="flex items-center gap-3 mb-6">
-        <div className="h-6 w-1 rounded-full bg-thunder-accent" />
-        <h2 className="text-xl sm:text-2xl font-bold text-foreground">Reels</h2>
-        <span className="text-xs text-thunder-dimmed bg-thunder-accent/10 text-thunder-accent px-2 py-0.5 rounded-full">
+    <section id="reels" className="py-6 sm:py-8">
+      <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
+        <div className="h-5 w-1 sm:h-6 sm:w-1 rounded-full bg-thunder-accent" />
+        <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-foreground">Reels</h2>
+        <span className="text-[10px] sm:text-xs text-thunder-dimmed bg-thunder-accent/10 text-thunder-accent px-1.5 sm:px-2 py-0.5 rounded-full">
           Vidéos
         </span>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
         {reels.map((reel, i) => (
           <motion.div
             key={i}
@@ -57,7 +57,7 @@ export function ReelsSection() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: Math.min(i * 0.05, 0.5) }}
-            className="group relative aspect-[9/16] rounded-xl overflow-hidden bg-card cursor-pointer"
+            className="group relative aspect-[9/16] rounded-lg sm:rounded-xl overflow-hidden bg-card cursor-pointer"
           >
             <img
               src={reel.img}
@@ -70,14 +70,14 @@ export function ReelsSection() {
 
             {/* Play button */}
             <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-              <div className="h-12 w-12 rounded-full bg-thunder-accent/80 flex items-center justify-center shadow-lg">
-                <Play className="h-5 w-5 text-white ml-0.5" />
+              <div className="h-8 w-8 sm:h-12 sm:w-12 rounded-full bg-thunder-accent/80 flex items-center justify-center shadow-lg">
+                <Play className="h-3 w-3 sm:h-5 sm:w-5 text-white ml-0.5" />
               </div>
             </div>
 
             {/* Title */}
-            <div className="absolute bottom-0 left-0 right-0 p-3">
-              <p className="text-sm font-medium text-white truncate">{reel.title}</p>
+            <div className="absolute bottom-0 left-0 right-0 p-2 sm:p-3">
+              <p className="text-[10px] sm:text-sm font-medium text-white truncate">{reel.title}</p>
             </div>
           </motion.div>
         ))}

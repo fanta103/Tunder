@@ -204,3 +204,47 @@
 .badge-glow {
   animation: badge-glow 2s ease-in-out infinite;
 }
+
+/* Mobile responsive improvements */
+@layer base {
+  /* Prevent horizontal overflow on mobile */
+  html, body {
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Better touch targets on mobile */
+  @media (max-width: 640px) {
+    button, a, [role="button"] {
+      min-height: 36px;
+    }
+
+    /* Prevent iOS zoom on input focus */
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+
+    /* Safe area for notched phones */
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom, 16px);
+    }
+  }
+}
+
+/* Scrollbar hidden for mobile category pills */
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Dialog responsive fix */
+@media (max-width: 640px) {
+  [role="dialog"] {
+    max-width: 100vw !important;
+    margin: 0 !important;
+    max-height: 100dvh !important;
+  }
+}

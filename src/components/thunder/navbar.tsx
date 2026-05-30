@@ -45,24 +45,24 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-xl transition-theme">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4">
+      <div className="mx-auto flex h-14 sm:h-16 max-w-7xl items-center gap-1 sm:gap-2 px-2 sm:px-4">
         {/* Mobile hamburger */}
         <Button
           variant="ghost"
           size="icon"
-          className="lg:hidden h-9 w-9"
+          className="lg:hidden h-8 w-8 sm:h-9 sm:w-9"
           onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
           aria-label="Menu"
         >
-          {mobileSidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          {mobileSidebarOpen ? <X className="h-4 w-4 sm:h-5 sm:w-5" /> : <Menu className="h-4 w-4 sm:h-5 sm:w-5" />}
         </Button>
 
         {/* Logo */}
-        <div className="flex items-center gap-2 mr-2 shrink-0">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-thunder-accent">
-            <Zap className="h-5 w-5 text-white" />
+        <div className="flex items-center gap-1.5 sm:gap-2 mr-1 sm:mr-2 shrink-0">
+          <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-thunder-accent">
+            <Zap className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
           </div>
-          <span className="text-lg font-bold hidden sm:block">
+          <span className="text-base sm:text-lg font-bold hidden sm:block">
             <span className="text-thunder-accent">Thunder</span>
             <span className="text-foreground">3D</span>
           </span>
@@ -88,43 +88,43 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
         </nav>
 
         {/* Search */}
-        <div className={`relative flex-1 max-w-xs mx-2 transition-all ${searchFocused ? 'scale-[1.02]' : ''}`}>
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-thunder-dimmed" />
+        <div className={`relative flex-1 max-w-xs mx-1 sm:mx-2 transition-all ${searchFocused ? 'scale-[1.02]' : ''}`}>
+          <Search className="absolute left-2 sm:left-3 top-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 -translate-y-1/2 text-thunder-dimmed" />
           <Input
             placeholder="Rechercher..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onFocus={() => setSearchFocused(true)}
             onBlur={() => setSearchFocused(false)}
-            className="pl-9 h-9 bg-card border-border focus:border-thunder-accent transition-all text-sm"
+            className="pl-7 sm:pl-9 h-8 sm:h-9 bg-card border-border focus:border-thunder-accent transition-all text-xs sm:text-sm"
           />
         </div>
 
-        <div className="flex items-center gap-1 ml-auto">
+        <div className="flex items-center gap-0.5 sm:gap-1 ml-auto">
           <ThemeToggle />
 
           {/* Admin button - subtle gear icon */}
           <Button
             variant="ghost"
             size="icon"
-            className="h-9 w-9 text-thunder-dimmed/50 hover:text-thunder-accent"
+            className="h-8 w-8 sm:h-9 sm:w-9 text-thunder-dimmed/50 hover:text-thunder-accent"
             onClick={() => setAdminOpen(true)}
             aria-label="Administration"
           >
-            <Settings className="h-4 w-4" />
+            <Settings className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </Button>
 
           {/* Cart */}
           <Button
             variant="ghost"
             size="icon"
-            className="relative h-9 w-9"
+            className="relative h-8 w-8 sm:h-9 sm:w-9"
             onClick={() => setCartOpen(true)}
             aria-label="Panier"
           >
-            <ShoppingCart className="h-4 w-4" />
+            <ShoppingCart className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             {cartCount > 0 && (
-              <Badge className="absolute -top-1 -right-1 h-5 min-w-5 px-1 bg-thunder-accent text-white text-[10px] flex items-center justify-center badge-glow">
+              <Badge className="absolute -top-1 -right-1 h-4 min-w-4 sm:h-5 sm:min-w-5 px-0.5 sm:px-1 bg-thunder-accent text-white text-[9px] sm:text-[10px] flex items-center justify-center badge-glow">
                 {cartCount}
               </Badge>
             )}
@@ -145,7 +145,7 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
       {/* Mobile nav menu */}
       {mobileSidebarOpen && (
         <div className="md:hidden border-t border-border bg-background/95 backdrop-blur-xl">
-          <div className="flex flex-col py-2 px-4 gap-1">
+          <div className="flex flex-col py-2 px-3 sm:px-4 gap-0.5">
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
@@ -157,9 +157,9 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
                     handleNavClick(item.id);
                     setMobileSidebarOpen(false);
                   }}
-                  className="justify-start text-sm gap-2 text-thunder-dimmed hover:text-thunder-accent"
+                  className="justify-start text-xs sm:text-sm gap-2 text-thunder-dimmed hover:text-thunder-accent h-9"
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   {item.label}
                 </Button>
               );

@@ -1,0 +1,224 @@
+'use client';
+
+import { useState, useMemo } from 'react';
+import { Gift, Plus, Check, ShoppingCart } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
+import { useStore } from '@/lib/store';
+import { motion, AnimatePresence } from 'framer-motion';
+import { toast } from 'sonner';
+
+export function PackSpeciale() {
+  const { products: rawProducts, categories, isLoading } = useSiteData();
+  const { addToCart, getStock, setCartOpen } = useStore();
+
+  // Get keychain products only
+  const keychainProducts = useMemo(() => {
+    return rawProducts.filter(p => p.cat === 'keychain' && p.stock > 0);
+  }, [rawProducts]);
+
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [giftAdded, setGiftAdded] = useState(false);
+
+  const toggleSelect = (id: number) => {
+    setSelectedIds(prev => {
+      if (prev.includes(id)) {
+        return prev.filter(x => x !== id);
+      }
+      if (prev.length >= 3) {
+        toast.info('Maximum 3 porte-clés dans le pack!');
+        return prev;
+      }
+      return [...prev, id];
+    });
+    setGiftAdded(false);
+  };
+
+  const isPackComplete = selectedIds.length === 3;
+
+  const handleAddPack = () => {
+    if (!isPackComplete) return;
+
+    // Add all 3 keychains to cart
+    selectedIds.forEach(id => {
+      const product = keychainProducts.find(p => p.id === id);
+      if (product) {
+        const defaultColor = product.colors?.[0];
+        addToCart({
+          id: product.id,
+          name: product.name,
+          color: defaultColor?.name || 'Standard',
+          price: product.price,
+          img: defaultColor?.img || product.img,
+        });
+      }
+    });
+
+    // Add free gift
+    addToCart({
+      id: 0, // Special gift ID
+      name: '🎁 Cadeau Gratuit - Pack Spécial',
+      color: 'Cadeau',
+      price: 0,
+      img: '',
+    });
+
+    setGiftAdded(true);
+    toast.success('Pack spécial ajouté au panier avec cadeau gratuit !');
+
+    // Reset after short delay
+    setTimeout(() => {
+      setSelectedIds([]);
+      setGiftAdded(false);
+      setCartOpen(true);
+    }, 1500);
+  };
+
+  if (isLoading || keychainProducts.length < 3) return null;
+
+  return (
+    <section className="py-6 sm:py-8">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.5 }}
+        className="relative overflow-hidden rounded-2xl border-2 border-thunder-accent/30 bg-gradient-to-br from-thunder-accent/10 via-thunder-accent/5 to-green-500/10"
+      >
+        {/* Animated shimmer */}
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent animate-pulse" />
+
+        <div className="relative p-4 sm:p-6 lg:p-8">
+          {/* Header */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
+            <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl bg-thunder-accent/20 border border-thunder-accent/30 shrink-0">
+              <Gift className="h-6 w-6 sm:h-7 sm:w-7 text-thunder-accent" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-xs font-bold uppercase tracking-widest text-green-500">Offre Spéciale</span>
+                <Badge className="bg-green-500/20 text-green-400 border-green-500/30 text-[10px]" variant="outline">
+                  Cadeau Gratuit
+                </Badge>
+              </div>
+              <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-foreground">
+                Pack Spéciale Porte-clés
+              </h3>
+              <p className="text-xs sm:text-sm text-thunder-dimmed mt-1">
+                Choisissez <span className="font-bold text-thunder-accent">3 porte-clés</span> et un{' '}
+                <span className="font-bold text-green-500">cadeau gratuit</span> sera ajouté à votre panier !
+              </p>
+            </div>
+          </div>
+
+          {/* Progress */}
+          <div className="flex items-center gap-3 mb-4 sm:mb-6 px-1">
+            <div className="flex-1 h-2 rounded-full bg-thunder-surface overflow-hidden">
+              <motion.div
+                className="h-full rounded-full bg-gradient-to-r from-thunder-accent to-green-500"
+                initial={{ width: 0 }}
+                animate={{ width: `${(selectedIds.length / 3) * 100}%` }}
+                transition={{ duration: 0.3 }}
+              />
+            </div>
+            <span className="text-xs font-semibold text-thunder-dimmed shrink-0">
+              {selectedIds.length}/3
+            </span>
+          </div>
+
+          {/* Keychain grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 mb-4 sm:mb-6">
+            {keychainProducts.slice(0, 10).map((product) => {
+              const isSelected = selectedIds.includes(product.id);
+              return (
+                <motion.button
+                  key={product.id}
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => toggleSelect(product.id)}
+                  className={`relative flex flex-col items-center gap-2 rounded-xl border-2 p-2 sm:p-3 transition-all ${
+                    isSelected
+                      ? 'border-thunder-accent bg-thunder-accent/10 shadow-lg shadow-thunder-accent/10'
+                      : 'border-border bg-card hover:border-thunder-accent/30'
+                  }`}
+                >
+                  {/* Selected check */}
+                  {isSelected && (
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      className="absolute -top-1.5 -right-1.5 h-5 w-5 sm:h-6 sm:w-6 rounded-full bg-thunder-accent flex items-center justify-center shadow-md z-10"
+                    >
+                      <Check className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-white" />
+                    </motion.div>
+                  )}
+
+                  {/* Image */}
+                  <div className="w-full aspect-square rounded-lg overflow-hidden bg-thunder-surface">
+                    {product.img && (product.img.startsWith('http') || product.img.startsWith('/')) ? (
+                      <img
+                        src={product.img}
+                        alt={product.name}
+                        className="h-full w-full object-cover"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="h-full w-full flex items-center justify-center text-2xl">🔑</div>
+                    )}
+                  </div>
+
+                  {/* Name & price */}
+                  <div className="text-center w-full min-w-0">
+                    <p className="text-[10px] sm:text-xs font-medium text-foreground truncate">{product.name}</p>
+                    <p className="text-xs sm:text-sm font-bold text-thunder-accent">{product.price} TND</p>
+                  </div>
+                </motion.button>
+              );
+            })}
+          </div>
+
+          {/* Pack summary & action */}
+          <AnimatePresence mode="wait">
+            {isPackComplete && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="rounded-xl border border-green-500/30 bg-green-500/5 p-3 sm:p-4"
+              >
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold text-green-500 flex items-center gap-1.5">
+                      <Gift className="h-4 w-4" />
+                      Pack complet ! Cadeau gratuit ajouté
+                    </p>
+                    <p className="text-xs text-thunder-dimmed mt-1">
+                      {selectedIds.map(id => keychainProducts.find(p => p.id === id)?.name).join(' + ')} + 🎁 Cadeau
+                    </p>
+                  </div>
+                  <Button
+                    className="bg-green-500 hover:bg-green-600 text-white gap-2 shrink-0 w-full sm:w-auto"
+                    onClick={handleAddPack}
+                    disabled={giftAdded}
+                  >
+                    {giftAdded ? (
+                      <>
+                        <Check className="h-4 w-4" />
+                        Ajouté !
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingCart className="h-4 w-4" />
+                        Ajouter le pack au panier
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </motion.div>
+    </section>
+  );
+}

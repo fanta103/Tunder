@@ -76,7 +76,7 @@ export function ProductCard({ product }: ProductCardProps) {
           />
         ) : null}
         <div
-          className={`h-full w-full items-center justify-center text-4xl ${product.img && (product.img.startsWith('http') || product.img.startsWith('/')) ? 'hidden' : 'flex'}`}
+          className={`h-full w-full items-center justify-center text-3xl sm:text-4xl ${product.img && (product.img.startsWith('http') || product.img.startsWith('/')) ? 'hidden' : 'flex'}`}
         >
           {product.img || '🖨️'}
         </div>
@@ -85,7 +85,7 @@ export function ProductCard({ product }: ProductCardProps) {
         {hasPromo && (
           <Badge
             variant="outline"
-            className="absolute top-2 right-2 text-[10px] font-bold bg-red-500/90 text-white border-0 px-2"
+            className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 text-[9px] sm:text-[10px] font-bold bg-red-500/90 text-white border-0 px-1.5 sm:px-2"
           >
             -{discount}%
           </Badge>
@@ -95,7 +95,7 @@ export function ProductCard({ product }: ProductCardProps) {
         {product.badge && (
           <Badge
             variant="outline"
-            className={`absolute top-2 left-2 text-[10px] font-semibold ${badgeColors[product.badge] || 'bg-thunder-accent/20 text-thunder-accent-light'}`}
+            className={`absolute top-1.5 left-1.5 sm:top-2 sm:left-2 text-[9px] sm:text-[10px] font-semibold ${badgeColors[product.badge] || 'bg-thunder-accent/20 text-thunder-accent-light'}`}
           >
             {product.badge}
           </Badge>
@@ -103,9 +103,9 @@ export function ProductCard({ product }: ProductCardProps) {
 
         {/* Color indicator */}
         {product.colors && product.colors.length > 1 && (
-          <div className="absolute bottom-2 left-2 flex gap-1">
-            <Badge className="text-[9px] font-medium bg-black/50 text-white border-0 backdrop-blur-sm px-1.5 py-0" variant="outline">
-              🎨 {product.colors.length} couleurs
+          <div className="absolute bottom-1.5 left-1.5 sm:bottom-2 sm:left-2 flex gap-1">
+            <Badge className="text-[8px] sm:text-[9px] font-medium bg-black/50 text-white border-0 backdrop-blur-sm px-1 sm:px-1.5 py-0" variant="outline">
+              🎨 {product.colors.length}
             </Badge>
           </div>
         )}
@@ -113,51 +113,51 @@ export function ProductCard({ product }: ProductCardProps) {
         {/* Out of stock overlay */}
         {isOutOfStock && (
           <div className="absolute inset-0 bg-background/70 flex items-center justify-center">
-            <span className="text-sm font-bold text-destructive bg-destructive/20 px-3 py-1 rounded-full">
+            <span className="text-xs sm:text-sm font-bold text-destructive bg-destructive/20 px-2 sm:px-3 py-1 rounded-full">
               Rupture
             </span>
           </div>
         )}
 
-        {/* Quick add button */}
+        {/* Quick add button - visible on mobile, hover on desktop */}
         {!isOutOfStock && (
           <Button
             size="icon"
-            className="absolute bottom-2 right-2 h-8 w-8 rounded-full bg-thunder-accent hover:bg-thunder-accent-light text-white opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+            className="absolute bottom-1.5 right-1.5 sm:bottom-2 sm:right-2 h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-thunder-accent hover:bg-thunder-accent-light text-white opacity-80 sm:opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
             onClick={handleAddToCart}
             aria-label={`Ajouter ${product.name} au panier`}
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </Button>
         )}
       </div>
 
       {/* Info */}
-      <div className="flex flex-col gap-1 p-3">
-        <h3 className="text-sm font-semibold text-foreground line-clamp-2 leading-tight">
+      <div className="flex flex-col gap-0.5 sm:gap-1 p-2 sm:p-3">
+        <h3 className="text-xs sm:text-sm font-semibold text-foreground line-clamp-2 leading-tight">
           {product.name}
         </h3>
-        <div className="flex items-center gap-2 mt-1">
-          <span className="text-base font-bold text-thunder-accent">
+        <div className="flex items-center gap-1.5 sm:gap-2 mt-0.5 sm:mt-1">
+          <span className="text-sm sm:text-base font-bold text-thunder-accent">
             {product.price} TND
           </span>
           {hasPromo && (
-            <span className="text-xs text-thunder-dimmed line-through">
+            <span className="text-[10px] sm:text-xs text-thunder-dimmed line-through">
               {product.originalPrice} TND
             </span>
           )}
           {stock > 0 && stock <= 3 && (
-            <span className="text-[10px] text-amber-500 font-medium ml-auto">
-              Plus que {stock}
+            <span className="text-[9px] sm:text-[10px] text-amber-500 font-medium ml-auto">
+              +{stock}
             </span>
           )}
         </div>
         {/* Promo tag */}
         {hasPromo && (
           <div className="flex items-center gap-1 mt-0.5">
-            <Tag className="h-3 w-3 text-red-400" />
-            <span className="text-[10px] font-medium text-red-400">
-              Économisez {product.originalPrice! - product.price} TND
+            <Tag className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-red-400" />
+            <span className="text-[9px] sm:text-[10px] font-medium text-red-400">
+              -{product.originalPrice! - product.price} TND
             </span>
           </div>
         )}

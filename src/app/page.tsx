@@ -4,6 +4,7 @@ import { useRef, useCallback } from 'react';
 import { Navbar } from '@/components/thunder/navbar';
 import { HeroCarousel } from '@/components/thunder/hero-carousel';
 import { FlashBanner } from '@/components/thunder/flash-banner';
+import { PackSpeciale } from '@/components/thunder/pack-speciale';
 import { Sidebar } from '@/components/thunder/sidebar';
 import { ProductGrid } from '@/components/thunder/product-grid';
 import { CartDrawer } from '@/components/thunder/cart-drawer';
@@ -43,7 +44,7 @@ export default function Home() {
       {/* Main content */}
       <main className="flex-1 pt-16">
         {/* Hero section */}
-        <div className="mx-auto max-w-7xl px-4 pt-4">
+        <div className="mx-auto max-w-7xl px-3 sm:px-4 pt-3 sm:pt-4">
           <HeroCarousel onCategoryClick={() => {
             const el = document.getElementById('explorer');
             if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -51,30 +52,35 @@ export default function Home() {
         </div>
 
         {/* Flash Sale Banner */}
-        <div className="mx-auto max-w-7xl px-4 mt-4">
+        <div className="mx-auto max-w-7xl px-3 sm:px-4 mt-3 sm:mt-4">
           <FlashBanner />
         </div>
 
+        {/* Pack Spéciale */}
+        <div className="mx-auto max-w-7xl px-3 sm:px-4 mt-3 sm:mt-4">
+          <PackSpeciale />
+        </div>
+
         {/* Product section */}
-        <div id="explorer" className="mx-auto max-w-7xl px-4 py-6">
+        <div id="explorer" className="mx-auto max-w-7xl px-3 sm:px-4 py-4 sm:py-6">
           <div className="flex gap-4">
             <Sidebar />
             <ProductGrid />
           </div>
         </div>
 
-        {/* Testimonials section */}
-        <div className="mx-auto max-w-7xl px-4">
-          <TestimonialsSection />
-        </div>
-
         {/* Reels section */}
-        <div className="mx-auto max-w-7xl px-4">
+        <div className="mx-auto max-w-7xl px-3 sm:px-4">
           <ReelsSection />
         </div>
 
+        {/* Testimonials section - AFTER reels */}
+        <div className="mx-auto max-w-7xl px-3 sm:px-4">
+          <TestimonialsSection />
+        </div>
+
         {/* Contact section */}
-        <div ref={contactRef} className="mx-auto max-w-7xl px-4">
+        <div ref={contactRef} className="mx-auto max-w-7xl px-3 sm:px-4">
           <ContactSection />
         </div>
       </main>
