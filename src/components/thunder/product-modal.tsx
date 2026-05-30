@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Minus, Plus, ShoppingCart, Mail, Truck, Shield, CreditCard, ChevronLeft, ChevronRight, ZoomIn, MessageCircle, Film, Loader2, CheckCircle, User, Phone, MapPin } from 'lucide-react';
+import { Minus, Plus, ShoppingCart, Mail, Truck, Shield, CreditCard, ChevronLeft, ChevronRight, ZoomIn, MessageCircle, Film, Loader2, CheckCircle, User, Phone, MapPin, Building, Hash, MailOpen } from 'lucide-react';
 import { Product } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
@@ -33,6 +33,30 @@ function toProduct(p: ProductWithRelations): Product {
   };
 }
 
+interface BillingDetails {
+  firstName: string;
+  lastName: string;
+  city: string;
+  region: string;
+  postalCode: string;
+  street: string;
+  phone: string;
+  email: string;
+  zone: string;
+}
+
+const emptyBilling: BillingDetails = {
+  firstName: '',
+  lastName: '',
+  city: '',
+  region: '',
+  postalCode: '',
+  street: '',
+  phone: '',
+  email: '',
+  zone: '',
+};
+
 export function ProductModal() {
   const { products: rawProducts, categories, settings, deliveryZones, isLoading } = useSiteData();
   const { selectedProductId, setSelectedProductId, addToCart, getStock, setCartOpen } = useStore();
@@ -49,7 +73,7 @@ export function ProductModal() {
 
   // Email order form state
   const [showEmailForm, setShowEmailForm] = useState(false);
-  const [emailForm, setEmailForm] = useState({ name: '', phone: '', address: '', zone: '' });
+  const [billing, setBilling] = useState<BillingDetails>(emptyBilling);
   const [sendingEmail, setSendingEmail] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
 
@@ -63,7 +87,7 @@ export function ProductModal() {
     setIsZoomed(false);
     setShowEmailForm(false);
     setEmailSent(false);
-    setEmailForm({ name: '', phone: '', address: '', zone: '' });
+    setBilling(emptyBilling);
   }
 
   // Keyboard navigation for media
@@ -89,7 +113,22 @@ export function ProductModal() {
   const catName = categories.find((c) => c.id === product.cat)?.name ?? product.cat;
   const colorName = currentColor?.name ?? 'Standard';
   const itemTotal = product.price * quantity;
-  const deliveryFee = deliveryZones.find(z => z.name === emailForm.zone)?.type === 'free' ? 0 : (settings?.deliveryFee ?? 7);
+  const deliveryFee = deliveryZones.find(z => z.name === billing.zone)?.type === 'free' ? 0 : (settings?.deliveryFee ?? 7);
+
+  const isBillingValid =
+    billing.firstName.trim() &&
+    billing.lastName.trim() &&
+    billing.city.trim() &&
+    billing.region.trim() &&
+    billing.postalCode.trim() &&
+    billing.street.trim() &&
+    billing.phone.trim() &&
+    billing.email.trim() &&
+    billing.zone;
+
+  const updateBilling = (field: keyof BillingDetails, value: string) => {
+    setBilling({ ...billing, [field]: value });
+  };
 
   const handleAddToCart = () => {
     if (isOutOfStock) return;
@@ -129,21 +168,28 @@ export function ProductModal() {
   };
 
   const handleSendEmailOrder = async () => {
-    if (!emailForm.name.trim() || !emailForm.phone.trim()) {
-      toast.error('Veuillez remplir votre nom et téléphone');
+    if (!isBillingValid) {
+      toast.error('Veuillez remplir tous les champs de facturation');
       return;
     }
 
     setSendingEmail(true);
     try {
+      const customerAddress = `${billing.street}, ${billing.city}, ${billing.region} ${billing.postalCode}`;
+
       const res = await fetch('/api/send-order-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          customerName: emailForm.name.trim(),
-          customerPhone: emailForm.phone.trim(),
-          customerAddress: emailForm.address.trim(),
-          customerZone: emailForm.zone,
+          customerName: `${billing.firstName} ${billing.lastName}`,
+          customerPhone: billing.phone.trim(),
+          customerEmail: billing.email.trim(),
+          customerAddress,
+          customerCity: billing.city.trim(),
+          customerRegion: billing.region.trim(),
+          customerPostalCode: billing.postalCode.trim(),
+          customerStreet: billing.street.trim(),
+          customerZone: billing.zone,
           items: [{
             name: product.name,
             color: colorName,
@@ -152,8 +198,8 @@ export function ProductModal() {
             total: itemTotal,
           }],
           subtotal: itemTotal,
-          deliveryFee: emailForm.zone ? deliveryFee : 0,
-          total: emailForm.zone ? itemTotal + deliveryFee : itemTotal,
+          deliveryFee: billing.zone ? deliveryFee : 0,
+          total: billing.zone ? itemTotal + deliveryFee : itemTotal,
           source: 'product',
         }),
       });
@@ -376,7 +422,6 @@ export function ProductModal() {
                   <Mail className="h-4 w-4" />
                   Commander par email
                 </div>
-                <p className="text-xs text-thunder-dimmed">Remplissez vos informations, un email de commande sera envoyé automatiquement.</p>
 
                 {/* Order summary */}
                 <div className="rounded-md bg-card border border-border p-3 text-xs space-y-1">
@@ -387,43 +432,102 @@ export function ProductModal() {
                   <div className="flex justify-between font-bold text-thunder-accent pt-1 border-t border-border"><span>Total</span><span>{itemTotal} TND</span></div>
                 </div>
 
-                {/* Customer fields */}
+                {/* Billing details */}
                 <div className="space-y-2">
+                  <Label className="text-xs font-semibold text-foreground flex items-center gap-1">
+                    <User className="h-3 w-3" /> Détails de facturation
+                  </Label>
+
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">
-                      <Label className="text-xs flex items-center gap-1"><User className="h-3 w-3" /> Nom *</Label>
+                      <Label className="text-xs">Prénom *</Label>
                       <Input
-                        placeholder="Votre nom"
-                        value={emailForm.name}
-                        onChange={(e) => setEmailForm({ ...emailForm, name: e.target.value })}
+                        placeholder="Prénom"
+                        value={billing.firstName}
+                        onChange={(e) => updateBilling('firstName', e.target.value)}
+                        className="h-8 text-sm bg-card"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Nom *</Label>
+                      <Input
+                        placeholder="Nom"
+                        value={billing.lastName}
+                        onChange={(e) => updateBilling('lastName', e.target.value)}
+                        className="h-8 text-sm bg-card"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <Label className="text-xs flex items-center gap-1"><Building className="h-3 w-3" /> Ville *</Label>
+                      <Input
+                        placeholder="Ville"
+                        value={billing.city}
+                        onChange={(e) => updateBilling('city', e.target.value)}
+                        className="h-8 text-sm bg-card"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs flex items-center gap-1"><MapPin className="h-3 w-3" /> Région / Département *</Label>
+                      <Input
+                        placeholder="Région"
+                        value={billing.region}
+                        onChange={(e) => updateBilling('region', e.target.value)}
+                        className="h-8 text-sm bg-card"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <Label className="text-xs flex items-center gap-1"><Hash className="h-3 w-3" /> Code postal *</Label>
+                      <Input
+                        placeholder="Code postal"
+                        value={billing.postalCode}
+                        onChange={(e) => updateBilling('postalCode', e.target.value)}
                         className="h-8 text-sm bg-card"
                       />
                     </div>
                     <div className="space-y-1">
                       <Label className="text-xs flex items-center gap-1"><Phone className="h-3 w-3" /> Téléphone *</Label>
                       <Input
-                        placeholder="Votre téléphone"
+                        placeholder="Téléphone"
                         type="tel"
-                        value={emailForm.phone}
-                        onChange={(e) => setEmailForm({ ...emailForm, phone: e.target.value })}
+                        value={billing.phone}
+                        onChange={(e) => updateBilling('phone', e.target.value)}
                         className="h-8 text-sm bg-card"
                       />
                     </div>
                   </div>
+
                   <div className="space-y-1">
-                    <Label className="text-xs flex items-center gap-1"><MapPin className="h-3 w-3" /> Adresse</Label>
+                    <Label className="text-xs flex items-center gap-1"><MapPin className="h-3 w-3" /> Numéro et nom de rue *</Label>
                     <Input
-                      placeholder="Votre adresse complète"
-                      value={emailForm.address}
-                      onChange={(e) => setEmailForm({ ...emailForm, address: e.target.value })}
+                      placeholder="Numéro et nom de rue"
+                      value={billing.street}
+                      onChange={(e) => updateBilling('street', e.target.value)}
                       className="h-8 text-sm bg-card"
                     />
                   </div>
+
                   <div className="space-y-1">
-                    <Label className="text-xs flex items-center gap-1"><Truck className="h-3 w-3" /> Zone de livraison</Label>
+                    <Label className="text-xs flex items-center gap-1"><MailOpen className="h-3 w-3" /> Adresse e-mail *</Label>
+                    <Input
+                      placeholder="Adresse e-mail"
+                      type="email"
+                      value={billing.email}
+                      onChange={(e) => updateBilling('email', e.target.value)}
+                      className="h-8 text-sm bg-card"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label className="text-xs flex items-center gap-1"><Truck className="h-3 w-3" /> Zone de livraison *</Label>
                     <select
-                      value={emailForm.zone}
-                      onChange={(e) => setEmailForm({ ...emailForm, zone: e.target.value })}
+                      value={billing.zone}
+                      onChange={(e) => updateBilling('zone', e.target.value)}
                       className="w-full h-8 text-sm bg-card border border-input rounded-md px-2"
                     >
                       <option value="">Sélectionner votre zone</option>
@@ -432,12 +536,12 @@ export function ProductModal() {
                       ))}
                     </select>
                   </div>
-                  {emailForm.zone && (
+                  {billing.zone && (
                     <div className={`text-xs rounded-md px-3 py-1.5 ${
-                      deliveryZones.find(z => z.name === emailForm.zone)?.type === 'free'
+                      deliveryZones.find(z => z.name === billing.zone)?.type === 'free'
                         ? 'bg-green-500/10 text-green-500' : 'bg-amber-500/10 text-amber-500'
                     }`}>
-                      {deliveryZones.find(z => z.name === emailForm.zone)?.type === 'free'
+                      {deliveryZones.find(z => z.name === billing.zone)?.type === 'free'
                         ? 'Livraison gratuite !' : `Frais de livraison : ${settings?.deliveryFee ?? 7} TND`}
                     </div>
                   )}
@@ -447,7 +551,7 @@ export function ProductModal() {
                   <Button
                     className="flex-1 bg-thunder-accent hover:bg-thunder-accent-light text-white gap-2"
                     onClick={handleSendEmailOrder}
-                    disabled={sendingEmail || !emailForm.name.trim() || !emailForm.phone.trim()}
+                    disabled={sendingEmail || !isBillingValid}
                   >
                     {sendingEmail ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
                     {sendingEmail ? 'Envoi en cours...' : 'Envoyer la commande'}

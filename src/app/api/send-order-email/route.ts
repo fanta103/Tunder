@@ -49,7 +49,11 @@ async function sendEmailViaResend(to: string, subject: string, html: string) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { customerName, customerPhone, customerAddress, customerZone, items, subtotal, deliveryFee, total, source } = body;
+    const {
+      customerName, customerPhone, customerEmail, customerAddress,
+      customerCity, customerRegion, customerPostalCode, customerStreet,
+      customerZone, items, subtotal, deliveryFee, total, source
+    } = body;
 
     if (!customerName || !customerPhone || !items || items.length === 0) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
@@ -77,6 +81,11 @@ export async function POST(request: NextRequest) {
     const itemsHtml = formatItemsHtml(items);
     const deliveryLabel = deliveryFee === 0 ? 'Gratuite' : `${deliveryFee} TND`;
 
+    // Build full address string
+    const fullAddress = customerStreet && customerCity
+      ? `${customerStreet}, ${customerCity}${customerRegion ? `, ${customerRegion}` : ''}${customerPostalCode ? ` ${customerPostalCode}` : ''}`
+      : customerAddress || 'Non précisée';
+
     const emailHtml = `
     <!DOCTYPE html>
     <html>
@@ -88,12 +97,16 @@ export async function POST(request: NextRequest) {
           <p style="margin:6px 0 0;color:#fff;opacity:0.9;font-size:14px;">Nouvelle commande #${order.id}</p>
         </div>
         <div style="padding:24px 30px;background:#fffbeb;border-bottom:1px solid #fde68a;">
-          <h2 style="margin:0 0 12px;font-size:16px;color:#92400e;">Informations client</h2>
+          <h2 style="margin:0 0 12px;font-size:16px;color:#92400e;">Détails de facturation</h2>
           <table style="width:100%;font-size:14px;color:#444;">
-            <tr><td style="padding:3px 0;width:120px;"><strong>Nom :</strong></td><td>${customerName}</td></tr>
+            <tr><td style="padding:3px 0;width:140px;"><strong>Nom complet :</strong></td><td>${customerName}</td></tr>
+            ${customerEmail ? `<tr><td style="padding:3px 0;"><strong>Email :</strong></td><td>${customerEmail}</td></tr>` : ''}
             <tr><td style="padding:3px 0;"><strong>Téléphone :</strong></td><td>${customerPhone}</td></tr>
-            ${customerAddress ? `<tr><td style="padding:3px 0;"><strong>Adresse :</strong></td><td>${customerAddress}</td></tr>` : ''}
-            ${customerZone ? `<tr><td style="padding:3px 0;"><strong>Zone :</strong></td><td>${customerZone}</td></tr>` : ''}
+            <tr><td style="padding:3px 0;"><strong>Adresse :</strong></td><td>${fullAddress}</td></tr>
+            ${customerCity ? `<tr><td style="padding:3px 0;"><strong>Ville :</strong></td><td>${customerCity}</td></tr>` : ''}
+            ${customerRegion ? `<tr><td style="padding:3px 0;"><strong>Région :</strong></td><td>${customerRegion}</td></tr>` : ''}
+            ${customerPostalCode ? `<tr><td style="padding:3px 0;"><strong>Code postal :</strong></td><td>${customerPostalCode}</td></tr>` : ''}
+            ${customerZone ? `<tr><td style="padding:3px 0;"><strong>Zone livraison :</strong></td><td>${customerZone}</td></tr>` : ''}
             <tr><td style="padding:3px 0;"><strong>Source :</strong></td><td>${source === 'cart' ? 'Panier' : 'Produit unique'}</td></tr>
           </table>
         </div>
@@ -131,7 +144,7 @@ export async function POST(request: NextRequest) {
     </body>
     </html>`;
 
-    // Send email via Resend API (using native fetch, no SDK dependency)
+    // Send email via Resend API
     try {
       const emailSent = await sendEmailViaResend(
         shopEmail,

@@ -13,10 +13,34 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
-import { Trash2, ShoppingBag, Truck, AlertCircle, MessageCircle, Mail, Loader2, CheckCircle, User, Phone } from 'lucide-react';
+import { Trash2, ShoppingBag, Truck, AlertCircle, MessageCircle, Mail, Loader2, CheckCircle, User, Phone, MapPin, Building, Hash, MailOpen } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { useSiteData } from '@/lib/use-data';
 import { toast } from 'sonner';
+
+interface BillingDetails {
+  firstName: string;
+  lastName: string;
+  city: string;
+  region: string;
+  postalCode: string;
+  street: string;
+  phone: string;
+  email: string;
+  zone: string;
+}
+
+const emptyBilling: BillingDetails = {
+  firstName: '',
+  lastName: '',
+  city: '',
+  region: '',
+  postalCode: '',
+  street: '',
+  phone: '',
+  email: '',
+  zone: '',
+};
 
 export function CartDrawer() {
   const { deliveryZones, settings } = useSiteData();
@@ -27,30 +51,37 @@ export function CartDrawer() {
     getDeliveryFee, updateQuantity,
   } = useStore();
 
-  const [deliveryZone, setDeliveryZone] = useState('');
-  const [customerName, setCustomerName] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
+  const [billing, setBilling] = useState<BillingDetails>(emptyBilling);
   const [sendingEmailOrder, setSendingEmailOrder] = useState(false);
   const [emailOrderSent, setEmailOrderSent] = useState(false);
 
   const cartTotal = getCartTotal();
   const cartCount = getCartCount();
-  const deliveryFee = getDeliveryFee(deliveryZone, settings?.freeZones, settings?.deliveryFee);
+  const deliveryFee = getDeliveryFee(billing.zone, settings?.freeZones, settings?.deliveryFee);
   const total = cartTotal + deliveryFee;
 
   const freeZoneList = useMemo(() => {
     return settings?.freeZones ? settings.freeZones.split(',').map((z) => z.trim()) : ['Nabeul Centre', 'Soliman', 'Grombalia'];
   }, [settings]);
 
-  const isFreeZone = freeZoneList.includes(deliveryZone);
+  const isFreeZone = freeZoneList.includes(billing.zone);
 
-  const canOrder = cart.length > 0 && customerName.trim() && customerPhone.trim() && deliveryZone;
+  const isBillingValid =
+    billing.firstName.trim() &&
+    billing.lastName.trim() &&
+    billing.city.trim() &&
+    billing.region.trim() &&
+    billing.postalCode.trim() &&
+    billing.street.trim() &&
+    billing.phone.trim() &&
+    billing.email.trim() &&
+    billing.zone;
+
+  const canOrder = cart.length > 0 && isBillingValid;
 
   const resetOrderForm = () => {
     setEmailOrderSent(false);
-    setCustomerName('');
-    setCustomerPhone('');
-    setDeliveryZone('');
+    setBilling(emptyBilling);
   };
 
   const handleWhatsAppOrder = () => {
@@ -61,8 +92,8 @@ export function CartDrawer() {
 
     const fee = settings?.deliveryFee ?? 7;
     const items = cart.map((item) => `• ${item.name} (${item.color}) x${item.quantity} = ${item.price * item.quantity} TND`).join('\n');
-    const customerInfo = customerName.trim() ? `\nNom : ${customerName}\nTéléphone : ${customerPhone}` : '';
-    const message = `Bonjour ! Je souhaite commander :\n\n${items}${customerInfo}\n\nSous-total : ${cartTotal} TND\nLivraison : ${deliveryZone ? (isFreeZone ? 'Gratuite' : `${fee} TND`) : 'À confirmer'}\nZone : ${deliveryZone || 'À préciser'}\nTotal : ${deliveryZone ? `${total} TND` : 'À confirmer'}\n\nMerci !`;
+    const customerInfo = `\nPrénom : ${billing.firstName}\nNom : ${billing.lastName}\nTéléphone : ${billing.phone}\nEmail : ${billing.email}\nAdresse : ${billing.street}\nVille : ${billing.city}\nRégion : ${billing.region}\nCode postal : ${billing.postalCode}\nZone : ${billing.zone}`;
+    const message = `Bonjour ! Je souhaite commander :\n\n${items}${customerInfo}\n\nSous-total : ${cartTotal} TND\nLivraison : ${billing.zone ? (isFreeZone ? 'Gratuite' : `${fee} TND`) : 'À confirmer'}\nTotal : ${billing.zone ? `${total} TND` : 'À confirmer'}\n\nMerci !`;
     const whatsappUrl = settings?.whatsappUrl || `https://wa.me/21650036264`;
     window.open(`${whatsappUrl}?text=${encodeURIComponent(message)}`, '_blank');
   };
@@ -73,13 +104,8 @@ export function CartDrawer() {
       return;
     }
 
-    if (!customerName.trim() || !customerPhone.trim()) {
-      toast.error('Veuillez remplir votre nom et téléphone');
-      return;
-    }
-
-    if (!deliveryZone) {
-      toast.error('Veuillez sélectionner votre zone de livraison');
+    if (!isBillingValid) {
+      toast.error('Veuillez remplir tous les champs de facturation');
       return;
     }
 
@@ -93,13 +119,21 @@ export function CartDrawer() {
         total: item.price * item.quantity,
       }));
 
+      const customerAddress = `${billing.street}, ${billing.city}, ${billing.region} ${billing.postalCode}`;
+
       const res = await fetch('/api/send-order-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          customerName: customerName.trim(),
-          customerPhone: customerPhone.trim(),
-          customerZone: deliveryZone,
+          customerName: `${billing.firstName} ${billing.lastName}`,
+          customerPhone: billing.phone.trim(),
+          customerEmail: billing.email.trim(),
+          customerAddress,
+          customerCity: billing.city.trim(),
+          customerRegion: billing.region.trim(),
+          customerPostalCode: billing.postalCode.trim(),
+          customerStreet: billing.street.trim(),
+          customerZone: billing.zone,
           items: itemsJson,
           subtotal: cartTotal,
           deliveryFee,
@@ -134,6 +168,10 @@ export function CartDrawer() {
     if (!open && emailOrderSent) {
       resetOrderForm();
     }
+  };
+
+  const updateBilling = (field: keyof BillingDetails, value: string) => {
+    setBilling({ ...billing, [field]: value });
   };
 
   return (
@@ -230,60 +268,129 @@ export function CartDrawer() {
 
             {/* Footer */}
             {cart.length > 0 && (
-              <SheetFooter className="border-t border-border p-4 space-y-3">
-                {/* Customer info */}
-                <div className="space-y-2 w-full">
-                  <Label className="text-xs font-medium text-thunder-dimmed flex items-center gap-1.5">
-                    <User className="h-3.5 w-3.3" />
-                    Vos informations *
+              <SheetFooter className="border-t border-border p-4 space-y-3 max-h-[65vh] overflow-y-auto">
+                {/* Billing Details */}
+                <div className="space-y-3 w-full">
+                  <Label className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                    <User className="h-4 w-4" />
+                    Détails de facturation
                   </Label>
+
                   <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <Label className="text-xs flex items-center gap-1"><User className="h-3 w-3" /> Prénom *</Label>
+                      <Input
+                        placeholder="Prénom"
+                        value={billing.firstName}
+                        onChange={(e) => updateBilling('firstName', e.target.value)}
+                        className="h-8 text-sm bg-card"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs flex items-center gap-1"><User className="h-3 w-3" /> Nom *</Label>
+                      <Input
+                        placeholder="Nom"
+                        value={billing.lastName}
+                        onChange={(e) => updateBilling('lastName', e.target.value)}
+                        className="h-8 text-sm bg-card"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <Label className="text-xs flex items-center gap-1"><Building className="h-3 w-3" /> Ville *</Label>
+                      <Input
+                        placeholder="Ville"
+                        value={billing.city}
+                        onChange={(e) => updateBilling('city', e.target.value)}
+                        className="h-8 text-sm bg-card"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs flex items-center gap-1"><MapPin className="h-3 w-3" /> Région / Département *</Label>
+                      <Input
+                        placeholder="Région"
+                        value={billing.region}
+                        onChange={(e) => updateBilling('region', e.target.value)}
+                        className="h-8 text-sm bg-card"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <Label className="text-xs flex items-center gap-1"><Hash className="h-3 w-3" /> Code postal *</Label>
+                      <Input
+                        placeholder="Code postal"
+                        value={billing.postalCode}
+                        onChange={(e) => updateBilling('postalCode', e.target.value)}
+                        className="h-8 text-sm bg-card"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs flex items-center gap-1"><Phone className="h-3 w-3" /> Téléphone *</Label>
+                      <Input
+                        placeholder="Téléphone"
+                        type="tel"
+                        value={billing.phone}
+                        onChange={(e) => updateBilling('phone', e.target.value)}
+                        className="h-8 text-sm bg-card"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label className="text-xs flex items-center gap-1"><MapPin className="h-3 w-3" /> Numéro et nom de rue *</Label>
                     <Input
-                      placeholder="Nom complet"
-                      value={customerName}
-                      onChange={(e) => setCustomerName(e.target.value)}
-                      className="h-9 text-sm bg-card"
-                    />
-                    <Input
-                      placeholder="Téléphone"
-                      type="tel"
-                      value={customerPhone}
-                      onChange={(e) => setCustomerPhone(e.target.value)}
-                      className="h-9 text-sm bg-card"
+                      placeholder="Numéro et nom de rue"
+                      value={billing.street}
+                      onChange={(e) => updateBilling('street', e.target.value)}
+                      className="h-8 text-sm bg-card"
                     />
                   </div>
-                </div>
 
-                {/* Delivery zone selector */}
-                <div className="space-y-2 w-full">
-                  <label className="text-xs font-medium text-thunder-dimmed flex items-center gap-1.5">
-                    <Truck className="h-3.5 w-3.5" />
-                    Zone de livraison *
-                  </label>
-                  <Select value={deliveryZone} onValueChange={setDeliveryZone}>
-                    <SelectTrigger className="w-full h-9 text-sm bg-card">
-                      <SelectValue placeholder="Sélectionner votre zone" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {deliveryZones.map((zone) => (
-                        <SelectItem key={zone.name} value={zone.name}>
-                          {zone.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {deliveryZone && (
-                    <div className={`flex items-center gap-1.5 text-xs rounded-lg px-3 py-1.5 ${
-                      isFreeZone ? 'bg-green-500/10 text-green-500' : 'bg-amber-500/10 text-amber-500'
-                    }`}>
-                      {isFreeZone ? (
-                        <Truck className="h-3 w-3" />
-                      ) : (
-                        <AlertCircle className="h-3 w-3" />
-                      )}
-                      {isFreeZone ? 'Livraison gratuite !' : `Frais de livraison : ${settings?.deliveryFee ?? 7} TND`}
-                    </div>
-                  )}
+                  <div className="space-y-1">
+                    <Label className="text-xs flex items-center gap-1"><MailOpen className="h-3 w-3" /> Adresse e-mail *</Label>
+                    <Input
+                      placeholder="Adresse e-mail"
+                      type="email"
+                      value={billing.email}
+                      onChange={(e) => updateBilling('email', e.target.value)}
+                      className="h-8 text-sm bg-card"
+                    />
+                  </div>
+
+                  {/* Delivery zone selector */}
+                  <div className="space-y-1">
+                    <Label className="text-xs flex items-center gap-1">
+                      <Truck className="h-3 w-3" /> Zone de livraison *
+                    </Label>
+                    <Select value={billing.zone} onValueChange={(v) => updateBilling('zone', v)}>
+                      <SelectTrigger className="w-full h-8 text-sm bg-card">
+                        <SelectValue placeholder="Sélectionner votre zone" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {deliveryZones.map((zone) => (
+                          <SelectItem key={zone.name} value={zone.name}>
+                            {zone.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {billing.zone && (
+                      <div className={`flex items-center gap-1.5 text-xs rounded-lg px-3 py-1.5 ${
+                        isFreeZone ? 'bg-green-500/10 text-green-500' : 'bg-amber-500/10 text-amber-500'
+                      }`}>
+                        {isFreeZone ? (
+                          <Truck className="h-3 w-3" />
+                        ) : (
+                          <AlertCircle className="h-3 w-3" />
+                        )}
+                        {isFreeZone ? 'Livraison gratuite !' : `Frais de livraison : ${settings?.deliveryFee ?? 7} TND`}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <Separator />
@@ -296,11 +403,11 @@ export function CartDrawer() {
                   </div>
                   <div className="flex justify-between text-thunder-dimmed">
                     <span>Livraison</span>
-                    <span>{deliveryZone ? (isFreeZone ? 'Gratuite' : `${settings?.deliveryFee ?? 7} TND`) : '—'}</span>
+                    <span>{billing.zone ? (isFreeZone ? 'Gratuite' : `${settings?.deliveryFee ?? 7} TND`) : '—'}</span>
                   </div>
                   <div className="flex justify-between font-bold text-foreground text-base pt-1">
                     <span>Total</span>
-                    <span className="text-thunder-accent">{deliveryZone ? `${total} TND` : '—'}</span>
+                    <span className="text-thunder-accent">{billing.zone ? `${total} TND` : '—'}</span>
                   </div>
                 </div>
 
