@@ -1,12 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { Resend } from 'resend';
 import { db } from '@/lib/db';
-
-function getResend() {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) throw new Error('RESEND_API_KEY is not configured');
-  return new Resend(key);
-}
 
 function formatItemsHtml(items: { name: string; color: string; quantity: number; price: number; total: number }[]): string {
   return items
@@ -21,6 +14,36 @@ function formatItemsHtml(items: { name: string; color: string; quantity: number;
       </tr>`
     )
     .join('');
+}
+
+async function sendEmailViaResend(to: string, subject: string, html: string) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    console.error('RESEND_API_KEY is not configured');
+    return false;
+  }
+
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: 'onboarding@resend.dev',
+      to: [to],
+      subject,
+      html,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorData = await response.text();
+    console.error('Resend API error:', response.status, errorData);
+    return false;
+  }
+
+  return true;
 }
 
 export async function POST(request: NextRequest) {
@@ -108,35 +131,19 @@ export async function POST(request: NextRequest) {
     </body>
     </html>`;
 
-    // Send email via Resend
-    // Note: With Resend free tier, you can only send TO the email you signed up with
-    // The "from" must be from a verified domain or onboarding@resend.dev
+    // Send email via Resend API (using native fetch, no SDK dependency)
     try {
-      const resend = getResend();
-      const { error } = await resend.emails.send({
-        from: 'onboarding@resend.dev',
-        to: [shopEmail],
-        subject: `Nouvelle commande #${order.id} — ${customerName}`,
-        html: emailHtml,
-      });
+      const emailSent = await sendEmailViaResend(
+        shopEmail,
+        `Nouvelle commande #${order.id} — ${customerName}`,
+        emailHtml
+      );
 
-      if (error) {
-        console.error('Resend error:', error);
-        // Still return success since order was saved in DB
-        return NextResponse.json({
-          success: true,
-          orderId: order.id,
-          emailWarning: 'Order saved but email delivery had an issue',
-        });
+      if (!emailSent) {
+        console.warn('Email could not be sent, but order was saved in DB');
       }
     } catch (emailError: any) {
       console.error('Email send error:', emailError);
-      // Still return success since order was saved in DB
-      return NextResponse.json({
-        success: true,
-        orderId: order.id,
-        emailWarning: 'Order saved but email delivery had an issue',
-      });
     }
 
     return NextResponse.json({ success: true, orderId: order.id });
