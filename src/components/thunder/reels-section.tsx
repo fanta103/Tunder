@@ -16,7 +16,7 @@ export function ReelsSection() {
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 
-  // Auto-generate reels from product media
+  // Auto-generate reels from product media + product images
   const reels = useMemo<Reel[]>(() => {
     const reelItems: Reel[] = [];
     products.forEach((product) => {
@@ -26,16 +26,22 @@ export function ReelsSection() {
           img: product.media[0].url,
           title: product.name,
         });
+        // Also add subsequent media as additional reels
+        product.media.slice(1).forEach((m) => {
+          if (m.type === 'image') {
+            reelItems.push({
+              img: m.url,
+              title: product.name,
+            });
+          }
+        });
+      } else if (product.img) {
+        // Fallback: use product main image if no media
+        reelItems.push({
+          img: product.img,
+          title: product.name,
+        });
       }
-      // Also add subsequent media as additional reels
-      product.media.slice(1).forEach((m) => {
-        if (m.type === 'image') {
-          reelItems.push({
-            img: m.url,
-            title: product.name,
-          });
-        }
-      });
     });
     return reelItems;
   }, [products]);
@@ -67,6 +73,7 @@ export function ReelsSection() {
     if (!el) return;
 
     const interval = setInterval(() => {
+      if (!el) return;
       const cardWidth = el.querySelector('.reel-card')?.clientWidth || 160;
       const gap = 12;
       const maxScroll = el.scrollWidth - el.clientWidth;
@@ -94,7 +101,8 @@ export function ReelsSection() {
     });
   };
 
-  if (isLoading || reels.length === 0) return null;
+  if (isLoading) return null;
+  if (reels.length === 0) return null;
 
   return (
     <section id="reels" className="py-6 sm:py-8">
@@ -104,7 +112,7 @@ export function ReelsSection() {
           <div className="h-5 w-1 sm:h-6 sm:w-1 rounded-full bg-thunder-accent" />
           <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-foreground">Reels</h2>
           <span className="text-[10px] sm:text-xs text-thunder-accent bg-thunder-accent/10 px-1.5 sm:px-2 py-0.5 rounded-full">
-            Vidéos
+            {reels.length} vidéos
           </span>
         </div>
 
@@ -138,48 +146,64 @@ export function ReelsSection() {
       </div>
 
       {/* Rotating carousel */}
-      <div className="relative">
+      <div className="relative group/carousel">
         <div
           ref={scrollRef}
-          className="flex gap-3 sm:gap-4 overflow-x-auto scrollbar-none pb-1 snap-x snap-mandatory"
+          className="flex gap-3 sm:gap-4 overflow-x-auto scrollbar-none pb-2 snap-x snap-mandatory"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {reels.map((reel, i) => (
             <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              key={`reel-${i}-${reel.title}`}
+              initial={{ opacity: 0, scale: 0.95 }}
+              whileInView={{ opacity: 1, scale: 1 }}
               viewport={{ once: true }}
-              transition={{ delay: Math.min(i * 0.05, 0.5) }}
-              className="reel-card group relative aspect-[9/16] rounded-lg sm:rounded-xl overflow-hidden bg-card cursor-pointer shrink-0 w-[130px] sm:w-[160px] lg:w-[180px] snap-start"
+              transition={{ delay: Math.min(i * 0.04, 0.4), duration: 0.3 }}
+              className="reel-card group relative aspect-[9/16] rounded-xl overflow-hidden bg-card cursor-pointer shrink-0 w-[140px] sm:w-[160px] lg:w-[185px] snap-start shadow-md hover:shadow-xl transition-shadow"
             >
               <img
                 src={reel.img}
                 alt={reel.title}
-                className="h-full w-full object-cover product-img-zoom"
+                className="h-full w-full object-cover"
                 loading="lazy"
+                onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  target.style.display = 'none';
+                  const parent = target.parentElement;
+                  if (parent) {
+                    parent.classList.add('bg-gradient-to-br', 'from-thunder-accent/20', 'to-purple-500/20');
+                  }
+                }}
               />
-              {/* Overlay */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+              {/* Overlay gradient */}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
 
-              {/* Play button */}
-              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                <div className="h-8 w-8 sm:h-12 sm:w-12 rounded-full bg-thunder-accent/80 flex items-center justify-center shadow-lg">
-                  <Play className="h-3 w-3 sm:h-5 sm:w-5 text-white ml-0.5" />
+              {/* Play button - always visible on mobile, hover on desktop */}
+              <div className="absolute inset-0 flex items-center justify-center opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-thunder-accent/80 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/20">
+                  <Play className="h-4 w-4 sm:h-5 sm:w-5 text-white ml-0.5" />
                 </div>
               </div>
 
-              {/* Title */}
-              <div className="absolute bottom-0 left-0 right-0 p-2 sm:p-3">
-                <p className="text-[10px] sm:text-sm font-medium text-white truncate">{reel.title}</p>
+              {/* Title at bottom */}
+              <div className="absolute bottom-0 left-0 right-0 p-2.5 sm:p-3">
+                <p className="text-[11px] sm:text-sm font-semibold text-white truncate drop-shadow-lg">{reel.title}</p>
+              </div>
+
+              {/* View indicator */}
+              <div className="absolute top-2 right-2">
+                <div className="flex items-center gap-1 bg-black/40 backdrop-blur-sm rounded-full px-1.5 py-0.5">
+                  <Play className="h-2.5 w-2.5 text-white" />
+                  <span className="text-[9px] text-white/80 font-medium">Reel</span>
+                </div>
               </div>
             </motion.div>
           ))}
         </div>
 
         {/* Fade edges */}
-        <div className="absolute left-0 top-0 bottom-0 w-6 sm:w-8 bg-gradient-to-r from-background to-transparent pointer-events-none z-10" />
-        <div className="absolute right-0 top-0 bottom-0 w-6 sm:w-8 bg-gradient-to-l from-background to-transparent pointer-events-none z-10" />
+        <div className="absolute left-0 top-0 bottom-2 w-4 sm:w-6 bg-gradient-to-r from-background to-transparent pointer-events-none z-10" />
+        <div className="absolute right-0 top-0 bottom-2 w-4 sm:w-6 bg-gradient-to-l from-background to-transparent pointer-events-none z-10" />
       </div>
     </section>
   );
