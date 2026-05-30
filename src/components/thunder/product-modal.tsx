@@ -230,7 +230,7 @@ export function ProductModal() {
 
   return (
     <Dialog open={selectedProductId !== null} onOpenChange={(open) => !open && setSelectedProductId(null)}>
-      <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto p-0 gap-0" showCloseButton={true}>
+      <DialogContent className="sm:max-w-3xl max-h-[95vh] sm:max-h-[90vh] overflow-y-auto p-0 gap-0 w-[95vw] sm:w-auto" showCloseButton={true}>
         <DialogTitle className="sr-only">{product.name}</DialogTitle>
         <div className="flex flex-col md:flex-row">
           {/* Left: Media */}
@@ -438,14 +438,14 @@ export function ProductModal() {
                     <User className="h-3 w-3" /> Détails de facturation
                   </Label>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div className="space-y-1">
                       <Label className="text-xs">Prénom *</Label>
                       <Input
                         placeholder="Prénom"
                         value={billing.firstName}
                         onChange={(e) => updateBilling('firstName', e.target.value)}
-                        className="h-8 text-sm bg-card"
+                        className="h-9 text-sm bg-card"
                       />
                     </div>
                     <div className="space-y-1">
@@ -454,19 +454,19 @@ export function ProductModal() {
                         placeholder="Nom"
                         value={billing.lastName}
                         onChange={(e) => updateBilling('lastName', e.target.value)}
-                        className="h-8 text-sm bg-card"
+                        className="h-9 text-sm bg-card"
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div className="space-y-1">
                       <Label className="text-xs flex items-center gap-1"><Building className="h-3 w-3" /> Ville *</Label>
                       <Input
                         placeholder="Ville"
                         value={billing.city}
                         onChange={(e) => updateBilling('city', e.target.value)}
-                        className="h-8 text-sm bg-card"
+                        className="h-9 text-sm bg-card"
                       />
                     </div>
                     <div className="space-y-1">
@@ -475,19 +475,19 @@ export function ProductModal() {
                         placeholder="Région"
                         value={billing.region}
                         onChange={(e) => updateBilling('region', e.target.value)}
-                        className="h-8 text-sm bg-card"
+                        className="h-9 text-sm bg-card"
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div className="space-y-1">
                       <Label className="text-xs flex items-center gap-1"><Hash className="h-3 w-3" /> Code postal *</Label>
                       <Input
                         placeholder="Code postal"
                         value={billing.postalCode}
                         onChange={(e) => updateBilling('postalCode', e.target.value)}
-                        className="h-8 text-sm bg-card"
+                        className="h-9 text-sm bg-card"
                       />
                     </div>
                     <div className="space-y-1">
@@ -497,7 +497,7 @@ export function ProductModal() {
                         type="tel"
                         value={billing.phone}
                         onChange={(e) => updateBilling('phone', e.target.value)}
-                        className="h-8 text-sm bg-card"
+                        className="h-9 text-sm bg-card"
                       />
                     </div>
                   </div>
@@ -508,7 +508,7 @@ export function ProductModal() {
                       placeholder="Numéro et nom de rue"
                       value={billing.street}
                       onChange={(e) => updateBilling('street', e.target.value)}
-                      className="h-8 text-sm bg-card"
+                      className="h-9 text-sm bg-card"
                     />
                   </div>
 
@@ -519,7 +519,7 @@ export function ProductModal() {
                       type="email"
                       value={billing.email}
                       onChange={(e) => updateBilling('email', e.target.value)}
-                      className="h-8 text-sm bg-card"
+                      className="h-9 text-sm bg-card"
                     />
                   </div>
 
@@ -528,7 +528,7 @@ export function ProductModal() {
                     <select
                       value={billing.zone}
                       onChange={(e) => updateBilling('zone', e.target.value)}
-                      className="w-full h-8 text-sm bg-card border border-input rounded-md px-2"
+                      className="w-full h-9 text-sm bg-card border border-input rounded-md px-2"
                     >
                       <option value="">Sélectionner votre zone</option>
                       {deliveryZones.map((z) => (

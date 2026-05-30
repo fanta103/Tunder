@@ -268,7 +268,7 @@ export function CartDrawer() {
 
             {/* Footer */}
             {cart.length > 0 && (
-              <SheetFooter className="border-t border-border p-4 space-y-3 max-h-[65vh] overflow-y-auto">
+              <SheetFooter className="border-t border-border p-3 sm:p-4 space-y-3 max-h-[60vh] sm:max-h-[65vh] overflow-y-auto">
                 {/* Billing Details */}
                 <div className="space-y-3 w-full">
                   <Label className="text-sm font-semibold text-foreground flex items-center gap-1.5">
@@ -276,14 +276,14 @@ export function CartDrawer() {
                     Détails de facturation
                   </Label>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div className="space-y-1">
                       <Label className="text-xs flex items-center gap-1"><User className="h-3 w-3" /> Prénom *</Label>
                       <Input
                         placeholder="Prénom"
                         value={billing.firstName}
                         onChange={(e) => updateBilling('firstName', e.target.value)}
-                        className="h-8 text-sm bg-card"
+                        className="h-9 text-sm bg-card"
                       />
                     </div>
                     <div className="space-y-1">
@@ -292,19 +292,19 @@ export function CartDrawer() {
                         placeholder="Nom"
                         value={billing.lastName}
                         onChange={(e) => updateBilling('lastName', e.target.value)}
-                        className="h-8 text-sm bg-card"
+                        className="h-9 text-sm bg-card"
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div className="space-y-1">
                       <Label className="text-xs flex items-center gap-1"><Building className="h-3 w-3" /> Ville *</Label>
                       <Input
                         placeholder="Ville"
                         value={billing.city}
                         onChange={(e) => updateBilling('city', e.target.value)}
-                        className="h-8 text-sm bg-card"
+                        className="h-9 text-sm bg-card"
                       />
                     </div>
                     <div className="space-y-1">
@@ -313,19 +313,19 @@ export function CartDrawer() {
                         placeholder="Région"
                         value={billing.region}
                         onChange={(e) => updateBilling('region', e.target.value)}
-                        className="h-8 text-sm bg-card"
+                        className="h-9 text-sm bg-card"
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div className="space-y-1">
                       <Label className="text-xs flex items-center gap-1"><Hash className="h-3 w-3" /> Code postal *</Label>
                       <Input
                         placeholder="Code postal"
                         value={billing.postalCode}
                         onChange={(e) => updateBilling('postalCode', e.target.value)}
-                        className="h-8 text-sm bg-card"
+                        className="h-9 text-sm bg-card"
                       />
                     </div>
                     <div className="space-y-1">
@@ -335,7 +335,7 @@ export function CartDrawer() {
                         type="tel"
                         value={billing.phone}
                         onChange={(e) => updateBilling('phone', e.target.value)}
-                        className="h-8 text-sm bg-card"
+                        className="h-9 text-sm bg-card"
                       />
                     </div>
                   </div>
@@ -346,7 +346,7 @@ export function CartDrawer() {
                       placeholder="Numéro et nom de rue"
                       value={billing.street}
                       onChange={(e) => updateBilling('street', e.target.value)}
-                      className="h-8 text-sm bg-card"
+                      className="h-9 text-sm bg-card"
                     />
                   </div>
 
@@ -357,7 +357,7 @@ export function CartDrawer() {
                       type="email"
                       value={billing.email}
                       onChange={(e) => updateBilling('email', e.target.value)}
-                      className="h-8 text-sm bg-card"
+                      className="h-9 text-sm bg-card"
                     />
                   </div>
 
@@ -367,7 +367,7 @@ export function CartDrawer() {
                       <Truck className="h-3 w-3" /> Zone de livraison *
                     </Label>
                     <Select value={billing.zone} onValueChange={(v) => updateBilling('zone', v)}>
-                      <SelectTrigger className="w-full h-8 text-sm bg-card">
+                      <SelectTrigger className="w-full h-9 text-sm bg-card">
                         <SelectValue placeholder="Sélectionner votre zone" />
                       </SelectTrigger>
                       <SelectContent>
