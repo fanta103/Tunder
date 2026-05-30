@@ -202,3 +202,22 @@ Work Log:
 - Rewrote upload/route.ts to use Cloudinary REST API directly (no SDK)
 - Both projects now deployed successfully
 - Site live at https://thunder007.up.railway.app/
+
+---
+Task ID: 1
+Agent: main
+Task: Remove Thunder 3D label and description from carousel, fix admin auth, add billing details form
+
+Work Log:
+- Removed "Thunder 3D" label and subtitle description from hero-carousel.tsx
+- Fixed /api/auth/verify/route.ts - was always returning {valid: true}, now properly checks ADMIN_SECRET
+- Replaced simple order form (name, phone, address, zone) with full billing details form in cart-drawer.tsx
+- Replaced simple order form with full billing details form in product-modal.tsx
+- Updated send-order-email API to include all billing fields in email HTML
+- Pushed to GitHub and verified Railway deployment SUCCESS
+
+Stage Summary:
+- Hero carousel now only shows category name, no "Thunder 3D" badge or subtitle
+- Admin access now properly validates ADMIN_SECRET (Thunder3D2024!)
+- Billing form includes: Prénom, Nom, Ville, Région/Département, Code postal, Numéro et nom de rue, Téléphone, Adresse e-mail, Zone de livraison
+- All changes deployed successfully on Railway
