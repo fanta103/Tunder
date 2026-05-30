@@ -30,8 +30,6 @@ export function CartDrawer() {
   const [deliveryZone, setDeliveryZone] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
-  const [orderPlaced, setOrderPlaced] = useState(false);
-  const [placingOrder, setPlacingOrder] = useState(false);
   const [sendingEmailOrder, setSendingEmailOrder] = useState(false);
   const [emailOrderSent, setEmailOrderSent] = useState(false);
 
@@ -45,73 +43,14 @@ export function CartDrawer() {
   }, [settings]);
 
   const isFreeZone = freeZoneList.includes(deliveryZone);
-  const showDeliveryWarning = deliveryZone && !isFreeZone;
 
-  const canPlaceOrder = cart.length > 0 && deliveryZone && customerName.trim() && customerPhone.trim();
-  const canEmailOrder = cart.length > 0 && customerName.trim() && customerPhone.trim();
+  const canOrder = cart.length > 0 && customerName.trim() && customerPhone.trim() && deliveryZone;
 
   const resetOrderForm = () => {
-    setOrderPlaced(false);
     setEmailOrderSent(false);
     setCustomerName('');
     setCustomerPhone('');
     setDeliveryZone('');
-  };
-
-  const handlePlaceOrder = async () => {
-    if (!canPlaceOrder) {
-      toast.error('Veuillez remplir tous les champs obligatoires');
-      return;
-    }
-
-    setPlacingOrder(true);
-    try {
-      const items = cart.map((item) => `• ${item.name} (${item.color}) x${item.quantity} = ${item.price * item.quantity} TND`).join('\n');
-      const itemsJson = cart.map((item) => ({
-        name: item.name,
-        color: item.color,
-        quantity: item.quantity,
-        price: item.price,
-        total: item.price * item.quantity,
-      }));
-
-      // Create order in database
-      const res = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          customerName: customerName.trim(),
-          customerPhone: customerPhone.trim(),
-          customerZone: deliveryZone,
-          items: JSON.stringify(itemsJson),
-          subtotal: cartTotal,
-          deliveryFee,
-          total,
-        }),
-      });
-
-      if (!res.ok) {
-        throw new Error('Erreur lors de la création de la commande');
-      }
-
-      setOrderPlaced(true);
-      toast.success('Commande envoyée avec succès !');
-
-      // Also open WhatsApp with order details
-      const fee = settings?.deliveryFee ?? 7;
-      const whatsappMessage = `Bonjour ! Je souhaite commander :\n\n${items}\n\nNom : ${customerName}\nTéléphone : ${customerPhone}\nSous-total : ${cartTotal} TND\nLivraison : ${isFreeZone ? 'Gratuite' : `${fee} TND`}\nZone : ${deliveryZone}\nTotal : ${total} TND\n\nMerci !`;
-      const whatsappUrl = settings?.whatsappUrl || `https://wa.me/21650036264`;
-      window.open(`${whatsappUrl}?text=${encodeURIComponent(whatsappMessage)}`, '_blank');
-
-      // Clear cart after successful order
-      clearCart();
-    } catch (err) {
-      toast.error('Erreur lors de la commande. Veuillez réessayer via WhatsApp.');
-      // Fallback: open WhatsApp directly
-      handleWhatsAppOrder();
-    } finally {
-      setPlacingOrder(false);
-    }
   };
 
   const handleWhatsAppOrder = () => {
@@ -125,8 +64,7 @@ export function CartDrawer() {
     const customerInfo = customerName.trim() ? `\nNom : ${customerName}\nTéléphone : ${customerPhone}` : '';
     const message = `Bonjour ! Je souhaite commander :\n\n${items}${customerInfo}\n\nSous-total : ${cartTotal} TND\nLivraison : ${deliveryZone ? (isFreeZone ? 'Gratuite' : `${fee} TND`) : 'À confirmer'}\nZone : ${deliveryZone || 'À préciser'}\nTotal : ${deliveryZone ? `${total} TND` : 'À confirmer'}\n\nMerci !`;
     const whatsappUrl = settings?.whatsappUrl || `https://wa.me/21650036264`;
-    const url = `${whatsappUrl}?text=${encodeURIComponent(message)}`;
-    window.open(url, '_blank');
+    window.open(`${whatsappUrl}?text=${encodeURIComponent(message)}`, '_blank');
   };
 
   const handleEmailOrder = async () => {
@@ -137,6 +75,11 @@ export function CartDrawer() {
 
     if (!customerName.trim() || !customerPhone.trim()) {
       toast.error('Veuillez remplir votre nom et téléphone');
+      return;
+    }
+
+    if (!deliveryZone) {
+      toast.error('Veuillez sélectionner votre zone de livraison');
       return;
     }
 
@@ -168,7 +111,7 @@ export function CartDrawer() {
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || 'Erreur lors de l\'envoi');
+        throw new Error(data.details || data.error || 'Erreur lors de l\'envoi');
       }
 
       setEmailOrderSent(true);
@@ -188,7 +131,7 @@ export function CartDrawer() {
 
   const handleClose = (open: boolean) => {
     setCartOpen(open);
-    if (!open && (orderPlaced || emailOrderSent)) {
+    if (!open && emailOrderSent) {
       resetOrderForm();
     }
   };
@@ -203,19 +146,15 @@ export function CartDrawer() {
           </SheetTitle>
         </SheetHeader>
 
-        {orderPlaced || emailOrderSent ? (
+        {emailOrderSent ? (
           /* Order success */
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
             <div className="h-16 w-16 rounded-full bg-green-500/15 flex items-center justify-center mb-4">
               <CheckCircle className="h-8 w-8 text-green-500" />
             </div>
-            <h3 className="text-lg font-bold text-foreground mb-2">
-              {emailOrderSent ? 'Commande envoyée par email !' : 'Commande envoyée !'}
-            </h3>
+            <h3 className="text-lg font-bold text-foreground mb-2">Commande envoyée par email !</h3>
             <p className="text-sm text-thunder-dimmed mb-6">
-              {emailOrderSent
-                ? 'Votre commande a été envoyée par email avec succès. Nous vous contacterons bientôt pour confirmer.'
-                : 'Votre commande a été envoyée avec succès. Vous allez être redirigé vers WhatsApp pour confirmer les détails.'}
+              Votre commande a été envoyée par email avec succès. Nous vous contacterons bientôt pour confirmer.
             </p>
             <Button
               className="bg-thunder-accent hover:bg-thunder-accent-light text-white"
@@ -295,7 +234,7 @@ export function CartDrawer() {
                 {/* Customer info */}
                 <div className="space-y-2 w-full">
                   <Label className="text-xs font-medium text-thunder-dimmed flex items-center gap-1.5">
-                    <User className="h-3.5 w-3.5" />
+                    <User className="h-3.5 w-3.3" />
                     Vos informations *
                   </Label>
                   <div className="grid grid-cols-2 gap-2">
@@ -369,28 +308,8 @@ export function CartDrawer() {
                 <div className="flex flex-col gap-2 w-full">
                   <Button
                     className="w-full bg-thunder-accent hover:bg-thunder-accent-light text-white gap-2"
-                    onClick={handlePlaceOrder}
-                    disabled={!canPlaceOrder || placingOrder}
-                  >
-                    {placingOrder ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <CheckCircle className="h-4 w-4" />
-                    )}
-                    {placingOrder ? 'Envoi en cours...' : 'Commander'}
-                  </Button>
-                  <Button
-                    className="w-full bg-green-600 hover:bg-green-700 text-white gap-2"
-                    onClick={handleWhatsAppOrder}
-                  >
-                    <MessageCircle className="h-4 w-4" />
-                    Commander via WhatsApp
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="w-full border-thunder-accent/30 text-thunder-accent hover:bg-thunder-accent/10 gap-2"
                     onClick={handleEmailOrder}
-                    disabled={sendingEmailOrder || !canEmailOrder}
+                    disabled={!canOrder || sendingEmailOrder}
                   >
                     {sendingEmailOrder ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -398,6 +317,13 @@ export function CartDrawer() {
                       <Mail className="h-4 w-4" />
                     )}
                     {sendingEmailOrder ? 'Envoi en cours...' : 'Commander par email'}
+                  </Button>
+                  <Button
+                    className="w-full bg-green-600 hover:bg-green-700 text-white gap-2"
+                    onClick={handleWhatsAppOrder}
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    Commander via WhatsApp
                   </Button>
                   <Button
                     variant="ghost"

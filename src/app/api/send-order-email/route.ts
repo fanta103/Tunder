@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     const settings = await db.siteSetting.findUnique({ where: { id: 1 } });
     const shopEmail = settings?.email || 'zitounalab1997@gmail.com';
 
-    // Save order in database
+    // Save order in database first (even if email fails, order is saved)
     const order = await db.order.create({
       data: {
         customerName,
@@ -60,13 +60,10 @@ export async function POST(request: NextRequest) {
     <head><meta charset="utf-8"></head>
     <body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,sans-serif;">
       <div style="max-width:600px;margin:30px auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.08);">
-        <!-- Header -->
         <div style="background:linear-gradient(135deg,#f59e0b,#d97706);padding:28px 30px;text-align:center;">
           <h1 style="margin:0;color:#fff;font-size:24px;font-weight:800;">Thunder 3D</h1>
           <p style="margin:6px 0 0;color:#fff;opacity:0.9;font-size:14px;">Nouvelle commande #${order.id}</p>
         </div>
-
-        <!-- Customer Info -->
         <div style="padding:24px 30px;background:#fffbeb;border-bottom:1px solid #fde68a;">
           <h2 style="margin:0 0 12px;font-size:16px;color:#92400e;">Informations client</h2>
           <table style="width:100%;font-size:14px;color:#444;">
@@ -77,8 +74,6 @@ export async function POST(request: NextRequest) {
             <tr><td style="padding:3px 0;"><strong>Source :</strong></td><td>${source === 'cart' ? 'Panier' : 'Produit unique'}</td></tr>
           </table>
         </div>
-
-        <!-- Order Items -->
         <div style="padding:24px 30px;">
           <h2 style="margin:0 0 14px;font-size:16px;color:#333;">Détail de la commande</h2>
           <table style="width:100%;border-collapse:collapse;font-size:13px;color:#444;">
@@ -96,8 +91,6 @@ export async function POST(request: NextRequest) {
             </tbody>
           </table>
         </div>
-
-        <!-- Totals -->
         <div style="padding:16px 30px;background:#f9fafb;border-top:1px solid #e5e7eb;">
           <table style="width:100%;font-size:14px;color:#555;">
             <tr><td style="padding:4px 0;">Sous-total</td><td style="text-align:right;">${subtotal} TND</td></tr>
@@ -108,8 +101,6 @@ export async function POST(request: NextRequest) {
             </tr>
           </table>
         </div>
-
-        <!-- Footer -->
         <div style="padding:18px 30px;text-align:center;font-size:12px;color:#999;border-top:1px solid #eee;">
           Commande reçue via Thunder 3D — ${new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Tunis' })}
         </div>
@@ -118,22 +109,39 @@ export async function POST(request: NextRequest) {
     </html>`;
 
     // Send email via Resend
-    const resend = getResend();
-    const { error } = await resend.emails.send({
-      from: 'Thunder 3D <onboarding@resend.dev>',
-      to: [shopEmail],
-      subject: `Nouvelle commande #${order.id} — ${customerName}`,
-      html: emailHtml,
-    });
+    // Note: With Resend free tier, you can only send TO the email you signed up with
+    // The "from" must be from a verified domain or onboarding@resend.dev
+    try {
+      const resend = getResend();
+      const { error } = await resend.emails.send({
+        from: 'onboarding@resend.dev',
+        to: [shopEmail],
+        subject: `Nouvelle commande #${order.id} — ${customerName}`,
+        html: emailHtml,
+      });
 
-    if (error) {
-      console.error('Resend error:', error);
-      return NextResponse.json({ error: 'Failed to send email', details: error.message }, { status: 500 });
+      if (error) {
+        console.error('Resend error:', error);
+        // Still return success since order was saved in DB
+        return NextResponse.json({
+          success: true,
+          orderId: order.id,
+          emailWarning: 'Order saved but email delivery had an issue',
+        });
+      }
+    } catch (emailError: any) {
+      console.error('Email send error:', emailError);
+      // Still return success since order was saved in DB
+      return NextResponse.json({
+        success: true,
+        orderId: order.id,
+        emailWarning: 'Order saved but email delivery had an issue',
+      });
     }
 
     return NextResponse.json({ success: true, orderId: order.id });
   } catch (error: any) {
-    console.error('Error sending order email:', error);
+    console.error('Error processing order:', error);
     return NextResponse.json({ error: 'Failed to process order', details: error.message }, { status: 500 });
   }
 }
