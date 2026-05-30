@@ -1,18 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { v2 as cloudinary } from 'cloudinary';
 
-// Configure Cloudinary
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-  secure: true,
-});
+// Cloudinary Upload API - using REST directly (no SDK needed)
+const CLOUDINARY_CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME;
+const CLOUDINARY_API_KEY = process.env.CLOUDINARY_API_KEY;
+const CLOUDINARY_API_SECRET = process.env.CLOUDINARY_API_SECRET;
 
 export async function POST(request: NextRequest) {
   try {
-    // Check if Cloudinary is configured
-    if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
+    if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
       return NextResponse.json(
         { error: 'Cloudinary non configuré. Ajoutez CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY et CLOUDINARY_API_SECRET dans les variables d\'environnement.' },
         { status: 500 }
@@ -21,45 +16,62 @@ export async function POST(request: NextRequest) {
 
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
-    const folder = (formData.get('folder') as string) || 'thunder3d';
+    const folder = (formData.get('folder') as string) || 'products';
 
     if (!file) {
       return NextResponse.json({ error: 'Aucun fichier fourni' }, { status: 400 });
     }
 
-    // Check file size (max 50MB for videos)
-    const maxSize = 50 * 1024 * 1024; // 50MB
+    // Check file size (max 50MB)
+    const maxSize = 50 * 1024 * 1024;
     if (file.size > maxSize) {
       return NextResponse.json({ error: 'Fichier trop volumineux (max 50MB)' }, { status: 400 });
     }
 
-    // Convert file to base64
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-    const base64Data = `data:${file.type};base64,${buffer.toString('base64')}`;
-
-    // Determine resource type based on file type
     const isVideo = file.type.startsWith('video/');
     const resourceType = isVideo ? 'video' : 'image';
 
-    // Upload to Cloudinary
-    const result = await cloudinary.uploader.upload(base64Data, {
-      folder: `thunder3d/${folder}`,
-      resource_type: resourceType,
-      // For images: optimize and resize
-      ...(isVideo ? {} : {
-        transformation: [
-          { quality: 'auto:good' },
-          { fetch_format: 'auto' },
-        ],
-      }),
-      // For videos: limit duration and format
-      ...(isVideo ? {
-        eager: [
-          { streaming_profile: 'auto', format: 'mp4' },
-        ],
-      } : {}),
+    // Convert file to base64
+    const bytes = await file.arrayBuffer();
+    const buffer = Buffer.from(bytes);
+    const base64Data = buffer.toString('base64');
+    const dataUri = `data:${file.type};base64,${base64Data}`;
+
+    // Generate timestamp and signature for Cloudinary authenticated upload
+    const timestamp = Math.floor(Date.now() / 1000).toString();
+
+    // Build signature string
+    const crypto = await import('crypto');
+    const signatureStr = `folder=thunder3d/${folder}&timestamp=${timestamp}${CLOUDINARY_API_SECRET}`;
+    const signature = crypto.createHash('sha1').update(signatureStr).digest('hex');
+
+    // Upload to Cloudinary via REST API
+    const uploadUrl = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${resourceType}/upload`;
+
+    const uploadFormData = new FormData();
+    uploadFormData.append('file', dataUri);
+    uploadFormData.append('folder', `thunder3d/${folder}`);
+    uploadFormData.append('timestamp', timestamp);
+    uploadFormData.append('api_key', CLOUDINARY_API_KEY);
+    uploadFormData.append('signature', signature);
+
+    if (!isVideo) {
+      uploadFormData.append('quality', 'auto:good');
+      uploadFormData.append('fetch_format', 'auto');
+    }
+
+    const response = await fetch(uploadUrl, {
+      method: 'POST',
+      body: uploadFormData,
     });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      console.error('Cloudinary upload error:', errorData);
+      throw new Error(errorData.error?.message || 'Erreur lors de l\'upload Cloudinary');
+    }
+
+    const result = await response.json();
 
     return NextResponse.json({
       url: result.secure_url,
@@ -77,20 +89,37 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// Delete endpoint for cleaning up old images
+// Delete endpoint
 export async function DELETE(request: NextRequest) {
   try {
     const { publicId } = await request.json();
-
     if (!publicId) {
       return NextResponse.json({ error: 'publicId requis' }, { status: 400 });
     }
 
-    if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
+    if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
       return NextResponse.json({ error: 'Cloudinary non configuré' }, { status: 500 });
     }
 
-    const result = await cloudinary.uploader.destroy(publicId);
+    const timestamp = Math.floor(Date.now() / 1000).toString();
+    const crypto = await import('crypto');
+    const signatureStr = `public_id=${publicId}&timestamp=${timestamp}${CLOUDINARY_API_SECRET}`;
+    const signature = crypto.createHash('sha1').update(signatureStr).digest('hex');
+
+    const destroyUrl = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/destroy`;
+    const formData = new URLSearchParams();
+    formData.append('public_id', publicId);
+    formData.append('timestamp', timestamp);
+    formData.append('api_key', CLOUDINARY_API_KEY);
+    formData.append('signature', signature);
+
+    const response = await fetch(destroyUrl, {
+      method: 'POST',
+      body: formData,
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    });
+
+    const result = await response.json();
     return NextResponse.json({ result: result.result });
   } catch (error) {
     console.error('Delete error:', error);
