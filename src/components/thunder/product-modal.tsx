@@ -111,11 +111,12 @@ export function ProductModal() {
 
   const handleEmailOrder = () => {
     const colorName = currentColor?.name ?? 'Standard';
+    const email = settings?.email || 'zitounalab1997@gmail.com';
     const subject = encodeURIComponent(`Commande — ${product.name}`);
     const body = encodeURIComponent(
       `Bonjour,\n\nJe souhaite commander :\n- Produit : ${product.name}\n- Couleur : ${colorName}\n- Quantité : ${quantity}\n- Prix unitaire : ${product.price} TND\n- Total : ${product.price * quantity} TND\n\nMerci !`
     );
-    window.open(`mailto:${settings?.email ?? ''}?subject=${subject}&body=${body}`);
+    window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
   };
 
   const badgeColors: Record<string, string> = {

@@ -132,13 +132,14 @@ export function CartDrawer() {
     }
 
     const fee = settings?.deliveryFee ?? 7;
+    const email = settings?.email || 'zitounalab1997@gmail.com';
     const items = cart.map((item) => `- ${item.name} (${item.color}) × ${item.quantity} = ${item.price * item.quantity} TND`).join('\n');
     const customerInfo = customerName.trim() ? `\nNom : ${customerName}\nTéléphone : ${customerPhone}` : '';
     const subject = encodeURIComponent(`Commande Thunder 3D — ${cartCount} article(s)`);
     const body = encodeURIComponent(
       `Bonjour,\n\nJe souhaite commander :\n\n${items}${customerInfo}\n\nSous-total : ${cartTotal} TND\nLivraison : ${deliveryZone ? (isFreeZone ? 'Gratuite' : `${fee} TND`) : 'À confirmer'}\nZone : ${deliveryZone || 'À préciser'}\nTotal : ${deliveryZone ? `${total} TND` : 'À confirmer'}\n\nMerci !`
     );
-    window.open(`mailto:${settings?.email ?? ''}?subject=${subject}&body=${body}`);
+    window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
   };
 
   const handleClearCart = () => {
