@@ -191,3 +191,14 @@ Stage Summary:
 - User's Cloudinary credentials: cloud_name=dlphlsof9, api_key=384987474946662
 - Files modified: upload/route.ts, admin-dashboard.tsx, product-modal.tsx, product-card.tsx, middleware.ts, package.json
 - User needs to: (1) push code to GitHub, (2) add CLOUDINARY env vars to Railway
+---
+Task ID: 2
+Agent: Main Agent
+Task: Configure Cloudinary env vars on Railway and deploy upload feature
+Work Log:
+- Used Railway GraphQL API to configure both projects
+- Added 3 Cloudinary env vars to both projects
+- Initial deployments failed with cloudinary npm SDK
+- Rewrote upload/route.ts to use Cloudinary REST API directly (no SDK)
+- Both projects now deployed successfully
+- Site live at https://thunder007.up.railway.app/
