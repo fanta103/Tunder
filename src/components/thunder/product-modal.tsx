@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Minus, Plus, ShoppingCart, Mail, Truck, Shield, CreditCard, ChevronLeft, ChevronRight, ZoomIn } from 'lucide-react';
+import { Minus, Plus, ShoppingCart, Mail, Truck, Shield, CreditCard, ChevronLeft, ChevronRight, ZoomIn, MessageCircle } from 'lucide-react';
 import { Product } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
@@ -100,6 +100,13 @@ export function ProductModal() {
     }
     toast.success(`${quantity}× "${product.name}" (${colorName}) ajouté au panier`);
     setSelectedProductId(null);
+  };
+
+  const handleWhatsAppOrder = () => {
+    const colorName = currentColor?.name ?? 'Standard';
+    const message = `Bonjour ! Je souhaite commander :\n\n• ${product.name}\n• Couleur : ${colorName}\n• Quantité : ${quantity}\n• Prix unitaire : ${product.price} TND\n• Total : ${product.price * quantity} TND\n\nMerci !`;
+    const whatsappUrl = settings?.whatsappUrl || `https://wa.me/21650036264`;
+    window.open(`${whatsappUrl}?text=${encodeURIComponent(message)}`, '_blank');
   };
 
   const handleEmailOrder = () => {
@@ -310,6 +317,14 @@ export function ProductModal() {
               >
                 <ShoppingCart className="h-4 w-4" />
                 {isOutOfStock ? 'Rupture de stock' : 'Ajouter au panier'}
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full border-green-600/30 text-green-600 hover:bg-green-600/10 gap-2"
+                onClick={handleWhatsAppOrder}
+              >
+                <MessageCircle className="h-4 w-4" />
+                Commander via WhatsApp
               </Button>
               <Button
                 variant="outline"

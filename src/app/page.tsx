@@ -3,7 +3,6 @@
 import { useRef, useCallback } from 'react';
 import { Navbar } from '@/components/thunder/navbar';
 import { HeroCarousel } from '@/components/thunder/hero-carousel';
-import { FreeBanner } from '@/components/thunder/free-banner';
 import { FlashBanner } from '@/components/thunder/flash-banner';
 import { Sidebar } from '@/components/thunder/sidebar';
 import { ProductGrid } from '@/components/thunder/product-grid';
@@ -49,11 +48,6 @@ export default function Home() {
             const el = document.getElementById('explorer');
             if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }} />
-        </div>
-
-        {/* Free delivery banner */}
-        <div className="mx-auto max-w-7xl px-4 mt-4">
-          <FreeBanner />
         </div>
 
         {/* Flash Sale Banner */}

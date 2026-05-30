@@ -62,19 +62,23 @@ export const useStore = create<StoreState>()(
       cart: [],
       addToCart: (item) => {
         const { cart, decreaseStock } = get();
-        const existing = cart.find((c) => c.id === item.id && c.color === item.color);
-        if (existing) {
-          set({
-            cart: cart.map((c) =>
-              c.id === item.id && c.color === item.color
-                ? { ...c, quantity: c.quantity + 1 }
-                : c
-            ),
-          });
-        } else {
-          set({ cart: [...cart, { ...item, quantity: 1 }] });
+        try {
+          const existing = cart.find((c) => c.id === item.id && c.color === item.color);
+          if (existing) {
+            set({
+              cart: cart.map((c) =>
+                c.id === item.id && c.color === item.color
+                  ? { ...c, quantity: c.quantity + 1 }
+                  : c
+              ),
+            });
+          } else {
+            set({ cart: [...cart, { ...item, quantity: 1 }] });
+          }
+          decreaseStock(item.id, 1);
+        } catch (err) {
+          console.error('Error adding to cart:', err);
         }
-        decreaseStock(item.id, 1);
       },
       removeFromCart: (id, color) => {
         const { cart, stock } = get();

@@ -11,7 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
-import { Trash2, ShoppingBag, Truck, AlertCircle, Mail } from 'lucide-react';
+import { Trash2, ShoppingBag, Truck, AlertCircle, MessageCircle, Mail } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { useSiteData } from '@/lib/use-data';
 import { toast } from 'sonner';
@@ -38,7 +38,25 @@ export function CartDrawer() {
   const isFreeZone = freeZoneList.includes(deliveryZone);
   const showDeliveryWarning = deliveryZone && !isFreeZone;
 
-  const handleValidateOrder = () => {
+  const handleWhatsAppOrder = () => {
+    if (cart.length === 0) {
+      toast.error('Votre panier est vide');
+      return;
+    }
+    if (!deliveryZone) {
+      toast.error('Veuillez sélectionner une zone de livraison');
+      return;
+    }
+
+    const fee = settings?.deliveryFee ?? 7;
+    const items = cart.map((item) => `• ${item.name} (${item.color}) x${item.quantity} = ${item.price * item.quantity} TND`).join('\n');
+    const message = `Bonjour ! Je souhaite commander :\n\n${items}\n\nSous-total : ${cartTotal} TND\nLivraison : ${isFreeZone ? 'Gratuite' : `${fee} TND`}\nZone : ${deliveryZone}\nTotal : ${total} TND\n\nMerci !`;
+    const whatsappUrl = settings?.whatsappUrl || `https://wa.me/21650036264`;
+    const url = `${whatsappUrl}?text=${encodeURIComponent(message)}`;
+    window.open(url, '_blank');
+  };
+
+  const handleEmailOrder = () => {
     if (cart.length === 0) {
       toast.error('Votre panier est vide');
       return;
@@ -90,7 +108,7 @@ export function CartDrawer() {
                   />
                   <div className="flex-1 min-w-0">
                     <h4 className="text-sm font-medium text-foreground truncate">{item.name}</h4>
-                    {item.color !== 'default' && (
+                    {item.color !== 'default' && item.color !== 'Standard' && (
                       <p className="text-xs text-thunder-dimmed">{item.color}</p>
                     )}
                     <div className="flex items-center gap-2 mt-1">
@@ -191,12 +209,21 @@ export function CartDrawer() {
             {/* Actions */}
             <div className="flex flex-col gap-2 w-full">
               <Button
-                className="w-full bg-thunder-accent hover:bg-thunder-accent-light text-white gap-2"
-                onClick={handleValidateOrder}
+                className="w-full bg-green-600 hover:bg-green-700 text-white gap-2"
+                onClick={handleWhatsAppOrder}
+                disabled={!deliveryZone}
+              >
+                <MessageCircle className="h-4 w-4" />
+                Commander via WhatsApp
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full border-thunder-accent/30 text-thunder-accent hover:bg-thunder-accent/10 gap-2"
+                onClick={handleEmailOrder}
                 disabled={!deliveryZone}
               >
                 <Mail className="h-4 w-4" />
-                Valider la commande
+                Commander par email
               </Button>
               <Button
                 variant="ghost"
