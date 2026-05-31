@@ -17,13 +17,14 @@ function formatItemsHtml(items: { name: string; color: string; quantity: number;
     .join('');
 }
 
+// Gmail SMTP config - use env vars first, fallback to direct config
+const GMAIL_USER = process.env.GMAIL_USER || 'zitounalab1997@gmail.com';
+const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD || 'jgzebxpgzjgzdige';
+
 // Gmail SMTP transporter using Nodemailer
 // This allows sending emails DIRECTLY to any customer email address
 function getGmailTransporter() {
-  const gmailUser = process.env.GMAIL_USER;
-  const gmailAppPassword = process.env.GMAIL_APP_PASSWORD;
-
-  if (!gmailUser || !gmailAppPassword) {
+  if (!GMAIL_USER || !GMAIL_APP_PASSWORD) {
     console.error('GMAIL_USER or GMAIL_APP_PASSWORD is not configured');
     return null;
   }
@@ -31,8 +32,8 @@ function getGmailTransporter() {
   return nodemailer.createTransport({
     service: 'gmail',
     auth: {
-      user: gmailUser,
-      pass: gmailAppPassword,
+      user: GMAIL_USER,
+      pass: GMAIL_APP_PASSWORD,
     },
   });
 }
@@ -82,11 +83,9 @@ async function sendEmailViaGmail(to: string, subject: string, html: string, repl
     return false;
   }
 
-  const gmailUser = process.env.GMAIL_USER!;
-
   try {
     const mailOptions: nodemailer.SendMailOptions = {
-      from: `Thunder 3D <${gmailUser}>`,
+      from: `Thunder 3D <${GMAIL_USER}>`,
       to,
       subject,
       html,
