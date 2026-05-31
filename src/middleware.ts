@@ -30,6 +30,11 @@ export function middleware(request: NextRequest) {
       return NextResponse.next();
     }
 
+    // Allow POST to /api/chat (chatbot for customers)
+    if (method === 'POST' && request.nextUrl.pathname === '/api/chat') {
+      return NextResponse.next();
+    }
+
     // All other write operations require admin auth
     const adminSecret = process.env.ADMIN_SECRET;
     const authHeader = request.headers.get('Authorization');
