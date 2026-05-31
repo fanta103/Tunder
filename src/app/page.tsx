@@ -14,6 +14,7 @@ import { TestimonialsSection } from '@/components/thunder/testimonials-section';
 import { ContactSection } from '@/components/thunder/contact-section';
 import { Footer } from '@/components/thunder/footer';
 import { WhatsAppButton } from '@/components/thunder/whatsapp-button';
+import { Chatbot } from '@/components/thunder/chatbot';
 import { AdminDashboard } from '@/components/thunder/admin-dashboard';
 import { useStore } from '@/lib/store';
 
@@ -90,6 +91,7 @@ export default function Home() {
 
       {/* Floating elements */}
       <WhatsAppButton />
+      <Chatbot />
       <CartDrawer />
       <ProductModal />
 
