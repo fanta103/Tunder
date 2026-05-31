@@ -1,26 +1,66 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const CLOUDINARY_CONFIGURED =
-  !!process.env.CLOUDINARY_CLOUD_NAME &&
-  !!process.env.CLOUDINARY_API_KEY &&
-  !!process.env.CLOUDINARY_API_SECRET;
+// Cloudinary config - use env vars first, fallback to direct config
+const CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME || 'dlphlsof9';
+const API_KEY = process.env.CLOUDINARY_API_KEY || '384987474946662';
+const API_SECRET = process.env.CLOUDINARY_API_SECRET || 'C0Rs93GXhp6Fr5kS3kRVM5tcKZU';
 
-async function uploadToCloudinary(dataUri: string, folder: string, resourceType: string) {
-  const cloudinary = await import('cloudinary');
-  const v2 = cloudinary.v2;
-  v2.config({
-    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-    api_key: process.env.CLOUDINARY_API_KEY,
-    api_secret: process.env.CLOUDINARY_API_SECRET,
-  });
+const CLOUDINARY_CONFIGURED = !!CLOUD_NAME && !!API_KEY && !!API_SECRET;
 
-  const result = await v2.uploader.upload(dataUri, {
+async function uploadToCloudinary(dataUri: string, folder: string) {
+  // Use Cloudinary REST API directly (no SDK needed)
+  const crypto = await import('crypto');
+  const timestamp = Math.floor(Date.now() / 1000);
+
+  // Generate signature
+  const paramsToSign: Record<string, string> = {
     folder: `thunder3d/${folder}`,
-    resource_type: 'auto',
-    transformation: folder === 'products' ? [
-      { quality: 'auto', fetch_format: 'auto' },
-    ] : undefined,
-  });
+    timestamp: timestamp.toString(),
+  };
+
+  if (folder === 'products') {
+    paramsToSign.quality = 'auto';
+    paramsToSign.fetch_format = 'auto';
+  }
+
+  const signatureStr = Object.keys(paramsToSign)
+    .sort()
+    .map(key => `${key}=${paramsToSign[key]}`)
+    .join('&') + API_SECRET;
+
+  const signature = crypto.createHash('sha1').update(signatureStr).digest('hex');
+
+  // Build form data for Cloudinary
+  const formData = new URLSearchParams();
+  formData.append('file', dataUri);
+  formData.append('folder', `thunder3d/${folder}`);
+  formData.append('timestamp', timestamp.toString());
+  formData.append('api_key', API_KEY);
+  formData.append('signature', signature);
+  formData.append('resource_type', 'auto');
+
+  if (folder === 'products') {
+    formData.append('quality', 'auto');
+    formData.append('fetch_format', 'auto');
+  }
+
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: formData.toString(),
+    }
+  );
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Cloudinary upload failed: ${response.status} ${errorText}`);
+  }
+
+  const result = await response.json();
 
   return {
     url: result.secure_url,
@@ -61,7 +101,7 @@ export async function POST(request: NextRequest) {
     // Try Cloudinary first, fallback to data URI
     if (CLOUDINARY_CONFIGURED) {
       try {
-        const result = await uploadToCloudinary(dataUri, folder, 'auto');
+        const result = await uploadToCloudinary(dataUri, folder);
         return NextResponse.json(result);
       } catch (cloudinaryError: any) {
         console.error('Cloudinary upload failed, using data URI fallback:', cloudinaryError.message);
@@ -70,8 +110,6 @@ export async function POST(request: NextRequest) {
     }
 
     // Fallback: return the data URI as the URL
-    // This works for small images but is not ideal for production
-    // Warning: data URIs stored in DB can be very large
     if (buffer.length > 500 * 1024) {
       return NextResponse.json(
         { error: 'Fichier trop volumineux pour le stockage local (max 500KB). Configurez Cloudinary pour des fichiers plus grands.' },
@@ -79,7 +117,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.warn('⚠️ Using data URI fallback for upload. Configure Cloudinary for production use.');
+    console.warn('Using data URI fallback for upload. Configure Cloudinary for production use.');
     return NextResponse.json({
       url: dataUri,
       publicId: '',
@@ -118,15 +156,30 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ result: 'ok (no Cloudinary)' });
     }
 
-    const cloudinary = await import('cloudinary');
-    const v2 = cloudinary.v2;
-    v2.config({
-      cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-      api_key: process.env.CLOUDINARY_API_KEY,
-      api_secret: process.env.CLOUDINARY_API_SECRET,
-    });
+    // Use Cloudinary REST API directly for delete
+    const crypto = await import('crypto');
+    const timestamp = Math.floor(Date.now() / 1000);
+    const signatureStr = `public_id=${publicId}&timestamp=${timestamp}${API_SECRET}`;
+    const signature = crypto.createHash('sha1').update(signatureStr).digest('hex');
 
-    const result = await v2.uploader.destroy(publicId);
+    const formData = new URLSearchParams();
+    formData.append('public_id', publicId);
+    formData.append('timestamp', timestamp.toString());
+    formData.append('api_key', API_KEY);
+    formData.append('signature', signature);
+
+    const response = await fetch(
+      `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/destroy`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: formData.toString(),
+      }
+    );
+
+    const result = await response.json();
     return NextResponse.json({ result: result.result });
   } catch (error: any) {
     console.error('Delete error:', error);
