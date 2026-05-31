@@ -295,12 +295,12 @@ export function ProductModal() {
             </div>
             {/* Thumbnails */}
             {product.media.length > 1 && !currentColor && (
-              <div className="flex gap-2 overflow-x-auto pb-1">
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
                 {product.media.map((m, i) => (
                   <button
                     key={i}
                     onClick={() => setMediaIndex(i)}
-                    className={`shrink-0 h-14 w-14 rounded-md overflow-hidden border-2 transition-all ${
+                    className={`shrink-0 h-10 w-10 rounded-md overflow-hidden border-2 transition-all ${
                       i === mediaIndex ? 'border-thunder-accent' : 'border-transparent opacity-60 hover:opacity-100'
                     }`}
                   >
@@ -317,12 +317,12 @@ export function ProductModal() {
             )}
             {/* Color thumbnails */}
             {product.colors && product.colors.length > 1 && (
-              <div className="flex gap-2 overflow-x-auto pb-1">
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
                 {product.colors.map((c) => (
                   <button
                     key={c.id}
                     onClick={() => { setSelectedColor(c.id); setIsZoomed(false); }}
-                    className={`shrink-0 h-14 w-14 rounded-md overflow-hidden border-2 transition-all ${
+                    className={`shrink-0 h-10 w-10 rounded-md overflow-hidden border-2 transition-all ${
                       selectedColor === c.id ? 'border-thunder-accent' : 'border-transparent opacity-60 hover:opacity-100'
                     }`}
                   >

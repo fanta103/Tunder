@@ -1,16 +1,18 @@
 'use client';
 
 import { useRef, useEffect, useState, useMemo, useCallback } from 'react';
-import { Play, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Play, Pause, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useSiteData } from '@/lib/use-data';
 import { motion } from 'framer-motion';
 
 interface Reel {
-  img: string;
+  type: 'video' | 'image';
+  url: string;
+  img?: string;
   title: string;
 }
 
-function isValidImgUrl(url: string): boolean {
+function isValidUrl(url: string): boolean {
   if (!url || url.trim() === '') return false;
   return url.startsWith('http://') || url.startsWith('https://') || url.startsWith('/');
 }
@@ -20,27 +22,50 @@ export function ReelsSection() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
+  const [playingReel, setPlayingReel] = useState<number | null>(null);
 
-  // Auto-generate reels from product media + product images
+  // Auto-generate reels from product media - prioritize videos, fallback to images
   const reels = useMemo<Reel[]>(() => {
-    const reelItems: Reel[] = [];
-    products.forEach((product) => {
-      // Collect all valid image URLs from media
-      const mediaImages = product.media
-        .filter(m => m.type === 'image' && isValidImgUrl(m.url))
-        .map(m => ({ img: m.url, title: product.name }));
+    const videoReels: Reel[] = [];
+    const imageReels: Reel[] = [];
 
-      if (mediaImages.length > 0) {
-        reelItems.push(...mediaImages);
-      } else if (isValidImgUrl(product.img)) {
-        // Fallback: use product main image if no valid media
-        reelItems.push({
-          img: product.img,
+    products.forEach((product) => {
+      product.media.forEach((m) => {
+        if (!isValidUrl(m.url)) return;
+
+        if (m.type === 'video') {
+          // Find a poster image for the video
+          const posterImg = product.media.find(pm => pm.type === 'image' && isValidUrl(pm.url))?.url || product.img;
+          videoReels.push({
+            type: 'video',
+            url: m.url,
+            img: posterImg,
+            title: product.name,
+          });
+        } else if (m.type === 'image') {
+          imageReels.push({
+            type: 'image',
+            url: m.url,
+            title: product.name,
+          });
+        }
+      });
+
+      // If product has no media at all, use the main product image
+      if (product.media.length === 0 && isValidUrl(product.img)) {
+        imageReels.push({
+          type: 'image',
+          url: product.img,
           title: product.name,
         });
       }
     });
-    return reelItems;
+
+    // If there are videos, use them; otherwise fall back to images
+    if (videoReels.length > 0) {
+      return videoReels;
+    }
+    return imageReels;
   }, [products]);
 
   // Check scroll position for arrow visibility
@@ -95,6 +120,11 @@ export function ReelsSection() {
       left: direction === 'left' ? -scrollAmount : scrollAmount,
       behavior: 'smooth',
     });
+  };
+
+  const handleVideoError = (index: number) => {
+    // If video fails to load, mark it as not playing
+    setPlayingReel(prev => prev === index ? null : prev);
   };
 
   if (isLoading) return null;
@@ -156,35 +186,71 @@ export function ReelsSection() {
               viewport={{ once: true }}
               transition={{ delay: Math.min(i * 0.04, 0.4), duration: 0.3 }}
               className="reel-card group relative aspect-[9/16] rounded-xl overflow-hidden bg-card cursor-pointer shrink-0 w-[140px] sm:w-[160px] lg:w-[185px] snap-start shadow-md hover:shadow-xl transition-shadow"
+              onMouseEnter={() => {
+                if (reel.type === 'video') {
+                  setPlayingReel(i);
+                }
+              }}
+              onMouseLeave={() => {
+                if (reel.type === 'video') {
+                  setPlayingReel(null);
+                }
+              }}
             >
-              <img
-                src={reel.img}
-                alt={reel.title}
-                className="h-full w-full object-cover"
-                loading="lazy"
-                onError={(e) => {
-                  const target = e.target as HTMLImageElement;
-                  target.style.display = 'none';
-                  const parent = target.parentElement;
-                  if (parent && !parent.classList.contains('fallback-applied')) {
-                    parent.classList.add('bg-gradient-to-br', 'from-thunder-accent/20', 'to-purple-500/20', 'fallback-applied');
-                    // Add a fallback emoji
-                    const fallback = document.createElement('div');
-                    fallback.className = 'absolute inset-0 flex items-center justify-center text-4xl';
-                    fallback.textContent = '🎬';
-                    parent.appendChild(fallback);
-                  }
-                }}
-              />
+              {reel.type === 'video' ? (
+                <video
+                  src={reel.url}
+                  className="h-full w-full object-cover"
+                  muted
+                  loop
+                  playsInline
+                  poster={reel.img}
+                  autoPlay={playingReel === i}
+                  controls={playingReel === i}
+                  onError={() => handleVideoError(i)}
+                />
+              ) : (
+                <img
+                  src={reel.url}
+                  alt={reel.title}
+                  className="h-full w-full object-cover"
+                  loading="lazy"
+                  onError={(e) => {
+                    const target = e.target as HTMLImageElement;
+                    target.style.display = 'none';
+                    const parent = target.parentElement;
+                    if (parent && !parent.classList.contains('fallback-applied')) {
+                      parent.classList.add('bg-gradient-to-br', 'from-thunder-accent/20', 'to-purple-500/20', 'fallback-applied');
+                      const fallback = document.createElement('div');
+                      fallback.className = 'absolute inset-0 flex items-center justify-center text-4xl';
+                      fallback.textContent = '🎬';
+                      parent.appendChild(fallback);
+                    }
+                  }}
+                />
+              )}
               {/* Overlay gradient */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
 
-              {/* Play button - always visible on mobile, hover on desktop */}
-              <div className="absolute inset-0 flex items-center justify-center opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity pointer-events-none">
-                <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-thunder-accent/80 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/20">
-                  <Play className="h-4 w-4 sm:h-5 sm:w-5 text-white ml-0.5" />
+              {/* Play/Pause overlay - always visible on mobile, hover on desktop */}
+              {reel.type === 'video' && (
+                <div className="absolute inset-0 flex items-center justify-center opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity pointer-events-none">
+                  <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-thunder-accent/80 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/20">
+                    {playingReel === i ? (
+                      <Pause className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
+                    ) : (
+                      <Play className="h-4 w-4 sm:h-5 sm:w-5 text-white ml-0.5" />
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
+              {reel.type === 'image' && (
+                <div className="absolute inset-0 flex items-center justify-center opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity pointer-events-none">
+                  <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-thunder-accent/80 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/20">
+                    <Play className="h-4 w-4 sm:h-5 sm:w-5 text-white ml-0.5" />
+                  </div>
+                </div>
+              )}
 
               {/* Title at bottom */}
               <div className="absolute bottom-0 left-0 right-0 p-2.5 sm:p-3 pointer-events-none">
