@@ -1,5 +1,13 @@
 import { NextResponse } from 'next/server';
-import ZAI from 'z-ai-web-dev-sdk';
+
+const ZAI_BASE_URL = 'https://internal-api.z.ai/v1';
+const ZAI_API_KEY = 'Z.ai';
+
+// Chat ID et token pour l'authentification Z.ai
+// Ces valeurs sont stockées dans les env vars Vercel
+const ZAI_CHAT_ID = process.env.ZAI_CHAT_ID || '';
+const ZAI_TOKEN = process.env.ZAI_TOKEN || '';
+const ZAI_USER_ID = process.env.ZAI_USER_ID || '';
 
 export async function POST(request: Request) {
   try {
@@ -9,7 +17,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Messages are required' }, { status: 400 });
     }
 
-    const zai = await ZAI.create();
+    if (!ZAI_TOKEN) {
+      console.error('Chat API error: ZAI_TOKEN env var not set');
+      return NextResponse.json(
+        { error: 'Service non configuré. Contactez-nous sur WhatsApp.' },
+        { status: 500 }
+      );
+    }
 
     const systemPrompt = `Tu es ThunderBot, l'assistant virtuel de Thunder 3D, une boutique tunisienne d'impression 3D. Tu parles en français et en tunisien (derja) selon la préférence du client.
 
@@ -37,20 +51,48 @@ export async function POST(request: Request) {
 - Si le client parle en derja/tunisien, réponds en derja
 - Si le client parle en français, réponds en français`;
 
-    const completion = await zai.chat.completions.create({
-      messages: [
-        { role: 'system', content: systemPrompt },
-        ...messages,
-      ],
-      temperature: 0.7,
-      max_tokens: 500,
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${ZAI_API_KEY}`,
+      'X-Z-AI-From': 'Z',
+    };
+
+    if (ZAI_CHAT_ID) {
+      headers['X-Chat-Id'] = ZAI_CHAT_ID;
+    }
+    if (ZAI_USER_ID) {
+      headers['X-User-Id'] = ZAI_USER_ID;
+    }
+    if (ZAI_TOKEN) {
+      headers['X-Token'] = ZAI_TOKEN;
+    }
+
+    const response = await fetch(`${ZAI_BASE_URL}/chat/completions`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        messages: [
+          { role: 'system', content: systemPrompt },
+          ...messages,
+        ],
+        temperature: 0.7,
+        max_tokens: 500,
+        thinking: { type: 'disabled' },
+      }),
     });
 
-    const assistantMessage = completion.choices?.[0]?.message?.content || 'Désolé, je n\'ai pas pu répondre. Essayez de me reposer la question.';
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('Z.ai API error:', response.status, errorText);
+      throw new Error(`API returned ${response.status}`);
+    }
+
+    const data = await response.json();
+    const assistantMessage = data.choices?.[0]?.message?.content || 'Désolé, je n\'ai pas pu répondre. Essayez de me reposer la question.';
 
     return NextResponse.json({ message: assistantMessage });
   } catch (error: any) {
-    console.error('Chat API error:', error);
+    console.error('Chat API error:', error.message);
     return NextResponse.json(
       { error: 'Erreur lors de la communication avec l\'assistant' },
       { status: 500 }
