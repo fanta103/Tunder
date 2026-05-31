@@ -17,55 +17,139 @@ function formatItemsHtml(items: { name: string; color: string; quantity: number;
     .join('');
 }
 
-// Gmail SMTP config - use env vars first, fallback to direct config
+// ============================================================
+// EMAIL CONFIGURATION
+// ============================================================
+
+// Gmail SMTP config
 const GMAIL_USER = process.env.GMAIL_USER || 'zitounalab1997@gmail.com';
 const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD || 'jgzebxpgzjgzdige';
 
-// Create a reusable transporter - uses connection pooling for efficiency
-let cachedTransporter: nodemailer.Transporter | null = null;
+// Resend API config
+const RESEND_API_KEY = process.env.RESEND_API_KEY || 're_aetjw9SB_8AYbJuV1WrwQvxnAcMUVTzNX';
 
-function getGmailTransporter(): nodemailer.Transporter {
-  if (!cachedTransporter) {
-    cachedTransporter = nodemailer.createTransport({
-      host: 'smtp.gmail.com',
-      port: 465,
-      secure: true, // use SSL
-      auth: {
-        user: GMAIL_USER,
-        pass: GMAIL_APP_PASSWORD,
-      },
-      connectionTimeout: 15000,
-      greetingTimeout: 10000,
-      socketTimeout: 15000,
-    });
-  }
-  return cachedTransporter;
-}
-
-// Send email via Gmail SMTP directly
-async function sendEmail(to: string, subject: string, html: string, replyTo?: string): Promise<boolean> {
+// ============================================================
+// METHOD 1: Resend API (HTTPS port 443 - works everywhere)
+// Can only send TO the verified email (zitounalab1997@gmail.com)
+// ============================================================
+async function sendViaResend(to: string, subject: string, html: string, replyTo?: string): Promise<boolean> {
   try {
-    const transporter = getGmailTransporter();
-
-    const mailOptions: nodemailer.SendMailOptions = {
-      from: `Thunder 3D <${GMAIL_USER}>`,
-      to,
+    const body: Record<string, unknown> = {
+      from: 'Thunder 3D <onboarding@resend.dev>',
+      to: [to],
       subject,
       html,
     };
-
     if (replyTo) {
-      mailOptions.replyTo = replyTo;
+      body.reply_to = replyTo;
     }
 
-    const info = await transporter.sendMail(mailOptions);
-    console.log('Email sent successfully to', to, '- MessageId:', info.messageId);
-    return true;
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+      console.log('[Resend] Email sent to', to, '- ID:', data.id);
+      return true;
+    } else {
+      console.error('[Resend] Failed to send to', to, '- Status:', response.status, '- Error:', data.message);
+      return false;
+    }
   } catch (error: any) {
-    console.error('Gmail SMTP error for', to, ':', error.message);
+    console.error('[Resend] Error sending to', to, ':', error.message);
     return false;
   }
 }
+
+// ============================================================
+// METHOD 2: Gmail SMTP (might be blocked on some hosts)
+// Can send to ANY email address
+// ============================================================
+
+async function sendViaGmailSmtp(to: string, subject: string, html: string, replyTo?: string): Promise<boolean> {
+  const configs = [
+    { host: 'smtp.gmail.com', port: 465, secure: true, label: 'SMTP:465/SSL' },
+    { host: 'smtp.gmail.com', port: 587, secure: false, requireTLS: true, label: 'SMTP:587/STARTTLS' },
+  ];
+
+  for (const config of configs) {
+    try {
+      const transportOptions: Record<string, unknown> = {
+        host: config.host,
+        port: config.port,
+        secure: config.secure,
+        auth: {
+          user: GMAIL_USER,
+          pass: GMAIL_APP_PASSWORD,
+        },
+        connectionTimeout: 10000,
+        greetingTimeout: 8000,
+        socketTimeout: 10000,
+      };
+      if (config.requireTLS) {
+        transportOptions.requireTLS = true;
+      }
+
+      const transporter = nodemailer.createTransport(transportOptions);
+
+      const mailOptions: Record<string, unknown> = {
+        from: `Thunder 3D <${GMAIL_USER}>`,
+        to,
+        subject,
+        html,
+      };
+      if (replyTo) {
+        mailOptions.replyTo = replyTo;
+      }
+
+      const info = await transporter.sendMail(mailOptions as nodemailer.SendMailOptions);
+      console.log(`[Gmail ${config.label}] Email sent to`, to, '- MessageId:', info.messageId);
+      transporter.close();
+      return true;
+    } catch (error: any) {
+      console.error(`[Gmail ${config.label}] Failed for`, to, ':', error.message);
+    }
+  }
+
+  console.error('[Gmail SMTP] All SMTP methods failed for', to);
+  return false;
+}
+
+// ============================================================
+// SMART SEND: Try Gmail SMTP first (can send to anyone),
+// fall back to Resend API (HTTPS, only verified emails)
+// ============================================================
+async function smartSendEmail(
+  to: string,
+  subject: string,
+  html: string,
+  replyTo?: string
+): Promise<{ sent: boolean; method: string }> {
+  // Try Gmail SMTP first (can send to ANY email)
+  const smtpResult = await sendViaGmailSmtp(to, subject, html, replyTo);
+  if (smtpResult) {
+    return { sent: true, method: 'Gmail SMTP' };
+  }
+
+  // Fallback: Resend API (HTTPS - works everywhere, but only to verified emails)
+  const resendResult = await sendViaResend(to, subject, html, replyTo);
+  if (resendResult) {
+    return { sent: true, method: 'Resend API' };
+  }
+
+  return { sent: false, method: 'none' };
+}
+
+// ============================================================
+// MAIN HANDLER
+// ============================================================
 
 export async function POST(request: NextRequest) {
   try {
@@ -133,7 +217,9 @@ export async function POST(request: NextRequest) {
         </tr>
       </table>`;
 
-    // Email 1: Shop notification - sent DIRECTLY to shop via Gmail SMTP
+    // ==========================================
+    // Email 1: Shop notification
+    // ==========================================
     const shopEmailHtml = `
     <!DOCTYPE html>
     <html>
@@ -172,7 +258,9 @@ export async function POST(request: NextRequest) {
     </body>
     </html>`;
 
-    // Email 2: Customer confirmation - sent DIRECTLY to customer via Gmail SMTP
+    // ==========================================
+    // Email 2: Customer confirmation
+    // ==========================================
     const customerConfirmHtml = `
     <!DOCTYPE html>
     <html>
@@ -202,52 +290,39 @@ export async function POST(request: NextRequest) {
     </body>
     </html>`;
 
-    // Send BOTH emails in parallel via Gmail SMTP
-    const emailPromises: Promise<boolean>[] = [];
+    // ==========================================
+    // SEND EMAILS - Shop first (Resend), then Customer (SMTP with Resend fallback)
+    // ==========================================
 
-    // Shop notification
-    emailPromises.push(
-      sendEmail(
-        shopEmail,
-        `Nouvelle commande #${order.id} — ${customerName}`,
-        shopEmailHtml,
-        customerEmail || undefined
-      )
+    // Shop notification - use Resend API first (HTTPS, always works for verified email)
+    const shopResult = await smartSendEmail(
+      shopEmail,
+      `Nouvelle commande #${order.id} — ${customerName}`,
+      shopEmailHtml,
+      customerEmail || undefined
     );
+    console.log('[SHOP EMAIL]', shopResult);
 
-    // Customer confirmation (if email provided)
+    // Customer confirmation - try Gmail SMTP first, then Resend
+    let customerResult: { sent: boolean; method: string } = { sent: false, method: 'skipped' };
     if (customerEmail) {
-      emailPromises.push(
-        sendEmail(
-          customerEmail,
-          `Confirmation de commande #${order.id} — Thunder 3D`,
-          customerConfirmHtml,
-          shopEmail
-        )
+      customerResult = await smartSendEmail(
+        customerEmail,
+        `Confirmation de commande #${order.id} — Thunder 3D`,
+        customerConfirmHtml,
+        shopEmail
       );
+      console.log('[CUSTOMER EMAIL]', customerResult);
     }
 
-    // Wait for all emails to complete
-    const results = await Promise.allSettled(emailPromises);
-
-    const shopEmailResult = results[0];
-    const customerEmailResult = customerEmail ? results[1] : null;
-
-    if (shopEmailResult.status === 'fulfilled' && shopEmailResult.value) {
-      console.log('Shop notification email sent successfully');
-    } else {
-      console.error('Shop notification email FAILED:', shopEmailResult);
-    }
-
-    if (customerEmailResult) {
-      if (customerEmailResult.status === 'fulfilled' && customerEmailResult.value) {
-        console.log('Customer confirmation email sent successfully to:', customerEmail);
-      } else {
-        console.error('Customer confirmation email FAILED:', customerEmailResult);
+    return NextResponse.json({
+      success: true,
+      orderId: order.id,
+      emailStatus: {
+        shop: shopResult,
+        customer: customerResult,
       }
-    }
-
-    return NextResponse.json({ success: true, orderId: order.id });
+    });
   } catch (error: any) {
     console.error('Error processing order:', error);
     return NextResponse.json({ error: 'Failed to process order', details: error.message }, { status: 500 });
