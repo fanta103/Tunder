@@ -10,6 +10,14 @@ cloudinary.config({
 
 export async function POST(request: NextRequest) {
   try {
+    // Check if Cloudinary is configured
+    if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
+      return NextResponse.json(
+        { error: 'Cloudinary non configuré. Ajoutez CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY et CLOUDINARY_API_SECRET dans les variables d\'environnement Railway.' },
+        { status: 500 }
+      );
+    }
+
     // Verify admin auth
     const adminSecret = process.env.ADMIN_SECRET;
     const authHeader = request.headers.get('Authorization');
