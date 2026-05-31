@@ -3,12 +3,6 @@ import { NextResponse } from 'next/server';
 const ZAI_BASE_URL = 'https://internal-api.z.ai/v1';
 const ZAI_API_KEY = 'Z.ai';
 
-// Chat ID et token pour l'authentification Z.ai
-// Ces valeurs sont stockées dans les env vars Vercel
-const ZAI_CHAT_ID = process.env.ZAI_CHAT_ID || '';
-const ZAI_TOKEN = process.env.ZAI_TOKEN || '';
-const ZAI_USER_ID = process.env.ZAI_USER_ID || '';
-
 export async function POST(request: Request) {
   try {
     const { messages } = await request.json();
@@ -17,10 +11,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Messages are required' }, { status: 400 });
     }
 
-    if (!ZAI_TOKEN) {
+    // Read env vars at request time (not module load time) for Vercel serverless
+    const zaiToken = process.env.ZAI_TOKEN || '';
+    const zaiChatId = process.env.ZAI_CHAT_ID || '';
+    const zaiUserId = process.env.ZAI_USER_ID || '';
+
+    if (!zaiToken) {
       console.error('Chat API error: ZAI_TOKEN env var not set');
       return NextResponse.json(
-        { error: 'Service non configuré. Contactez-nous sur WhatsApp.' },
+        { error: 'Service non configuré (token manquant). Contactez-nous sur WhatsApp.', debug: !zaiToken ? 'NO_TOKEN' : 'OK' },
         { status: 500 }
       );
     }
@@ -57,15 +56,17 @@ export async function POST(request: Request) {
       'X-Z-AI-From': 'Z',
     };
 
-    if (ZAI_CHAT_ID) {
-      headers['X-Chat-Id'] = ZAI_CHAT_ID;
+    if (zaiChatId) {
+      headers['X-Chat-Id'] = zaiChatId;
     }
-    if (ZAI_USER_ID) {
-      headers['X-User-Id'] = ZAI_USER_ID;
+    if (zaiUserId) {
+      headers['X-User-Id'] = zaiUserId;
     }
-    if (ZAI_TOKEN) {
-      headers['X-Token'] = ZAI_TOKEN;
+    if (zaiToken) {
+      headers['X-Token'] = zaiToken;
     }
+
+    console.log('Chat API: Sending request to Z.ai with headers, token length:', zaiToken.length);
 
     const response = await fetch(`${ZAI_BASE_URL}/chat/completions`, {
       method: 'POST',
@@ -84,7 +85,10 @@ export async function POST(request: Request) {
     if (!response.ok) {
       const errorText = await response.text();
       console.error('Z.ai API error:', response.status, errorText);
-      throw new Error(`API returned ${response.status}`);
+      return NextResponse.json(
+        { error: 'Erreur API Z.ai', status: response.status, detail: errorText.substring(0, 200) },
+        { status: 500 }
+      );
     }
 
     const data = await response.json();
@@ -92,9 +96,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ message: assistantMessage });
   } catch (error: any) {
-    console.error('Chat API error:', error.message);
+    console.error('Chat API error:', error.message, error.stack);
     return NextResponse.json(
-      { error: 'Erreur lors de la communication avec l\'assistant' },
+      { error: 'Erreur lors de la communication avec l\'assistant', detail: error.message },
       { status: 500 }
     );
   }
