@@ -176,3 +176,29 @@ Stage Summary:
 - Customer emails now sent directly via Gmail SMTP (no forwarding needed)
 - Both shop and customer receive their respective emails
 - Gmail app password configured as fallback in code (works without env vars)
+---
+Task ID: 1
+Agent: main
+Task: Implement 4 feature requests: billing details ville/zone merge, delivery +8 TND, admin reels management, image size fixes
+
+Work Log:
+- Added Reel model to Prisma schema (prod + sqlite)
+- Changed SiteSetting.deliveryFee default from 7 to 8
+- Pushed schema changes to Neon PostgreSQL
+- Updated store.ts getDeliveryFee default from 7 to 8
+- Cart drawer: Removed zone field, merged Ville+Zone, delivery indicator under Ville dropdown, deliveryFee=8
+- Product modal: Same billing form changes, Ville as dropdown using deliveryZones, removed Zone de livraison
+- Created /api/reels route (GET + POST) and /api/reels/[id] route (PUT + DELETE)
+- Added ReelDB interface and reels query to use-data.ts
+- Updated ReelsSection to load from admin Reels API with ProductMedia fallback
+- Added Reels management tab to admin dashboard (5 tabs now)
+- Reduced thumbnail sizes: cart items h-12 w-12, product modal h-8 w-8
+- Updated deliveryFee in Neon database from 7 to 8
+- Built and deployed to Vercel successfully
+
+Stage Summary:
+- All 4 features implemented and deployed to https://malek-sable.vercel.app
+- Delivery fee is now 8 TND (was 7)
+- Ville and Zone de livraison are merged into one Ville dropdown
+- Reels section loads from admin-uploaded videos (with ProductMedia fallback)
+- Images in dropdowns/thumbnails are smaller
