@@ -1,9 +1,40 @@
 import { NextResponse } from 'next/server';
 
-const ZAI_BASE_URL = 'https://internal-api.z.ai/v1';
-const ZAI_API_KEY = 'Z.ai';
+const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
+const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const GROQ_MODEL = 'llama-3.3-70b-versatile';
 
-// Keywords to responses mapping for rule-based fallback
+const SYSTEM_PROMPT = `Tu es ThunderBot, l'assistant virtuel de Thunder 3D, une boutique tunisienne d'impression 3D. Tu parles en français et en tunisien (derja) selon la préférence du client.
+
+**À propos de Thunder 3D :**
+- Boutique en ligne de produits imprimés en 3D en Tunisie
+- Produits : porte-clés, cadeaux personnalisés, décoration maison, gadgets, objets 3D sur mesure
+- Produits populaires : Renard flexible articulé, Clicker Champignon Mario, Support Pieuvre, Tableaux Calligraphie Islamique
+- Livraison dans toute la Tunisie : 8 TND (gratuite à Nabeul Centre, Soliman et Grombalia)
+- Délais : 1-2 jours Grand Tunis/Nabeul, 2-4 jours autres villes
+- Paiement à la livraison uniquement (cash)
+- Contact WhatsApp : disponible sur le site (bouton vert)
+- Email : zitounalab1997@gmail.com
+- Personnalisation possible : gravure nom, objet sur mesure, message spécial
+
+**Ton rôle :**
+- Aider les clients à choisir des produits adaptés à leurs besoins
+- Répondre aux questions sur les produits, la livraison, les prix
+- Conseiller sur les cadeaux (anniversaire, mariage, fête des mères, etc.)
+- Expliquer les options de personnalisation
+- Guider vers la commande (directement sur le site)
+- Être sympa, chaleureux et professionnel
+
+**Règles :**
+- Réponds brièvement et clairement (max 3-4 phrases sauf si le client demande des détails)
+- Si tu ne connais pas la réponse, oriente vers WhatsApp ou email
+- Ne jamais inventer de prix ou de produits qui n'existent pas
+- Utilise les émojis avec modération (⚡🎉🎁 uniquement quand c'est pertinent)
+- Si le client parle en derja/tunisien, réponds en derja
+- Si le client parle en français, réponds en français
+- Tu es un assistant commercial, pas un assistant technique d'impression 3D`;
+
+// Rule-based fallback responses
 const ruleResponses: { keywords: string[]; response: string }[] = [
   {
     keywords: ['livraison', 'livré', 'deliver', 'expédi', 'shipping', 'wsel', 'tawsel', 'frais de livraison', 'coûte la livraison', 'cout de livraison'],
@@ -70,7 +101,6 @@ const ruleResponses: { keywords: string[]; response: string }[] = [
 function findRuleResponse(message: string): string | null {
   const lower = message.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-  // Score each rule by number of keyword matches, with bonus for multi-word phrases
   let bestMatch: string | null = null;
   let bestScore = 0;
 
@@ -79,7 +109,6 @@ function findRuleResponse(message: string): string | null {
     for (const keyword of rule.keywords) {
       const normalizedKeyword = keyword.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       if (lower.includes(normalizedKeyword)) {
-        // Bonus for multi-word phrases (more specific match)
         const wordCount = keyword.split(' ').length;
         score += wordCount;
       }
@@ -93,66 +122,44 @@ function findRuleResponse(message: string): string | null {
   return bestMatch;
 }
 
-async function callZaiAPI(messages: { role: string; content: string }[]): Promise<string | null> {
+async function callGroqAPI(messages: { role: string; content: string }[]): Promise<string | null> {
   try {
-    const zaiToken = process.env.ZAI_TOKEN || '';
-    const zaiChatId = process.env.ZAI_CHAT_ID || '';
-    const zaiUserId = process.env.ZAI_USER_ID || '';
-
-    if (!zaiToken) return null;
-
-    const systemPrompt = `Tu es ThunderBot, l'assistant virtuel de Thunder 3D, une boutique tunisienne d'impression 3D. Tu parles en français et en tunisien (derja) selon la préférence du client.
-
-**À propos de Thunder 3D :**
-- Boutique en ligne de produits imprimés en 3D en Tunisie
-- Produits : porte-clés, cadeaux personnalisés, décoration maison, gadgets, objets 3D sur mesure
-- Livraison dans toute la Tunisie : 8 TND (gratuite dans certaines zones comme Nabeul Centre, Soliman, Grombalia)
-- Paiement à la livraison uniquement
-- Contact WhatsApp : disponible sur le site
-- Email : zitounalab1997@gmail.com
-
-**Règles :**
-- Réponds brièvement (max 3-4 phrases)
-- Si tu ne connais pas la réponse, oriente vers WhatsApp
-- Ne jamais inventer de prix ou produits
-- Utilise les émojis avec modération
-- Adapte-toi à la langue du client (derja ou français)`;
-
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${ZAI_API_KEY}`,
-      'X-Z-AI-From': 'Z',
-    };
-    if (zaiChatId) headers['X-Chat-Id'] = zaiChatId;
-    if (zaiUserId) headers['X-User-Id'] = zaiUserId;
-    if (zaiToken) headers['X-Token'] = zaiToken;
+    if (!GROQ_API_KEY) return null;
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000); // 8s timeout
+    const timeout = setTimeout(() => controller.abort(), 15000); // 15s timeout
 
-    const response = await fetch(`${ZAI_BASE_URL}/chat/completions`, {
+    const response = await fetch(GROQ_API_URL, {
       method: 'POST',
-      headers,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${GROQ_API_KEY}`,
+      },
       signal: controller.signal,
       body: JSON.stringify({
+        model: GROQ_MODEL,
         messages: [
-          { role: 'system', content: systemPrompt },
+          { role: 'system', content: SYSTEM_PROMPT },
           ...messages,
         ],
         temperature: 0.7,
         max_tokens: 500,
-        thinking: { type: 'disabled' },
       }),
     });
 
     clearTimeout(timeout);
 
-    if (!response.ok) return null;
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('Groq API error:', response.status, errorText);
+      return null;
+    }
 
     const data = await response.json();
     return data.choices?.[0]?.message?.content || null;
-  } catch {
-    return null; // API not available (internal network), fall back to rules
+  } catch (error: any) {
+    console.error('Groq API error:', error.message);
+    return null;
   }
 }
 
@@ -166,8 +173,8 @@ export async function POST(request: Request) {
 
     const lastMessage = messages[messages.length - 1]?.content || '';
 
-    // 1. Try Z.ai API first (when available, e.g. on internal network)
-    const aiResponse = await callZaiAPI(messages);
+    // 1. Try Groq AI API first (intelligent responses)
+    const aiResponse = await callGroqAPI(messages);
     if (aiResponse) {
       return NextResponse.json({ message: aiResponse });
     }
@@ -184,16 +191,6 @@ export async function POST(request: Request) {
     });
   } catch (error: any) {
     console.error('Chat API error:', error.message);
-
-    // Even on error, try rule-based response
-    try {
-      const { messages } = await request.json();
-      const lastMessage = messages?.[messages.length - 1]?.content || '';
-      const ruleResponse = findRuleResponse(lastMessage);
-      if (ruleResponse) {
-        return NextResponse.json({ message: ruleResponse });
-      }
-    } catch {}
 
     return NextResponse.json({
       message: 'Désolé, une erreur est survenue. Réessaie ou contacte-nous sur WhatsApp !',
