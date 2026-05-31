@@ -20,15 +20,15 @@ function formatItemsHtml(items: { name: string; color: string; quantity: number;
 // ============================================================
 // EMAIL CONFIGURATION
 // ============================================================
-
 const GMAIL_USER = process.env.GMAIL_USER || 'zitounalab1997@gmail.com';
 const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD || 'jgzebxpgzjgzdige';
 const RESEND_API_KEY = process.env.RESEND_API_KEY || 're_aetjw9SB_8AYbJuV1WrwQvxnAcMUVTzNX';
+const BREVO_API_KEY = process.env.BREVO_API_KEY || '';
 const SHOP_EMAIL = 'zitounalab1997@gmail.com';
 
 // ============================================================
 // METHOD 1: Resend API (HTTPS port 443 - works on Railway)
-// Can ONLY send to verified email (zitounalab1997@gmail.com)
+// Can ONLY send to the verified email (zitounalab1997@gmail.com)
 // ============================================================
 async function sendViaResend(to: string, subject: string, html: string, replyTo?: string): Promise<boolean> {
   try {
@@ -52,12 +52,11 @@ async function sendViaResend(to: string, subject: string, html: string, replyTo?
     });
 
     const data = await response.json();
-
     if (response.ok) {
-      console.log('[Resend] Email sent to', to, '- ID:', data.id);
+      console.log('[Resend] Sent to', to, '- ID:', data.id);
       return true;
     } else {
-      console.error('[Resend] Failed to', to, '- Status:', response.status, '- Error:', data.message);
+      console.error('[Resend] Failed:', response.status, data.message);
       return false;
     }
   } catch (error: any) {
@@ -67,7 +66,53 @@ async function sendViaResend(to: string, subject: string, html: string, replyTo?
 }
 
 // ============================================================
-// METHOD 2: Gmail SMTP (may be blocked on Railway)
+// METHOD 2: Brevo API (HTTPS port 443 - works on Railway)
+// Can send to ANY email address - no domain verification needed!
+// Free: 300 emails/day
+// ============================================================
+async function sendViaBrevo(to: string, subject: string, html: string, replyTo?: string): Promise<boolean> {
+  if (!BREVO_API_KEY) {
+    console.error('[Brevo] No API key configured');
+    return false;
+  }
+
+  try {
+    const body: Record<string, unknown> = {
+      sender: { name: 'Thunder 3D', email: GMAIL_USER },
+      to: [{ email: to, name: to.split('@')[0] }],
+      subject,
+      htmlContent: html,
+    };
+    if (replyTo) {
+      body.replyTo = { email: replyTo, name: 'Thunder 3D' };
+    }
+
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': BREVO_API_KEY,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+
+    const data = await response.json();
+    if (response.ok) {
+      console.log('[Brevo] Sent to', to, '- ID:', data.messageId);
+      return true;
+    } else {
+      console.error('[Brevo] Failed:', response.status, JSON.stringify(data));
+      return false;
+    }
+  } catch (error: any) {
+    console.error('[Brevo] Error:', error.message);
+    return false;
+  }
+}
+
+// ============================================================
+// METHOD 3: Gmail SMTP (may be blocked on Railway)
 // Can send to ANY email address
 // ============================================================
 async function sendViaGmailSmtp(to: string, subject: string, html: string, replyTo?: string): Promise<boolean> {
@@ -92,7 +137,6 @@ async function sendViaGmailSmtp(to: string, subject: string, html: string, reply
       }
 
       const transporter = nodemailer.createTransport(transportOptions);
-
       const mailOptions: Record<string, unknown> = {
         from: `Thunder 3D <${GMAIL_USER}>`,
         to,
@@ -131,7 +175,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    // Get shop email from settings
     const settings = await db.siteSetting.findUnique({ where: { id: 1 } });
     const shopEmail = settings?.email || SHOP_EMAIL;
 
@@ -181,7 +224,7 @@ export async function POST(request: NextRequest) {
       </table>`;
 
     // ==========================================
-    // Email 1: Shop notification (always via Resend)
+    // Email 1: Shop notification
     // ==========================================
     const shopEmailHtml = `
     <!DOCTYPE html>
@@ -255,69 +298,63 @@ export async function POST(request: NextRequest) {
 
     // ==========================================
     // SEND EMAILS
+    // Strategy:
+    // - Shop email: Resend API (HTTPS, always works)
+    // - Customer email: Brevo API (HTTPS, sends to ANY email)
+    //   Fallback: Gmail SMTP (if Railway allows it)
     // ==========================================
-    const emailResults: Record<string, unknown> = {};
 
-    // 1. Shop notification - always via Resend API (HTTPS, works on Railway)
+    // 1. Shop notification - Resend API (HTTPS, always works for verified email)
     const shopSent = await sendViaResend(
       shopEmail,
       `Nouvelle commande #${order.id} — ${customerName}`,
       shopEmailHtml,
       customerEmail || undefined
     );
-    emailResults.shop = { sent: shopSent, method: shopSent ? 'Resend API' : 'failed' };
 
-    // 2. Customer confirmation - try Gmail SMTP first, then Resend fallback
+    // 2. Customer confirmation - Brevo API first (HTTPS, sends to ANY email)
+    //    Fallback: Gmail SMTP (may be blocked on Railway)
+    let customerSent = false;
+    let customerMethod = 'none';
+
     if (customerEmail) {
-      // Try Gmail SMTP (can send to any email, but may be blocked on Railway)
-      const smtpSent = await sendViaGmailSmtp(
+      // Try Brevo API first (HTTPS - works on Railway, sends to ANY email)
+      const brevoSent = await sendViaBrevo(
         customerEmail,
         `Confirmation de commande #${order.id} — Thunder 3D`,
         customerConfirmHtml,
         shopEmail
       );
 
-      if (smtpSent) {
-        // SMTP worked! Customer got the email directly
-        emailResults.customer = { sent: true, method: 'Gmail SMTP' };
+      if (brevoSent) {
+        customerSent = true;
+        customerMethod = 'Brevo API';
       } else {
-        // SMTP failed (Railway blocks it) - send to shop owner via Resend
-        // The shop owner needs to forward this to the customer
-        const forwardSubject = `Confirmation commande #${order.id} — Transmettre à ${customerEmail}`;
-        const forwardHtml = `
-        <!DOCTYPE html>
-        <html>
-        <head><meta charset="utf-8"></head>
-        <body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,sans-serif;">
-          <div style="max-width:600px;margin:30px auto;">
-            <div style="background:#fef3c7;border:2px solid #f59e0b;border-radius:12px;padding:20px 24px;margin-bottom:20px;text-align:center;">
-              <p style="margin:0 0 8px;font-size:16px;font-weight:700;color:#92400e;">Confirmation client à transmettre</p>
-              <p style="margin:0;font-size:14px;color:#78350f;">Veuillez transférer cet email à : <strong style="color:#d97706;">${customerEmail}</strong></p>
-              <p style="margin:8px 0 0;font-size:12px;color:#92400e;">Cliquez sur "Transférer" dans votre client email et envoyez à ${customerEmail}</p>
-            </div>
-          </div>
-          ${customerConfirmHtml}
-        </body>
-        </html>`;
-
-        const forwardSent = await sendViaResend(
-          shopEmail,
-          forwardSubject,
-          forwardHtml
+        // Brevo failed or not configured - try Gmail SMTP
+        const smtpSent = await sendViaGmailSmtp(
+          customerEmail,
+          `Confirmation de commande #${order.id} — Thunder 3D`,
+          customerConfirmHtml,
+          shopEmail
         );
-        emailResults.customer = { 
-          sent: forwardSent, 
-          method: forwardSent ? 'Resend → Boutique (à transmettre)' : 'failed',
-          directDelivery: false,
-          customerEmail: customerEmail
-        };
+
+        if (smtpSent) {
+          customerSent = true;
+          customerMethod = 'Gmail SMTP';
+        } else {
+          customerSent = false;
+          customerMethod = 'all failed';
+        }
       }
     }
 
     return NextResponse.json({
       success: true,
       orderId: order.id,
-      emailStatus: emailResults,
+      emailStatus: {
+        shop: { sent: shopSent, method: shopSent ? 'Resend API' : 'failed' },
+        customer: { sent: customerSent, method: customerMethod },
+      }
     });
   } catch (error: any) {
     console.error('Error processing order:', error);
