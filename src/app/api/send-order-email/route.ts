@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import nodemailer from 'nodemailer';
 
 function formatItemsHtml(items: { name: string; color: string; quantity: number; price: number; total: number }[]): string {
   return items
@@ -16,6 +17,27 @@ function formatItemsHtml(items: { name: string; color: string; quantity: number;
     .join('');
 }
 
+// Gmail SMTP transporter using Nodemailer
+// This allows sending emails DIRECTLY to any customer email address
+function getGmailTransporter() {
+  const gmailUser = process.env.GMAIL_USER;
+  const gmailAppPassword = process.env.GMAIL_APP_PASSWORD;
+
+  if (!gmailUser || !gmailAppPassword) {
+    console.error('GMAIL_USER or GMAIL_APP_PASSWORD is not configured');
+    return null;
+  }
+
+  return nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+      user: gmailUser,
+      pass: gmailAppPassword,
+    },
+  });
+}
+
+// Resend fallback (only for shop notification)
 async function sendEmailViaResend(to: string | string[], subject: string, html: string, replyTo?: string) {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
@@ -50,6 +72,37 @@ async function sendEmailViaResend(to: string | string[], subject: string, html: 
   }
 
   return true;
+}
+
+// Send email via Gmail SMTP directly to the customer
+async function sendEmailViaGmail(to: string, subject: string, html: string, replyTo?: string) {
+  const transporter = getGmailTransporter();
+  if (!transporter) {
+    console.error('Gmail transporter not available - GMAIL_USER or GMAIL_APP_PASSWORD missing');
+    return false;
+  }
+
+  const gmailUser = process.env.GMAIL_USER!;
+
+  try {
+    const mailOptions: nodemailer.SendMailOptions = {
+      from: `Thunder 3D <${gmailUser}>`,
+      to,
+      subject,
+      html,
+    };
+
+    if (replyTo) {
+      mailOptions.replyTo = replyTo;
+    }
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log('Gmail SMTP email sent successfully:', info.messageId);
+    return true;
+  } catch (error: any) {
+    console.error('Gmail SMTP error:', error.message);
+    return false;
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -118,7 +171,7 @@ export async function POST(request: NextRequest) {
         </tr>
       </table>`;
 
-    // Email 1: Shop notification
+    // Email 1: Shop notification (sent via Gmail SMTP or Resend)
     const shopEmailHtml = `
     <!DOCTYPE html>
     <html>
@@ -157,26 +210,41 @@ export async function POST(request: NextRequest) {
     </body>
     </html>`;
 
-    // Send shop notification email
+    // Send shop notification via Gmail SMTP (primary) or Resend (fallback)
     try {
-      const emailSent = await sendEmailViaResend(
+      const gmailSent = await sendEmailViaGmail(
         shopEmail,
         `Nouvelle commande #${order.id} — ${customerName}`,
         shopEmailHtml,
         customerEmail || undefined
       );
 
-      if (!emailSent) {
-        console.warn('Shop email could not be sent, but order was saved in DB');
+      if (!gmailSent) {
+        // Fallback to Resend for shop notification
+        console.warn('Gmail send failed for shop, trying Resend fallback');
+        await sendEmailViaResend(
+          shopEmail,
+          `Nouvelle commande #${order.id} — ${customerName}`,
+          shopEmailHtml,
+          customerEmail || undefined
+        );
       }
     } catch (emailError: any) {
       console.error('Shop email send error:', emailError);
+      // Try Resend as fallback
+      try {
+        await sendEmailViaResend(
+          shopEmail,
+          `Nouvelle commande #${order.id} — ${customerName}`,
+          shopEmailHtml,
+          customerEmail || undefined
+        );
+      } catch (resendError: any) {
+        console.error('Resend fallback also failed:', resendError);
+      }
     }
 
-    // Email 2: Customer confirmation
-    // IMPORTANT: With onboarding@resend.dev, we can ONLY send to the account owner's verified email.
-    // To send directly to customers, you MUST verify a custom domain in Resend (e.g., thunder3d.eu.org).
-    // Until then, we send the customer confirmation to the SHOP email with a note to forward.
+    // Email 2: Customer confirmation - sent DIRECTLY to customer via Gmail SMTP
     if (customerEmail) {
       const customerConfirmHtml = `
       <!DOCTYPE html>
@@ -207,67 +275,22 @@ export async function POST(request: NextRequest) {
       </body>
       </html>`;
 
-      // Try sending directly to customer first (works if domain is verified in Resend)
-      let directSendWorked = false;
+      // Send directly to customer via Gmail SMTP
       try {
-        const customerEmailSent = await sendEmailViaResend(
+        const customerEmailSent = await sendEmailViaGmail(
           customerEmail,
           `Confirmation de commande #${order.id} — Thunder 3D`,
-          customerConfirmHtml
+          customerConfirmHtml,
+          shopEmail
         );
-        if (customerEmailSent) {
-          directSendWorked = true;
+
+        if (!customerEmailSent) {
+          console.error('Failed to send customer confirmation email via Gmail');
+        } else {
+          console.log('Customer confirmation email sent successfully to:', customerEmail);
         }
       } catch (customerEmailError: any) {
-        console.error('Direct customer email error:', customerEmailError.message);
-      }
-
-      // If direct send failed, send to shop owner with forwarding instructions
-      if (!directSendWorked) {
-        console.warn('Direct customer email failed. Sending confirmation to shop email for forwarding.');
-        const fallbackHtml = `
-        <!DOCTYPE html>
-        <html>
-        <head><meta charset="utf-8"></head>
-        <body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,sans-serif;">
-          <div style="max-width:600px;margin:30px auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.08);">
-            <div style="background:#ef4444;padding:14px 30px;text-align:center;">
-              <p style="margin:0;color:#fff;font-size:14px;font-weight:600;">
-                A TRANSFERER AU CLIENT : ${customerEmail}
-              </p>
-            </div>
-            <div style="background:linear-gradient(135deg,#f59e0b,#d97706);padding:28px 30px;text-align:center;">
-              <h1 style="margin:0;color:#fff;font-size:24px;font-weight:800;">Thunder 3D</h1>
-              <p style="margin:6px 0 0;color:#fff;opacity:0.9;font-size:14px;">Confirmation de commande #${order.id}</p>
-            </div>
-            <div style="padding:24px 30px;">
-              <p style="margin:0 0 16px;font-size:15px;color:#333;">Bonjour ${customerName},</p>
-              <p style="margin:0 0 20px;font-size:14px;color:#555;">Nous avons bien reçu votre commande ! Voici un récapitulatif :</p>
-              ${orderDetailsHtml}
-            </div>
-            <div style="padding:16px 30px;background:#f9fafb;border-top:1px solid #e5e7eb;">
-              ${totalsHtml}
-            </div>
-            <div style="padding:20px 30px;text-align:center;background:#fffbeb;border-top:1px solid #fde68a;">
-              <p style="margin:0 0 8px;font-size:14px;color:#92400e;font-weight:600;">Merci pour votre commande !</p>
-              <p style="margin:0;font-size:12px;color:#a16207;">Nous vous contacterons bientôt pour confirmer votre commande. Paiement à la livraison.</p>
-            </div>
-            <div style="padding:18px 30px;text-align:center;font-size:12px;color:#999;border-top:1px solid #eee;">
-              Thunder 3D — ${new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Tunis' })}
-            </div>
-          </div>
-        </body>
-        </html>`;
-
-        try {
-          await sendEmailViaResend(
-            shopEmail,
-            `[A TRANSFERER AU CLIENT] Confirmation commande #${order.id} — ${customerEmail}`,
-            fallbackHtml
-          );
-        } catch (fallbackError: any) {
-          console.error('Fallback email also failed:', fallbackError.message);
-        }
+        console.error('Customer email send error:', customerEmailError.message);
       }
     }
 
