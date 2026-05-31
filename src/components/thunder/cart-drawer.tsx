@@ -33,7 +33,6 @@ interface BillingDetails {
   street: string;
   phone: string;
   email: string;
-  zone: string;
 }
 
 const emptyBilling: BillingDetails = {
@@ -45,7 +44,6 @@ const emptyBilling: BillingDetails = {
   street: '',
   phone: '',
   email: '',
-  zone: '',
 };
 
 const tunisianRegions = [
@@ -74,14 +72,14 @@ export function CartDrawer() {
 
   const cartTotal = getCartTotal();
   const cartCount = getCartCount();
-  const deliveryFee = getDeliveryFee(billing.zone, settings?.freeZones, settings?.deliveryFee);
+  const deliveryFee = getDeliveryFee(billing.city, settings?.freeZones, settings?.deliveryFee);
   const total = cartTotal + deliveryFee;
 
   const freeZoneList = useMemo(() => {
     return settings?.freeZones ? settings.freeZones.split(',').map((z) => z.trim()) : ['Nabeul Centre', 'Soliman', 'Grombalia'];
   }, [settings]);
 
-  const isFreeZone = freeZoneList.includes(billing.zone);
+  const isFreeZone = freeZoneList.includes(billing.city);
 
   const isBillingValid =
     billing.firstName.trim() &&
@@ -91,8 +89,7 @@ export function CartDrawer() {
     billing.postalCode.trim() &&
     billing.street.trim() &&
     billing.phone.trim() &&
-    billing.email.trim() &&
-    billing.zone;
+    billing.email.trim();
 
   const canOrder = cart.length > 0 && isBillingValid;
 
@@ -112,10 +109,10 @@ export function CartDrawer() {
       return;
     }
 
-    const fee = settings?.deliveryFee ?? 7;
+    const fee = settings?.deliveryFee ?? 8;
     const items = cart.map((item) => `• ${item.name} (${item.color}) x${item.quantity} = ${item.price * item.quantity} TND`).join('\n');
-    const customerInfo = `\nPrénom : ${billing.firstName}\nNom : ${billing.lastName}\nTéléphone : ${billing.phone}\nEmail : ${billing.email}\nAdresse : ${billing.street}\nVille : ${billing.city}\nRégion : ${billing.region}\nCode postal : ${billing.postalCode}\nZone : ${billing.zone}`;
-    const message = `Bonjour ! Je souhaite commander :\n\n${items}${customerInfo}\n\nSous-total : ${cartTotal} TND\nLivraison : ${billing.zone ? (isFreeZone ? 'Gratuite' : `${fee} TND`) : 'À confirmer'}\nTotal : ${billing.zone ? `${total} TND` : 'À confirmer'}\n\nMerci !`;
+    const customerInfo = `\nPrénom : ${billing.firstName}\nNom : ${billing.lastName}\nTéléphone : ${billing.phone}\nEmail : ${billing.email}\nAdresse : ${billing.street}\nVille : ${billing.city}\nRégion : ${billing.region}\nCode postal : ${billing.postalCode}`;
+    const message = `Bonjour ! Je souhaite commander :\n\n${items}${customerInfo}\n\nSous-total : ${cartTotal} TND\nLivraison : ${billing.city ? (isFreeZone ? 'Gratuite' : `${fee} TND`) : 'À confirmer'}\nTotal : ${billing.city ? `${total} TND` : 'À confirmer'}\n\nMerci !`;
     const whatsappUrl = settings?.whatsappUrl || `https://wa.me/21650036264`;
     window.open(`${whatsappUrl}?text=${encodeURIComponent(message)}`, '_blank');
     setBillingModalOpen(false);
@@ -156,7 +153,7 @@ export function CartDrawer() {
           customerRegion: billing.region.trim(),
           customerPostalCode: billing.postalCode.trim(),
           customerStreet: billing.street.trim(),
-          customerZone: billing.zone,
+          customerZone: billing.city,
           items: itemsJson,
           subtotal: cartTotal,
           deliveryFee,
@@ -242,7 +239,7 @@ export function CartDrawer() {
                         <img
                           src={item.img}
                           alt={item.name}
-                          className="h-16 w-16 rounded-md object-cover shrink-0"
+                          className="h-12 w-12 rounded-md object-cover shrink-0"
                           onError={(e) => {
                             const target = e.target as HTMLImageElement;
                             target.style.display = 'none';
@@ -252,7 +249,7 @@ export function CartDrawer() {
                         />
                       ) : null}
                       <div
-                        className={`h-16 w-16 rounded-md shrink-0 items-center justify-center text-2xl ${item.img && item.img.length > 0 ? 'hidden' : 'flex'} bg-thunder-surface`}
+                        className={`h-12 w-12 rounded-md shrink-0 items-center justify-center text-2xl ${item.img && item.img.length > 0 ? 'hidden' : 'flex'} bg-thunder-surface`}
                       >
                         {item.price === 0 ? '🎁' : '🖨️'}
                       </div>
@@ -314,11 +311,11 @@ export function CartDrawer() {
                   </div>
                   <div className="flex justify-between text-thunder-dimmed">
                     <span>Livraison</span>
-                    <span>{billing.zone ? (isFreeZone ? 'Gratuite' : `${settings?.deliveryFee ?? 7} TND`) : '—'}</span>
+                    <span>{billing.city ? (isFreeZone ? 'Gratuite' : `${settings?.deliveryFee ?? 8} TND`) : '—'}</span>
                   </div>
                   <div className="flex justify-between font-bold text-foreground text-base pt-1">
                     <span>Total</span>
-                    <span className="text-thunder-accent">{billing.zone ? `${total} TND` : '—'}</span>
+                    <span className="text-thunder-accent">{billing.city ? `${total} TND` : '—'}</span>
                   </div>
                 </div>
 
@@ -455,37 +452,19 @@ export function CartDrawer() {
               />
             </div>
 
-            {/* Delivery zone selector - more prominent */}
-            <div className="space-y-1.5 rounded-lg border border-thunder-accent/20 bg-thunder-accent/5 p-3">
-              <Label className="text-xs font-semibold flex items-center gap-1.5">
-                <Truck className="h-3.5 w-3.5 text-thunder-accent" />
-                <span className="text-thunder-accent">Zone de livraison *</span>
-              </Label>
-              <Select value={billing.zone} onValueChange={(v) => updateBilling('zone', v)}>
-                <SelectTrigger className="w-full h-9 text-sm bg-card border-thunder-accent/30">
-                  <SelectValue placeholder="Sélectionner votre zone" />
-                </SelectTrigger>
-                <SelectContent>
-                  {deliveryZones.map((zone) => (
-                    <SelectItem key={zone.name} value={zone.name}>
-                      {zone.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {billing.zone && (
-                <div className={`flex items-center gap-1.5 text-xs rounded-lg px-3 py-1.5 ${
-                  isFreeZone ? 'bg-green-500/10 text-green-500' : 'bg-amber-500/10 text-amber-500'
-                }`}>
-                  {isFreeZone ? (
-                    <Truck className="h-3 w-3" />
-                  ) : (
-                    <AlertCircle className="h-3 w-3" />
-                  )}
-                  {isFreeZone ? 'Livraison gratuite !' : `Frais de livraison : ${settings?.deliveryFee ?? 7} TND`}
-                </div>
-              )}
-            </div>
+            {/* Delivery fee indicator under Ville */}
+            {billing.city && (
+              <div className={`flex items-center gap-1.5 text-xs rounded-lg px-3 py-1.5 ${
+                isFreeZone ? 'bg-green-500/10 text-green-500' : 'bg-amber-500/10 text-amber-500'
+              }`}>
+                {isFreeZone ? (
+                  <Truck className="h-3 w-3" />
+                ) : (
+                  <AlertCircle className="h-3 w-3" />
+                )}
+                {isFreeZone ? 'Livraison gratuite !' : `Frais de livraison : ${settings?.deliveryFee ?? 8} TND`}
+              </div>
+            )}
 
             <Separator />
 
@@ -497,11 +476,11 @@ export function CartDrawer() {
               </div>
               <div className="flex justify-between text-thunder-dimmed">
                 <span>Livraison</span>
-                <span>{billing.zone ? (isFreeZone ? 'Gratuite' : `${settings?.deliveryFee ?? 7} TND`) : '—'}</span>
+                <span>{billing.city ? (isFreeZone ? 'Gratuite' : `${settings?.deliveryFee ?? 8} TND`) : '—'}</span>
               </div>
               <div className="flex justify-between font-bold text-foreground text-base pt-1">
                 <span>Total</span>
-                <span className="text-thunder-accent">{billing.zone ? `${total} TND` : '—'}</span>
+                <span className="text-thunder-accent">{billing.city ? `${total} TND` : '—'}</span>
               </div>
             </div>
 

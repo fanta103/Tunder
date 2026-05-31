@@ -128,7 +128,7 @@ export const useStore = create<StoreState>()(
         if (freeZoneList.includes(zone)) {
           return 0;
         }
-        return deliveryFee ?? 7;
+        return deliveryFee ?? 8;
       },
 
       // Filters

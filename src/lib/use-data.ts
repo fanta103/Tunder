@@ -50,6 +50,17 @@ export interface DeliveryZoneDB {
   order: number;
 }
 
+export interface ReelDB {
+  id: number;
+  title: string;
+  type: string;
+  url: string;
+  poster: string | null;
+  order: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface SiteSettingDB {
   id: number;
   email: string;
@@ -67,6 +78,7 @@ export interface SiteData {
   products: ProductWithRelations[];
   categories: CategoryDB[];
   deliveryZones: DeliveryZoneDB[];
+  reels: ReelDB[];
   settings: SiteSettingDB | null;
   isLoading: boolean;
   refetch: () => void;
@@ -102,6 +114,13 @@ export function useSiteData(): SiteData {
     refetchOnWindowFocus: true,
   });
 
+  const reelsQuery = useQuery({
+    queryKey: ['reels'],
+    queryFn: () => fetchJSON<ReelDB[]>('/api/reels'),
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: true,
+  });
+
   const settingsQuery = useQuery({
     queryKey: ['settings'],
     queryFn: () => fetchJSON<SiteSettingDB>('/api/settings'),
@@ -109,12 +128,13 @@ export function useSiteData(): SiteData {
     refetchOnWindowFocus: true,
   });
 
-  const isLoading = productsQuery.isLoading || categoriesQuery.isLoading || deliveryZonesQuery.isLoading || settingsQuery.isLoading;
+  const isLoading = productsQuery.isLoading || categoriesQuery.isLoading || deliveryZonesQuery.isLoading || reelsQuery.isLoading || settingsQuery.isLoading;
 
   const refetch = () => {
     queryClient.invalidateQueries({ queryKey: ['products'] });
     queryClient.invalidateQueries({ queryKey: ['categories'] });
     queryClient.invalidateQueries({ queryKey: ['delivery-zones'] });
+    queryClient.invalidateQueries({ queryKey: ['reels'] });
     queryClient.invalidateQueries({ queryKey: ['settings'] });
   };
 
@@ -122,6 +142,7 @@ export function useSiteData(): SiteData {
     products: productsQuery.data ?? [],
     categories: categoriesQuery.data ?? [],
     deliveryZones: deliveryZonesQuery.data ?? [],
+    reels: reelsQuery.data ?? [],
     settings: settingsQuery.data ?? null,
     isLoading,
     refetch,

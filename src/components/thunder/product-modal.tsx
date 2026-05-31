@@ -42,7 +42,6 @@ interface BillingDetails {
   street: string;
   phone: string;
   email: string;
-  zone: string;
 }
 
 const emptyBilling: BillingDetails = {
@@ -54,7 +53,6 @@ const emptyBilling: BillingDetails = {
   street: '',
   phone: '',
   email: '',
-  zone: '',
 };
 
 export function ProductModal() {
@@ -113,7 +111,7 @@ export function ProductModal() {
   const catName = categories.find((c) => c.id === product.cat)?.name ?? product.cat;
   const colorName = currentColor?.name ?? 'Standard';
   const itemTotal = product.price * quantity;
-  const deliveryFee = deliveryZones.find(z => z.name === billing.zone)?.type === 'free' ? 0 : (settings?.deliveryFee ?? 7);
+  const deliveryFee = deliveryZones.find(z => z.name === billing.city)?.type === 'free' ? 0 : (settings?.deliveryFee ?? 8);
 
   const isBillingValid =
     billing.firstName.trim() &&
@@ -123,8 +121,7 @@ export function ProductModal() {
     billing.postalCode.trim() &&
     billing.street.trim() &&
     billing.phone.trim() &&
-    billing.email.trim() &&
-    billing.zone;
+    billing.email.trim();
 
   const updateBilling = (field: keyof BillingDetails, value: string) => {
     setBilling({ ...billing, [field]: value });
@@ -189,7 +186,7 @@ export function ProductModal() {
           customerRegion: billing.region.trim(),
           customerPostalCode: billing.postalCode.trim(),
           customerStreet: billing.street.trim(),
-          customerZone: billing.zone,
+          customerZone: billing.city,
           items: [{
             name: product.name,
             color: colorName,
@@ -198,8 +195,8 @@ export function ProductModal() {
             total: itemTotal,
           }],
           subtotal: itemTotal,
-          deliveryFee: billing.zone ? deliveryFee : 0,
-          total: billing.zone ? itemTotal + deliveryFee : itemTotal,
+          deliveryFee: billing.city ? deliveryFee : 0,
+          total: billing.city ? itemTotal + deliveryFee : itemTotal,
           source: 'product',
         }),
       });
@@ -300,7 +297,7 @@ export function ProductModal() {
                   <button
                     key={i}
                     onClick={() => setMediaIndex(i)}
-                    className={`shrink-0 h-10 w-10 rounded-md overflow-hidden border-2 transition-all ${
+                    className={`shrink-0 h-8 w-8 rounded-md overflow-hidden border-2 transition-all ${
                       i === mediaIndex ? 'border-thunder-accent' : 'border-transparent opacity-60 hover:opacity-100'
                     }`}
                   >
@@ -322,7 +319,7 @@ export function ProductModal() {
                   <button
                     key={c.id}
                     onClick={() => { setSelectedColor(c.id); setIsZoomed(false); }}
-                    className={`shrink-0 h-10 w-10 rounded-md overflow-hidden border-2 transition-all ${
+                    className={`shrink-0 h-8 w-8 rounded-md overflow-hidden border-2 transition-all ${
                       selectedColor === c.id ? 'border-thunder-accent' : 'border-transparent opacity-60 hover:opacity-100'
                     }`}
                   >
@@ -467,12 +464,16 @@ export function ProductModal() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div className="space-y-1">
                       <Label className="text-xs flex items-center gap-1"><Building className="h-3 w-3" /> Ville *</Label>
-                      <Input
-                        placeholder="Ville"
+                      <select
                         value={billing.city}
                         onChange={(e) => updateBilling('city', e.target.value)}
-                        className="h-9 text-sm bg-card"
-                      />
+                        className="w-full h-9 text-sm bg-card border border-input rounded-md px-2"
+                      >
+                        <option value="">Sélectionner votre ville</option>
+                        {deliveryZones.map((z) => (
+                          <option key={z.name} value={z.name}>{z.name}</option>
+                        ))}
+                      </select>
                     </div>
                     <div className="space-y-1">
                       <Label className="text-xs flex items-center gap-1"><MapPin className="h-3 w-3" /> Région / Département *</Label>
@@ -528,26 +529,13 @@ export function ProductModal() {
                     />
                   </div>
 
-                  <div className="space-y-1">
-                    <Label className="text-xs flex items-center gap-1"><Truck className="h-3 w-3" /> Zone de livraison *</Label>
-                    <select
-                      value={billing.zone}
-                      onChange={(e) => updateBilling('zone', e.target.value)}
-                      className="w-full h-9 text-sm bg-card border border-input rounded-md px-2"
-                    >
-                      <option value="">Sélectionner votre zone</option>
-                      {deliveryZones.map((z) => (
-                        <option key={z.name} value={z.name}>{z.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                  {billing.zone && (
+                  {billing.city && (
                     <div className={`text-xs rounded-md px-3 py-1.5 ${
-                      deliveryZones.find(z => z.name === billing.zone)?.type === 'free'
+                      deliveryZones.find(z => z.name === billing.city)?.type === 'free'
                         ? 'bg-green-500/10 text-green-500' : 'bg-amber-500/10 text-amber-500'
                     }`}>
-                      {deliveryZones.find(z => z.name === billing.zone)?.type === 'free'
-                        ? 'Livraison gratuite !' : `Frais de livraison : ${settings?.deliveryFee ?? 7} TND`}
+                      {deliveryZones.find(z => z.name === billing.city)?.type === 'free'
+                        ? 'Livraison gratuite !' : `Frais de livraison : ${settings?.deliveryFee ?? 8} TND`}
                     </div>
                   )}
                 </div>

@@ -2,7 +2,7 @@
 
 import { useRef, useEffect, useState, useMemo, useCallback } from 'react';
 import { Play, Pause, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useSiteData } from '@/lib/use-data';
+import { useSiteData, type ReelDB } from '@/lib/use-data';
 import { motion } from 'framer-motion';
 
 interface Reel {
@@ -17,56 +17,72 @@ function isValidUrl(url: string): boolean {
   return url.startsWith('http://') || url.startsWith('https://') || url.startsWith('/');
 }
 
-export function ReelsSection() {
-  const { products, isLoading } = useSiteData();
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
-  const [playingReel, setPlayingReel] = useState<number | null>(null);
+// Fallback: auto-generate reels from product media
+function generateReelsFromProducts(products: { name: string; img: string; media: { type: string; url: string }[] }[]): Reel[] {
+  const videoReels: Reel[] = [];
+  const imageReels: Reel[] = [];
 
-  // Auto-generate reels from product media - prioritize videos, fallback to images
-  const reels = useMemo<Reel[]>(() => {
-    const videoReels: Reel[] = [];
-    const imageReels: Reel[] = [];
+  products.forEach((product) => {
+    product.media.forEach((m) => {
+      if (!isValidUrl(m.url)) return;
 
-    products.forEach((product) => {
-      product.media.forEach((m) => {
-        if (!isValidUrl(m.url)) return;
-
-        if (m.type === 'video') {
-          // Find a poster image for the video
-          const posterImg = product.media.find(pm => pm.type === 'image' && isValidUrl(pm.url))?.url || product.img;
-          videoReels.push({
-            type: 'video',
-            url: m.url,
-            img: posterImg,
-            title: product.name,
-          });
-        } else if (m.type === 'image') {
-          imageReels.push({
-            type: 'image',
-            url: m.url,
-            title: product.name,
-          });
-        }
-      });
-
-      // If product has no media at all, use the main product image
-      if (product.media.length === 0 && isValidUrl(product.img)) {
+      if (m.type === 'video') {
+        const posterImg = product.media.find(pm => pm.type === 'image' && isValidUrl(pm.url))?.url || product.img;
+        videoReels.push({
+          type: 'video',
+          url: m.url,
+          img: posterImg,
+          title: product.name,
+        });
+      } else if (m.type === 'image') {
         imageReels.push({
           type: 'image',
-          url: product.img,
+          url: m.url,
           title: product.name,
         });
       }
     });
 
-    // If there are videos, use them; otherwise fall back to images
-    if (videoReels.length > 0) {
-      return videoReels;
+    if (product.media.length === 0 && isValidUrl(product.img)) {
+      imageReels.push({
+        type: 'image',
+        url: product.img,
+        title: product.name,
+      });
     }
-    return imageReels;
-  }, [products]);
+  });
+
+  if (videoReels.length > 0) {
+    return videoReels;
+  }
+  return imageReels;
+}
+
+// Map admin ReelDB records to component Reel format
+function mapReelsFromDB(reelsDB: ReelDB[]): Reel[] {
+  return reelsDB.map((r) => ({
+    type: (r.type === 'image' ? 'image' : 'video') as 'video' | 'image',
+    url: r.url,
+    img: r.poster || undefined,
+    title: r.title,
+  }));
+}
+
+export function ReelsSection() {
+  const { products, reels, isLoading } = useSiteData();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const [playingReel, setPlayingReel] = useState<number | null>(null);
+
+  // Load reels from admin-managed API, fallback to auto-generated from product media
+  const reelsList = useMemo<Reel[]>(() => {
+    if (reels && reels.length > 0) {
+      return mapReelsFromDB(reels);
+    }
+    // Fallback: auto-generate from product media
+    return generateReelsFromProducts(products);
+  }, [reels, products]);
 
   // Check scroll position for arrow visibility
   const checkScroll = useCallback(() => {
@@ -86,7 +102,7 @@ export function ReelsSection() {
       el.removeEventListener('scroll', checkScroll);
       window.removeEventListener('resize', checkScroll);
     };
-  }, [reels, checkScroll]);
+  }, [reelsList, checkScroll]);
 
   // Auto-rotate carousel
   useEffect(() => {
@@ -108,7 +124,7 @@ export function ReelsSection() {
     }, 3000);
 
     return () => clearInterval(interval);
-  }, [reels]);
+  }, [reelsList]);
 
   const scroll = (direction: 'left' | 'right') => {
     const el = scrollRef.current;
@@ -128,7 +144,7 @@ export function ReelsSection() {
   };
 
   if (isLoading) return null;
-  if (reels.length === 0) return null;
+  if (reelsList.length === 0) return null;
 
   return (
     <section id="reels" className="py-6 sm:py-8">
@@ -138,7 +154,7 @@ export function ReelsSection() {
           <div className="h-5 w-1 sm:h-6 sm:w-1 rounded-full bg-thunder-accent" />
           <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-foreground">Reels</h2>
           <span className="text-[10px] sm:text-xs text-thunder-accent bg-thunder-accent/10 px-1.5 sm:px-2 py-0.5 rounded-full">
-            {reels.length} reels
+            {reelsList.length} reels
           </span>
         </div>
 
@@ -178,7 +194,7 @@ export function ReelsSection() {
           className="flex gap-3 sm:gap-4 overflow-x-auto pb-2 snap-x snap-mandatory"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
-          {reels.map((reel, i) => (
+          {reelsList.map((reel, i) => (
             <motion.div
               key={`reel-${i}-${reel.title}`}
               initial={{ opacity: 0, scale: 0.95 }}

@@ -75,9 +75,22 @@ model SiteSetting {
   instagramUrl String @default("")
   facebookUrl  String @default("")
   freeZones    String @default("")
-  deliveryFee  Int    @default(7)
+  deliveryFee  Int    @default(8)
 
   @@map("site_settings")
+}
+
+model Reel {
+  id        Int      @id @default(autoincrement())
+  title     String
+  type      String   @default("video") // "video" | "image"
+  url       String
+  poster    String?  // poster image URL for videos
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("reels")
 }
 
 model Order {
