@@ -12,21 +12,9 @@ async function uploadToCloudinary(dataUri: string, folder: string) {
   const crypto = await import('crypto');
   const timestamp = Math.floor(Date.now() / 1000);
 
-  // Generate signature
-  const paramsToSign: Record<string, string> = {
-    folder: `thunder3d/${folder}`,
-    timestamp: timestamp.toString(),
-  };
-
-  if (folder === 'products') {
-    paramsToSign.quality = 'auto';
-    paramsToSign.fetch_format = 'auto';
-  }
-
-  const signatureStr = Object.keys(paramsToSign)
-    .sort()
-    .map(key => `${key}=${paramsToSign[key]}`)
-    .join('&') + API_SECRET;
+  // Generate signature - only include params that Cloudinary signs
+  // quality and fetch_format are NOT included in signature (they're unsigned upload params)
+  const signatureStr = `folder=thunder3d/${folder}&timestamp=${timestamp}${API_SECRET}`;
 
   const signature = crypto.createHash('sha1').update(signatureStr).digest('hex');
 

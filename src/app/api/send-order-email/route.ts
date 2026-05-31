@@ -16,11 +16,22 @@ function formatItemsHtml(items: { name: string; color: string; quantity: number;
     .join('');
 }
 
-async function sendEmailViaResend(to: string, subject: string, html: string) {
+async function sendEmailViaResend(to: string | string[], subject: string, html: string, replyTo?: string) {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     console.error('RESEND_API_KEY is not configured');
     return false;
+  }
+
+  const payload: Record<string, any> = {
+    from: 'Thunder 3D <onboarding@resend.dev>',
+    to: Array.isArray(to) ? to : [to],
+    subject,
+    html,
+  };
+
+  if (replyTo) {
+    payload.reply_to = replyTo;
   }
 
   const response = await fetch('https://api.resend.com/emails', {
@@ -29,12 +40,7 @@ async function sendEmailViaResend(to: string, subject: string, html: string) {
       'Authorization': `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      from: 'onboarding@resend.dev',
-      to: [to],
-      subject,
-      html,
-    }),
+    body: JSON.stringify(payload),
   });
 
   if (!response.ok) {
@@ -86,7 +92,34 @@ export async function POST(request: NextRequest) {
       ? `${customerStreet}, ${customerCity}${customerRegion ? `, ${customerRegion}` : ''}${customerPostalCode ? ` ${customerPostalCode}` : ''}`
       : customerAddress || 'Non précisée';
 
-    const emailHtml = `
+    const orderDetailsHtml = `
+      <table style="width:100%;border-collapse:collapse;font-size:13px;color:#444;">
+        <thead>
+          <tr style="background:#f9fafb;">
+            <th style="padding:10px 14px;text-align:left;border-bottom:2px solid #e5e7eb;">Produit</th>
+            <th style="padding:10px 14px;text-align:center;border-bottom:2px solid #e5e7eb;">Couleur</th>
+            <th style="padding:10px 14px;text-align:center;border-bottom:2px solid #e5e7eb;">Qté</th>
+            <th style="padding:10px 14px;text-align:right;border-bottom:2px solid #e5e7eb;">Prix</th>
+            <th style="padding:10px 14px;text-align:right;border-bottom:2px solid #e5e7eb;">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${itemsHtml}
+        </tbody>
+      </table>`;
+
+    const totalsHtml = `
+      <table style="width:100%;font-size:14px;color:#555;">
+        <tr><td style="padding:4px 0;">Sous-total</td><td style="text-align:right;">${subtotal} TND</td></tr>
+        <tr><td style="padding:4px 0;">Livraison</td><td style="text-align:right;">${deliveryLabel}</td></tr>
+        <tr style="font-size:18px;font-weight:700;color:#d97706;">
+          <td style="padding:8px 0;border-top:2px solid #e5e7eb;">Total</td>
+          <td style="text-align:right;border-top:2px solid #e5e7eb;">${total} TND</td>
+        </tr>
+      </table>`;
+
+    // Email 1: Shop notification
+    const shopEmailHtml = `
     <!DOCTYPE html>
     <html>
     <head><meta charset="utf-8"></head>
@@ -112,30 +145,10 @@ export async function POST(request: NextRequest) {
         </div>
         <div style="padding:24px 30px;">
           <h2 style="margin:0 0 14px;font-size:16px;color:#333;">Détail de la commande</h2>
-          <table style="width:100%;border-collapse:collapse;font-size:13px;color:#444;">
-            <thead>
-              <tr style="background:#f9fafb;">
-                <th style="padding:10px 14px;text-align:left;border-bottom:2px solid #e5e7eb;">Produit</th>
-                <th style="padding:10px 14px;text-align:center;border-bottom:2px solid #e5e7eb;">Couleur</th>
-                <th style="padding:10px 14px;text-align:center;border-bottom:2px solid #e5e7eb;">Qté</th>
-                <th style="padding:10px 14px;text-align:right;border-bottom:2px solid #e5e7eb;">Prix</th>
-                <th style="padding:10px 14px;text-align:right;border-bottom:2px solid #e5e7eb;">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${itemsHtml}
-            </tbody>
-          </table>
+          ${orderDetailsHtml}
         </div>
         <div style="padding:16px 30px;background:#f9fafb;border-top:1px solid #e5e7eb;">
-          <table style="width:100%;font-size:14px;color:#555;">
-            <tr><td style="padding:4px 0;">Sous-total</td><td style="text-align:right;">${subtotal} TND</td></tr>
-            <tr><td style="padding:4px 0;">Livraison</td><td style="text-align:right;">${deliveryLabel}</td></tr>
-            <tr style="font-size:18px;font-weight:700;color:#d97706;">
-              <td style="padding:8px 0;border-top:2px solid #e5e7eb;">Total</td>
-              <td style="text-align:right;border-top:2px solid #e5e7eb;">${total} TND</td>
-            </tr>
-          </table>
+          ${totalsHtml}
         </div>
         <div style="padding:18px 30px;text-align:center;font-size:12px;color:#999;border-top:1px solid #eee;">
           Commande reçue via Thunder 3D — ${new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Tunis' })}
@@ -144,12 +157,13 @@ export async function POST(request: NextRequest) {
     </body>
     </html>`;
 
-    // Send email to shop
+    // Send shop notification email
     try {
       const emailSent = await sendEmailViaResend(
         shopEmail,
         `Nouvelle commande #${order.id} — ${customerName}`,
-        emailHtml
+        shopEmailHtml,
+        customerEmail || undefined
       );
 
       if (!emailSent) {
@@ -159,66 +173,93 @@ export async function POST(request: NextRequest) {
       console.error('Shop email send error:', emailError);
     }
 
-    // Send confirmation email to customer
+    // Email 2: Customer confirmation
+    // With onboarding@resend.dev, we can only send to the verified account email.
+    // We send the customer confirmation to the SHOP email with instructions to forward,
+    // AND we also try to send directly to the customer (in case domain is verified later).
     if (customerEmail) {
-      try {
-        const customerHtml = `
-        <!DOCTYPE html>
-        <html>
-        <head><meta charset="utf-8"></head>
-        <body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,sans-serif;">
-          <div style="max-width:600px;margin:30px auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.08);">
-            <div style="background:linear-gradient(135deg,#f59e0b,#d97706);padding:28px 30px;text-align:center;">
-              <h1 style="margin:0;color:#fff;font-size:24px;font-weight:800;">Thunder 3D</h1>
-              <p style="margin:6px 0 0;color:#fff;opacity:0.9;font-size:14px;">Confirmation de votre commande #${order.id}</p>
-            </div>
-            <div style="padding:24px 30px;">
-              <p style="margin:0 0 16px;font-size:15px;color:#333;">Bonjour ${customerName},</p>
-              <p style="margin:0 0 20px;font-size:14px;color:#555;">Nous avons bien reçu votre commande ! Voici un récapitulatif :</p>
-              <table style="width:100%;border-collapse:collapse;font-size:13px;color:#444;">
-                <thead>
-                  <tr style="background:#f9fafb;">
-                    <th style="padding:10px 14px;text-align:left;border-bottom:2px solid #e5e7eb;">Produit</th>
-                    <th style="padding:10px 14px;text-align:center;border-bottom:2px solid #e5e7eb;">Couleur</th>
-                    <th style="padding:10px 14px;text-align:center;border-bottom:2px solid #e5e7eb;">Qté</th>
-                    <th style="padding:10px 14px;text-align:right;border-bottom:2px solid #e5e7eb;">Prix</th>
-                    <th style="padding:10px 14px;text-align:right;border-bottom:2px solid #e5e7eb;">Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${itemsHtml}
-                </tbody>
-              </table>
-            </div>
-            <div style="padding:16px 30px;background:#f9fafb;border-top:1px solid #e5e7eb;">
-              <table style="width:100%;font-size:14px;color:#555;">
-                <tr><td style="padding:4px 0;">Sous-total</td><td style="text-align:right;">${subtotal} TND</td></tr>
-                <tr><td style="padding:4px 0;">Livraison</td><td style="text-align:right;">${deliveryLabel}</td></tr>
-                <tr style="font-size:18px;font-weight:700;color:#d97706;">
-                  <td style="padding:8px 0;border-top:2px solid #e5e7eb;">Total</td>
-                  <td style="text-align:right;border-top:2px solid #e5e7eb;">${total} TND</td>
-                </tr>
-              </table>
-            </div>
-            <div style="padding:20px 30px;text-align:center;background:#fffbeb;border-top:1px solid #fde68a;">
-              <p style="margin:0 0 8px;font-size:14px;color:#92400e;font-weight:600;">Merci pour votre commande !</p>
-              <p style="margin:0;font-size:12px;color:#a16207;">Nous vous contacterons bientôt pour confirmer votre commande. Paiement à la livraison.</p>
-            </div>
-            <div style="padding:18px 30px;text-align:center;font-size:12px;color:#999;border-top:1px solid #eee;">
-              Thunder 3D — ${new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Tunis' })}
-            </div>
+      const customerConfirmHtml = `
+      <!DOCTYPE html>
+      <html>
+      <head><meta charset="utf-8"></head>
+      <body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,sans-serif;">
+        <div style="max-width:600px;margin:30px auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.08);">
+          <div style="background:linear-gradient(135deg,#f59e0b,#d97706);padding:28px 30px;text-align:center;">
+            <h1 style="margin:0;color:#fff;font-size:24px;font-weight:800;">Thunder 3D</h1>
+            <p style="margin:6px 0 0;color:#fff;opacity:0.9;font-size:14px;">Confirmation de votre commande #${order.id}</p>
           </div>
-        </body>
-        </html>`;
+          <div style="padding:24px 30px;">
+            <p style="margin:0 0 16px;font-size:15px;color:#333;">Bonjour ${customerName},</p>
+            <p style="margin:0 0 20px;font-size:14px;color:#555;">Nous avons bien reçu votre commande ! Voici un récapitulatif :</p>
+            ${orderDetailsHtml}
+          </div>
+          <div style="padding:16px 30px;background:#f9fafb;border-top:1px solid #e5e7eb;">
+            ${totalsHtml}
+          </div>
+          <div style="padding:20px 30px;text-align:center;background:#fffbeb;border-top:1px solid #fde68a;">
+            <p style="margin:0 0 8px;font-size:14px;color:#92400e;font-weight:600;">Merci pour votre commande !</p>
+            <p style="margin:0;font-size:12px;color:#a16207;">Nous vous contacterons bientôt pour confirmer votre commande. Paiement à la livraison.</p>
+          </div>
+          <div style="padding:18px 30px;text-align:center;font-size:12px;color:#999;border-top:1px solid #eee;">
+            Thunder 3D — ${new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Tunis' })}
+          </div>
+        </div>
+      </body>
+      </html>`;
 
+      // Try sending directly to the customer email
+      // If the domain is not verified, this will fail silently and we fall back
+      try {
         const customerEmailSent = await sendEmailViaResend(
           customerEmail,
           `Confirmation de commande #${order.id} — Thunder 3D`,
-          customerHtml
+          customerConfirmHtml
         );
 
         if (!customerEmailSent) {
-          console.warn('Customer confirmation email could not be sent');
+          // Direct send failed (likely due to unverified domain)
+          // Fallback: send the customer confirmation to the shop email
+          // with a note to forward it to the customer
+          console.warn('Direct customer email failed, sending via shop email fallback');
+          const fallbackHtml = `
+          <!DOCTYPE html>
+          <html>
+          <head><meta charset="utf-8"></head>
+          <body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,sans-serif;">
+            <div style="max-width:600px;margin:30px auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.08);">
+              <div style="background:#ef4444;padding:14px 30px;text-align:center;">
+                <p style="margin:0;color:#fff;font-size:14px;font-weight:600;">
+                  A TRANSFERER AU CLIENT : ${customerEmail}
+                </p>
+              </div>
+              <div style="background:linear-gradient(135deg,#f59e0b,#d97706);padding:28px 30px;text-align:center;">
+                <h1 style="margin:0;color:#fff;font-size:24px;font-weight:800;">Thunder 3D</h1>
+                <p style="margin:6px 0 0;color:#fff;opacity:0.9;font-size:14px;">Confirmation de commande #${order.id}</p>
+              </div>
+              <div style="padding:24px 30px;">
+                <p style="margin:0 0 16px;font-size:15px;color:#333;">Bonjour ${customerName},</p>
+                <p style="margin:0 0 20px;font-size:14px;color:#555;">Nous avons bien reçu votre commande ! Voici un récapitulatif :</p>
+                ${orderDetailsHtml}
+              </div>
+              <div style="padding:16px 30px;background:#f9fafb;border-top:1px solid #e5e7eb;">
+                ${totalsHtml}
+              </div>
+              <div style="padding:20px 30px;text-align:center;background:#fffbeb;border-top:1px solid #fde68a;">
+                <p style="margin:0 0 8px;font-size:14px;color:#92400e;font-weight:600;">Merci pour votre commande !</p>
+                <p style="margin:0;font-size:12px;color:#a16207;">Nous vous contacterons bientôt pour confirmer votre commande. Paiement à la livraison.</p>
+              </div>
+              <div style="padding:18px 30px;text-align:center;font-size:12px;color:#999;border-top:1px solid #eee;">
+                Thunder 3D — ${new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Tunis' })}
+              </div>
+            </div>
+          </body>
+          </html>`;
+
+          await sendEmailViaResend(
+            shopEmail,
+            `[A TRANSFERER] Confirmation commande #${order.id} pour ${customerEmail}`,
+            fallbackHtml
+          );
         }
       } catch (customerEmailError: any) {
         console.error('Customer email send error:', customerEmailError);

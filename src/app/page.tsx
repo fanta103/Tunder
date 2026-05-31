@@ -4,6 +4,7 @@ import { useRef, useCallback } from 'react';
 import { Navbar } from '@/components/thunder/navbar';
 import { HeroCarousel } from '@/components/thunder/hero-carousel';
 import { PackSpeciale } from '@/components/thunder/pack-speciale';
+import { FlashBanner } from '@/components/thunder/flash-banner';
 import { Sidebar } from '@/components/thunder/sidebar';
 import { ProductGrid } from '@/components/thunder/product-grid';
 import { CartDrawer } from '@/components/thunder/cart-drawer';
@@ -48,6 +49,11 @@ export default function Home() {
             const el = document.getElementById('explorer');
             if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }} />
+        </div>
+
+        {/* Flash Banner - Offre d'ouverture */}
+        <div className="mx-auto max-w-7xl px-3 sm:px-4 mt-3 sm:mt-4">
+          <FlashBanner />
         </div>
 
         {/* Pack Spéciale */}
