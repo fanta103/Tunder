@@ -82,3 +82,29 @@ Work Log:
 Stage Summary:
 - Both Railway deployments triggered successfully
 - All changes are live
+
+---
+Task ID: 5
+Agent: Main Agent
+Task: Send order email to user, update gifts, remove THUNDER20, fix modal, fix upload, fix reels
+
+Work Log:
+- Modified /api/send-order-email/route.ts to send confirmation email to customer's email address too
+- Updated pack-speciale.tsx with new gift options: "Porte-clés avec Nom Personnalisé" and "Marque-pages"
+- Added name input field for personalized keychain gift
+- Removed FlashBanner (THUNDER20 promo code) from page.tsx
+- Fixed product modal: increased max-width from 3xl to 4xl, width from 95vw to 98vw
+- Added image error fallbacks in product modal (main image, thumbnails, color thumbnails)
+- Created /api/upload/route.ts with Cloudinary support + data URI fallback when env vars not set
+- Improved reels section with better image URL validation and fallback display
+- Pushed all changes to GitHub (Railway auto-deploys)
+- Could not set Railway env vars directly (no API token available)
+- Implemented fallback: upload route works with data URI when Cloudinary is not configured
+
+Stage Summary:
+- Order confirmation emails now sent to both shop and customer
+- Gift options updated with personalization support
+- THUNDER20 code removed from site
+- Product modal enlarged and image error handling improved
+- Upload API route created with Cloudinary + fallback
+- Reels section improved with better image handling
