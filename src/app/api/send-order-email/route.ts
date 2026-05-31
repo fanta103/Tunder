@@ -23,7 +23,7 @@ function formatItemsHtml(items: { name: string; color: string; quantity: number;
 const GMAIL_USER = process.env.GMAIL_USER || 'zitounalab1997@gmail.com';
 const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD || 'jgzebxpgzjgzdige';
 const RESEND_API_KEY = process.env.RESEND_API_KEY || 're_aetjw9SB_8AYbJuV1WrwQvxnAcMUVTzNX';
-const BREVO_API_KEY = process.env.BREVO_API_KEY || '';
+const BREVO_API_KEY = process.env.BREVO_API_KEY || process.env.BREVO_KEY || '';
 const SHOP_EMAIL = 'zitounalab1997@gmail.com';
 
 // ============================================================
