@@ -10,6 +10,11 @@ interface Reel {
   title: string;
 }
 
+function isValidImgUrl(url: string): boolean {
+  if (!url || url.trim() === '') return false;
+  return url.startsWith('http://') || url.startsWith('https://') || url.startsWith('/');
+}
+
 export function ReelsSection() {
   const { products, isLoading } = useSiteData();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -20,23 +25,15 @@ export function ReelsSection() {
   const reels = useMemo<Reel[]>(() => {
     const reelItems: Reel[] = [];
     products.forEach((product) => {
-      // Use the first media image for each product as a reel
-      if (product.media.length > 0) {
-        reelItems.push({
-          img: product.media[0].url,
-          title: product.name,
-        });
-        // Also add subsequent media as additional reels
-        product.media.slice(1).forEach((m) => {
-          if (m.type === 'image') {
-            reelItems.push({
-              img: m.url,
-              title: product.name,
-            });
-          }
-        });
-      } else if (product.img) {
-        // Fallback: use product main image if no media
+      // Collect all valid image URLs from media
+      const mediaImages = product.media
+        .filter(m => m.type === 'image' && isValidImgUrl(m.url))
+        .map(m => ({ img: m.url, title: product.name }));
+
+      if (mediaImages.length > 0) {
+        reelItems.push(...mediaImages);
+      } else if (isValidImgUrl(product.img)) {
+        // Fallback: use product main image if no valid media
         reelItems.push({
           img: product.img,
           title: product.name,
@@ -79,7 +76,6 @@ export function ReelsSection() {
       const maxScroll = el.scrollWidth - el.clientWidth;
 
       if (el.scrollLeft >= maxScroll - 5) {
-        // Reset to beginning smoothly
         el.scrollTo({ left: 0, behavior: 'smooth' });
       } else {
         el.scrollBy({ left: cardWidth + gap, behavior: 'smooth' });
@@ -112,7 +108,7 @@ export function ReelsSection() {
           <div className="h-5 w-1 sm:h-6 sm:w-1 rounded-full bg-thunder-accent" />
           <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-foreground">Reels</h2>
           <span className="text-[10px] sm:text-xs text-thunder-accent bg-thunder-accent/10 px-1.5 sm:px-2 py-0.5 rounded-full">
-            {reels.length} vidéos
+            {reels.length} reels
           </span>
         </div>
 
@@ -149,7 +145,7 @@ export function ReelsSection() {
       <div className="relative group/carousel">
         <div
           ref={scrollRef}
-          className="flex gap-3 sm:gap-4 overflow-x-auto scrollbar-none pb-2 snap-x snap-mandatory"
+          className="flex gap-3 sm:gap-4 overflow-x-auto pb-2 snap-x snap-mandatory"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {reels.map((reel, i) => (
@@ -170,28 +166,33 @@ export function ReelsSection() {
                   const target = e.target as HTMLImageElement;
                   target.style.display = 'none';
                   const parent = target.parentElement;
-                  if (parent) {
-                    parent.classList.add('bg-gradient-to-br', 'from-thunder-accent/20', 'to-purple-500/20');
+                  if (parent && !parent.classList.contains('fallback-applied')) {
+                    parent.classList.add('bg-gradient-to-br', 'from-thunder-accent/20', 'to-purple-500/20', 'fallback-applied');
+                    // Add a fallback emoji
+                    const fallback = document.createElement('div');
+                    fallback.className = 'absolute inset-0 flex items-center justify-center text-4xl';
+                    fallback.textContent = '🎬';
+                    parent.appendChild(fallback);
                   }
                 }}
               />
               {/* Overlay gradient */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
 
               {/* Play button - always visible on mobile, hover on desktop */}
-              <div className="absolute inset-0 flex items-center justify-center opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+              <div className="absolute inset-0 flex items-center justify-center opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity pointer-events-none">
                 <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-thunder-accent/80 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/20">
                   <Play className="h-4 w-4 sm:h-5 sm:w-5 text-white ml-0.5" />
                 </div>
               </div>
 
               {/* Title at bottom */}
-              <div className="absolute bottom-0 left-0 right-0 p-2.5 sm:p-3">
+              <div className="absolute bottom-0 left-0 right-0 p-2.5 sm:p-3 pointer-events-none">
                 <p className="text-[11px] sm:text-sm font-semibold text-white truncate drop-shadow-lg">{reel.title}</p>
               </div>
 
               {/* View indicator */}
-              <div className="absolute top-2 right-2">
+              <div className="absolute top-2 right-2 pointer-events-none">
                 <div className="flex items-center gap-1 bg-black/40 backdrop-blur-sm rounded-full px-1.5 py-0.5">
                   <Play className="h-2.5 w-2.5 text-white" />
                   <span className="text-[9px] text-white/80 font-medium">Reel</span>

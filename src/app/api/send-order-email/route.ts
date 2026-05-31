@@ -144,7 +144,7 @@ export async function POST(request: NextRequest) {
     </body>
     </html>`;
 
-    // Send email via Resend API
+    // Send email to shop
     try {
       const emailSent = await sendEmailViaResend(
         shopEmail,
@@ -153,10 +153,76 @@ export async function POST(request: NextRequest) {
       );
 
       if (!emailSent) {
-        console.warn('Email could not be sent, but order was saved in DB');
+        console.warn('Shop email could not be sent, but order was saved in DB');
       }
     } catch (emailError: any) {
-      console.error('Email send error:', emailError);
+      console.error('Shop email send error:', emailError);
+    }
+
+    // Send confirmation email to customer
+    if (customerEmail) {
+      try {
+        const customerHtml = `
+        <!DOCTYPE html>
+        <html>
+        <head><meta charset="utf-8"></head>
+        <body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,sans-serif;">
+          <div style="max-width:600px;margin:30px auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.08);">
+            <div style="background:linear-gradient(135deg,#f59e0b,#d97706);padding:28px 30px;text-align:center;">
+              <h1 style="margin:0;color:#fff;font-size:24px;font-weight:800;">Thunder 3D</h1>
+              <p style="margin:6px 0 0;color:#fff;opacity:0.9;font-size:14px;">Confirmation de votre commande #${order.id}</p>
+            </div>
+            <div style="padding:24px 30px;">
+              <p style="margin:0 0 16px;font-size:15px;color:#333;">Bonjour ${customerName},</p>
+              <p style="margin:0 0 20px;font-size:14px;color:#555;">Nous avons bien reçu votre commande ! Voici un récapitulatif :</p>
+              <table style="width:100%;border-collapse:collapse;font-size:13px;color:#444;">
+                <thead>
+                  <tr style="background:#f9fafb;">
+                    <th style="padding:10px 14px;text-align:left;border-bottom:2px solid #e5e7eb;">Produit</th>
+                    <th style="padding:10px 14px;text-align:center;border-bottom:2px solid #e5e7eb;">Couleur</th>
+                    <th style="padding:10px 14px;text-align:center;border-bottom:2px solid #e5e7eb;">Qté</th>
+                    <th style="padding:10px 14px;text-align:right;border-bottom:2px solid #e5e7eb;">Prix</th>
+                    <th style="padding:10px 14px;text-align:right;border-bottom:2px solid #e5e7eb;">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${itemsHtml}
+                </tbody>
+              </table>
+            </div>
+            <div style="padding:16px 30px;background:#f9fafb;border-top:1px solid #e5e7eb;">
+              <table style="width:100%;font-size:14px;color:#555;">
+                <tr><td style="padding:4px 0;">Sous-total</td><td style="text-align:right;">${subtotal} TND</td></tr>
+                <tr><td style="padding:4px 0;">Livraison</td><td style="text-align:right;">${deliveryLabel}</td></tr>
+                <tr style="font-size:18px;font-weight:700;color:#d97706;">
+                  <td style="padding:8px 0;border-top:2px solid #e5e7eb;">Total</td>
+                  <td style="text-align:right;border-top:2px solid #e5e7eb;">${total} TND</td>
+                </tr>
+              </table>
+            </div>
+            <div style="padding:20px 30px;text-align:center;background:#fffbeb;border-top:1px solid #fde68a;">
+              <p style="margin:0 0 8px;font-size:14px;color:#92400e;font-weight:600;">Merci pour votre commande !</p>
+              <p style="margin:0;font-size:12px;color:#a16207;">Nous vous contacterons bientôt pour confirmer votre commande. Paiement à la livraison.</p>
+            </div>
+            <div style="padding:18px 30px;text-align:center;font-size:12px;color:#999;border-top:1px solid #eee;">
+              Thunder 3D — ${new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Tunis' })}
+            </div>
+          </div>
+        </body>
+        </html>`;
+
+        const customerEmailSent = await sendEmailViaResend(
+          customerEmail,
+          `Confirmation de commande #${order.id} — Thunder 3D`,
+          customerHtml
+        );
+
+        if (!customerEmailSent) {
+          console.warn('Customer confirmation email could not be sent');
+        }
+      } catch (customerEmailError: any) {
+        console.error('Customer email send error:', customerEmailError);
+      }
     }
 
     return NextResponse.json({ success: true, orderId: order.id });

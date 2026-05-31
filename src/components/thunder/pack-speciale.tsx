@@ -4,10 +4,17 @@ import { useState, useMemo } from 'react';
 import { Gift, Plus, Check, ShoppingCart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
 import { useStore } from '@/lib/store';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
+
+const GIFT_OPTIONS = [
+  { id: 'porte-cles-nom', name: 'Porte-clés avec Nom Personnalisé', emoji: '🔑' },
+  { id: 'marque-pages', name: 'Marque-pages', emoji: '🔖' },
+];
 
 export function PackSpeciale() {
   const { products: rawProducts, categories, isLoading } = useSiteData();
@@ -20,6 +27,8 @@ export function PackSpeciale() {
 
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [giftAdded, setGiftAdded] = useState(false);
+  const [selectedGift, setSelectedGift] = useState<string>('');
+  const [personalizedName, setPersonalizedName] = useState('');
 
   const toggleSelect = (id: number) => {
     setSelectedIds(prev => {
@@ -36,9 +45,10 @@ export function PackSpeciale() {
   };
 
   const isPackComplete = selectedIds.length === 3;
+  const isGiftValid = selectedGift && (selectedGift !== 'porte-cles-nom' || personalizedName.trim());
 
   const handleAddPack = () => {
-    if (!isPackComplete) return;
+    if (!isPackComplete || !isGiftValid) return;
 
     // Add all 3 keychains to cart
     selectedIds.forEach(id => {
@@ -56,9 +66,14 @@ export function PackSpeciale() {
     });
 
     // Add free gift
+    const giftOption = GIFT_OPTIONS.find(g => g.id === selectedGift);
+    const giftName = selectedGift === 'porte-cles-nom'
+      ? `Cadeau Gratuit - Porte-clés avec Nom "${personalizedName.trim()}"`
+      : `Cadeau Gratuit - ${giftOption?.name || 'Marque-pages'}`;
+
     addToCart({
       id: 0, // Special gift ID
-      name: '🎁 Cadeau Gratuit - Pack Spécial',
+      name: giftName,
       color: 'Cadeau',
       price: 0,
       img: '',
@@ -71,6 +86,8 @@ export function PackSpeciale() {
     setTimeout(() => {
       setSelectedIds([]);
       setGiftAdded(false);
+      setSelectedGift('');
+      setPersonalizedName('');
       setCartOpen(true);
     }, 1500);
   };
@@ -177,29 +194,79 @@ export function PackSpeciale() {
             })}
           </div>
 
-          {/* Pack summary & action */}
+          {/* Gift selection - shown when pack is complete */}
           <AnimatePresence mode="wait">
             {isPackComplete && (
               <motion.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
-                className="rounded-xl border border-green-500/30 bg-green-500/5 p-3 sm:p-4"
+                className="rounded-xl border border-green-500/30 bg-green-500/5 p-3 sm:p-4 space-y-3"
               >
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold text-green-500 flex items-center gap-1.5">
-                      <Gift className="h-4 w-4" />
-                      Pack complet ! Cadeau gratuit ajouté
+                <div>
+                  <p className="text-sm font-semibold text-green-500 flex items-center gap-1.5">
+                    <Gift className="h-4 w-4" />
+                    Choisissez votre cadeau gratuit !
+                  </p>
+                </div>
+
+                {/* Gift options */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {GIFT_OPTIONS.map((gift) => (
+                    <button
+                      key={gift.id}
+                      onClick={() => setSelectedGift(gift.id)}
+                      className={`flex items-center gap-3 rounded-lg border-2 p-3 transition-all text-left ${
+                        selectedGift === gift.id
+                          ? 'border-green-500 bg-green-500/10 shadow-md'
+                          : 'border-border bg-card hover:border-green-500/30'
+                      }`}
+                    >
+                      <span className="text-2xl">{gift.emoji}</span>
+                      <span className="text-sm font-medium text-foreground">{gift.name}</span>
+                      {selectedGift === gift.id && (
+                        <Check className="h-4 w-4 text-green-500 ml-auto shrink-0" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Personalized name input for porte-clés */}
+                {selectedGift === 'porte-cles-nom' && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    className="space-y-1.5"
+                  >
+                    <Label className="text-xs font-semibold text-foreground">
+                      Nom à personnaliser sur le porte-clés *
+                    </Label>
+                    <Input
+                      placeholder="Ex: Liliane"
+                      value={personalizedName}
+                      onChange={(e) => setPersonalizedName(e.target.value)}
+                      className="h-10 text-sm bg-card border-green-500/30 focus:border-green-500"
+                      maxLength={20}
+                    />
+                    <p className="text-[10px] text-thunder-dimmed">
+                      Le nom sera gravé sur votre porte-clés personnalisé
                     </p>
-                    <p className="text-xs text-thunder-dimmed mt-1">
-                      {selectedIds.map(id => keychainProducts.find(p => p.id === id)?.name).join(' + ')} + 🎁 Cadeau
+                  </motion.div>
+                )}
+
+                {/* Pack summary & action */}
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-2 border-t border-green-500/20">
+                  <div>
+                    <p className="text-xs text-thunder-dimmed">
+                      {selectedIds.map(id => keychainProducts.find(p => p.id === id)?.name).join(' + ')} + 🎁 {GIFT_OPTIONS.find(g => g.id === selectedGift)?.name || 'Cadeau'}
+                      {selectedGift === 'porte-cles-nom' && personalizedName && ` "${personalizedName}"`}
                     </p>
                   </div>
                   <Button
                     className="bg-green-500 hover:bg-green-600 text-white gap-2 shrink-0 w-full sm:w-auto"
                     onClick={handleAddPack}
-                    disabled={giftAdded}
+                    disabled={giftAdded || !isGiftValid}
                   >
                     {giftAdded ? (
                       <>

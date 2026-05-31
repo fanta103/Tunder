@@ -230,20 +230,21 @@ export function ProductModal() {
 
   return (
     <Dialog open={selectedProductId !== null} onOpenChange={(open) => !open && setSelectedProductId(null)}>
-      <DialogContent className="sm:max-w-3xl max-h-[95vh] sm:max-h-[90vh] overflow-y-auto p-0 gap-0 w-[95vw] sm:w-auto" showCloseButton={true}>
+      <DialogContent className="sm:max-w-4xl max-h-[95vh] sm:max-h-[90vh] overflow-y-auto p-0 gap-0 w-[98vw] sm:w-auto" showCloseButton={true}>
         <DialogTitle className="sr-only">{product.name}</DialogTitle>
         <div className="flex flex-col md:flex-row">
           {/* Left: Media */}
-          <div className="md:w-1/2 p-4 bg-thunder-surface/50">
+          <div className="md:w-1/2 p-3 sm:p-4 bg-thunder-surface/50">
             {/* Main media display */}
             <div className="relative aspect-square rounded-lg overflow-hidden bg-card mb-3">
               {(() => {
                 const currentMedia = product.media[mediaIndex];
                 const isVideo = currentMedia?.type === 'video' || (currentColor ? false : currentMedia?.url?.match(/\.(mp4|webm|ogg|mov)(\?|$)/i));
+                const displayImg = currentImg || product.img || '';
                 if (isVideo && !currentColor) {
                   return (
                     <video
-                      src={currentMedia?.url || currentImg}
+                      src={currentMedia?.url || displayImg}
                       controls
                       className="h-full w-full object-contain bg-black"
                       autoPlay={false}
@@ -252,10 +253,14 @@ export function ProductModal() {
                 }
                 return (
                   <img
-                    src={currentImg}
+                    src={displayImg}
                     alt={product.name}
                     className={`h-full w-full object-cover transition-transform duration-300 cursor-zoom-in ${isZoomed ? 'scale-150' : ''}`}
                     onClick={() => setIsZoomed(!isZoomed)}
+                    onError={(e) => {
+                      const target = e.target as HTMLImageElement;
+                      target.src = product.img || '';
+                    }}
                   />
                 );
               })()}
@@ -304,7 +309,7 @@ export function ProductModal() {
                         <Film className="h-5 w-5 text-white/70" />
                       </div>
                     ) : (
-                      <img src={m.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                      <img src={m.url} alt="" className="h-full w-full object-cover" loading="lazy" onError={(e) => { const t = e.target as HTMLImageElement; t.src = product.img || ''; }} />
                     )}
                   </button>
                 ))}
@@ -321,7 +326,7 @@ export function ProductModal() {
                       selectedColor === c.id ? 'border-thunder-accent' : 'border-transparent opacity-60 hover:opacity-100'
                     }`}
                   >
-                    <img src={c.img} alt={c.name} className="h-full w-full object-cover" loading="lazy" />
+                    <img src={c.img} alt={c.name} className="h-full w-full object-cover" loading="lazy" onError={(e) => { const t = e.target as HTMLImageElement; t.src = product.img || ''; }} />
                   </button>
                 ))}
               </div>
