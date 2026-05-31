@@ -21,16 +21,14 @@ function formatItemsHtml(items: { name: string; color: string; quantity: number;
 // EMAIL CONFIGURATION
 // ============================================================
 
-// Gmail SMTP config
 const GMAIL_USER = process.env.GMAIL_USER || 'zitounalab1997@gmail.com';
 const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD || 'jgzebxpgzjgzdige';
-
-// Resend API config
 const RESEND_API_KEY = process.env.RESEND_API_KEY || 're_aetjw9SB_8AYbJuV1WrwQvxnAcMUVTzNX';
+const SHOP_EMAIL = 'zitounalab1997@gmail.com';
 
 // ============================================================
-// METHOD 1: Resend API (HTTPS port 443 - works everywhere)
-// Can only send TO the verified email (zitounalab1997@gmail.com)
+// METHOD 1: Resend API (HTTPS port 443 - works on Railway)
+// Can ONLY send to verified email (zitounalab1997@gmail.com)
 // ============================================================
 async function sendViaResend(to: string, subject: string, html: string, replyTo?: string): Promise<boolean> {
   try {
@@ -59,24 +57,23 @@ async function sendViaResend(to: string, subject: string, html: string, replyTo?
       console.log('[Resend] Email sent to', to, '- ID:', data.id);
       return true;
     } else {
-      console.error('[Resend] Failed to send to', to, '- Status:', response.status, '- Error:', data.message);
+      console.error('[Resend] Failed to', to, '- Status:', response.status, '- Error:', data.message);
       return false;
     }
   } catch (error: any) {
-    console.error('[Resend] Error sending to', to, ':', error.message);
+    console.error('[Resend] Error:', error.message);
     return false;
   }
 }
 
 // ============================================================
-// METHOD 2: Gmail SMTP (might be blocked on some hosts)
+// METHOD 2: Gmail SMTP (may be blocked on Railway)
 // Can send to ANY email address
 // ============================================================
-
 async function sendViaGmailSmtp(to: string, subject: string, html: string, replyTo?: string): Promise<boolean> {
   const configs = [
-    { host: 'smtp.gmail.com', port: 465, secure: true, label: 'SMTP:465/SSL' },
-    { host: 'smtp.gmail.com', port: 587, secure: false, requireTLS: true, label: 'SMTP:587/STARTTLS' },
+    { host: 'smtp.gmail.com', port: 465, secure: true, label: '465/SSL' },
+    { host: 'smtp.gmail.com', port: 587, secure: false, requireTLS: true, label: '587/STARTTLS' },
   ];
 
   for (const config of configs) {
@@ -85,10 +82,7 @@ async function sendViaGmailSmtp(to: string, subject: string, html: string, reply
         host: config.host,
         port: config.port,
         secure: config.secure,
-        auth: {
-          user: GMAIL_USER,
-          pass: GMAIL_APP_PASSWORD,
-        },
+        auth: { user: GMAIL_USER, pass: GMAIL_APP_PASSWORD },
         connectionTimeout: 10000,
         greetingTimeout: 8000,
         socketTimeout: 10000,
@@ -110,41 +104,14 @@ async function sendViaGmailSmtp(to: string, subject: string, html: string, reply
       }
 
       const info = await transporter.sendMail(mailOptions as nodemailer.SendMailOptions);
-      console.log(`[Gmail ${config.label}] Email sent to`, to, '- MessageId:', info.messageId);
+      console.log(`[Gmail ${config.label}] Sent to`, to, '- MessageId:', info.messageId);
       transporter.close();
       return true;
     } catch (error: any) {
-      console.error(`[Gmail ${config.label}] Failed for`, to, ':', error.message);
+      console.error(`[Gmail ${config.label}] Failed:`, error.message);
     }
   }
-
-  console.error('[Gmail SMTP] All SMTP methods failed for', to);
   return false;
-}
-
-// ============================================================
-// SMART SEND: Try Gmail SMTP first (can send to anyone),
-// fall back to Resend API (HTTPS, only verified emails)
-// ============================================================
-async function smartSendEmail(
-  to: string,
-  subject: string,
-  html: string,
-  replyTo?: string
-): Promise<{ sent: boolean; method: string }> {
-  // Try Gmail SMTP first (can send to ANY email)
-  const smtpResult = await sendViaGmailSmtp(to, subject, html, replyTo);
-  if (smtpResult) {
-    return { sent: true, method: 'Gmail SMTP' };
-  }
-
-  // Fallback: Resend API (HTTPS - works everywhere, but only to verified emails)
-  const resendResult = await sendViaResend(to, subject, html, replyTo);
-  if (resendResult) {
-    return { sent: true, method: 'Resend API' };
-  }
-
-  return { sent: false, method: 'none' };
 }
 
 // ============================================================
@@ -166,9 +133,9 @@ export async function POST(request: NextRequest) {
 
     // Get shop email from settings
     const settings = await db.siteSetting.findUnique({ where: { id: 1 } });
-    const shopEmail = settings?.email || 'zitounalab1997@gmail.com';
+    const shopEmail = settings?.email || SHOP_EMAIL;
 
-    // Save order in database first (even if email fails, order is saved)
+    // Save order in database first
     const order = await db.order.create({
       data: {
         customerName,
@@ -182,11 +149,9 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // Build email HTML
+    // Build common HTML parts
     const itemsHtml = formatItemsHtml(items);
     const deliveryLabel = deliveryFee === 0 ? 'Gratuite' : `${deliveryFee} TND`;
-
-    // Build full address string
     const fullAddress = customerStreet && customerCity
       ? `${customerStreet}, ${customerCity}${customerRegion ? `, ${customerRegion}` : ''}${customerPostalCode ? ` ${customerPostalCode}` : ''}`
       : customerAddress || 'Non précisée';
@@ -202,9 +167,7 @@ export async function POST(request: NextRequest) {
             <th style="padding:10px 14px;text-align:right;border-bottom:2px solid #e5e7eb;">Total</th>
           </tr>
         </thead>
-        <tbody>
-          ${itemsHtml}
-        </tbody>
+        <tbody>${itemsHtml}</tbody>
       </table>`;
 
     const totalsHtml = `
@@ -218,7 +181,7 @@ export async function POST(request: NextRequest) {
       </table>`;
 
     // ==========================================
-    // Email 1: Shop notification
+    // Email 1: Shop notification (always via Resend)
     // ==========================================
     const shopEmailHtml = `
     <!DOCTYPE html>
@@ -291,37 +254,70 @@ export async function POST(request: NextRequest) {
     </html>`;
 
     // ==========================================
-    // SEND EMAILS - Shop first (Resend), then Customer (SMTP with Resend fallback)
+    // SEND EMAILS
     // ==========================================
+    const emailResults: Record<string, unknown> = {};
 
-    // Shop notification - use Resend API first (HTTPS, always works for verified email)
-    const shopResult = await smartSendEmail(
+    // 1. Shop notification - always via Resend API (HTTPS, works on Railway)
+    const shopSent = await sendViaResend(
       shopEmail,
       `Nouvelle commande #${order.id} — ${customerName}`,
       shopEmailHtml,
       customerEmail || undefined
     );
-    console.log('[SHOP EMAIL]', shopResult);
+    emailResults.shop = { sent: shopSent, method: shopSent ? 'Resend API' : 'failed' };
 
-    // Customer confirmation - try Gmail SMTP first, then Resend
-    let customerResult: { sent: boolean; method: string } = { sent: false, method: 'skipped' };
+    // 2. Customer confirmation - try Gmail SMTP first, then Resend fallback
     if (customerEmail) {
-      customerResult = await smartSendEmail(
+      // Try Gmail SMTP (can send to any email, but may be blocked on Railway)
+      const smtpSent = await sendViaGmailSmtp(
         customerEmail,
         `Confirmation de commande #${order.id} — Thunder 3D`,
         customerConfirmHtml,
         shopEmail
       );
-      console.log('[CUSTOMER EMAIL]', customerResult);
+
+      if (smtpSent) {
+        // SMTP worked! Customer got the email directly
+        emailResults.customer = { sent: true, method: 'Gmail SMTP' };
+      } else {
+        // SMTP failed (Railway blocks it) - send to shop owner via Resend
+        // The shop owner needs to forward this to the customer
+        const forwardSubject = `Confirmation commande #${order.id} — Transmettre à ${customerEmail}`;
+        const forwardHtml = `
+        <!DOCTYPE html>
+        <html>
+        <head><meta charset="utf-8"></head>
+        <body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,sans-serif;">
+          <div style="max-width:600px;margin:30px auto;">
+            <div style="background:#fef3c7;border:2px solid #f59e0b;border-radius:12px;padding:20px 24px;margin-bottom:20px;text-align:center;">
+              <p style="margin:0 0 8px;font-size:16px;font-weight:700;color:#92400e;">Confirmation client à transmettre</p>
+              <p style="margin:0;font-size:14px;color:#78350f;">Veuillez transférer cet email à : <strong style="color:#d97706;">${customerEmail}</strong></p>
+              <p style="margin:8px 0 0;font-size:12px;color:#92400e;">Cliquez sur "Transférer" dans votre client email et envoyez à ${customerEmail}</p>
+            </div>
+          </div>
+          ${customerConfirmHtml}
+        </body>
+        </html>`;
+
+        const forwardSent = await sendViaResend(
+          shopEmail,
+          forwardSubject,
+          forwardHtml
+        );
+        emailResults.customer = { 
+          sent: forwardSent, 
+          method: forwardSent ? 'Resend → Boutique (à transmettre)' : 'failed',
+          directDelivery: false,
+          customerEmail: customerEmail
+        };
+      }
     }
 
     return NextResponse.json({
       success: true,
       orderId: order.id,
-      emailStatus: {
-        shop: shopResult,
-        customer: customerResult,
-      }
+      emailStatus: emailResults,
     });
   } catch (error: any) {
     console.error('Error processing order:', error);
