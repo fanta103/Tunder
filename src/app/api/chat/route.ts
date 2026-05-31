@@ -6,11 +6,11 @@ const ZAI_API_KEY = 'Z.ai';
 // Keywords to responses mapping for rule-based fallback
 const ruleResponses: { keywords: string[]; response: string }[] = [
   {
-    keywords: ['livraison', 'livré', 'deliver', 'expédi', 'shipping', 'wsel', 'tawsel'],
+    keywords: ['livraison', 'livré', 'deliver', 'expédi', 'shipping', 'wsel', 'tawsel', 'frais de livraison', 'coûte la livraison', 'cout de livraison'],
     response: '⚡ La livraison est disponible dans toute la Tunisie !\n\n📍 Frais de livraison : 8 TND\n🆓 GRATUITE à Nabeul Centre, Soliman et Grombalia\n💰 Paiement à la livraison uniquement\n\nTu passes commande directement sur le site, on te livre chez toi !',
   },
   {
-    keywords: ['prix', 'combien', 'chtouwa', '9adeh', 'ghali', 'tarif', 'price', 'coût', 'cout'],
+    keywords: ['prix', 'chtouwa', '9adeh', 'ghali', 'tarif', 'price', 'coût', 'cout', 'combien ça coûte', 'combien ca coute'],
     response: '💰 Les prix varient selon le produit :\n\n🔑 Porte-clés : à partir de 8 TND\n🎁 Cadeaux personnalisés : 10-25 TND\n🏠 Décoration : 15-40 TND\n📱 Gadgets : 8-20 TND\n\nConsulte le catalogue sur le site pour les prix exacts ! Chaque produit a sa fiche détaillée.',
   },
   {
@@ -70,15 +70,18 @@ const ruleResponses: { keywords: string[]; response: string }[] = [
 function findRuleResponse(message: string): string | null {
   const lower = message.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-  // Score each rule by number of keyword matches
+  // Score each rule by number of keyword matches, with bonus for multi-word phrases
   let bestMatch: string | null = null;
   let bestScore = 0;
 
   for (const rule of ruleResponses) {
     let score = 0;
     for (const keyword of rule.keywords) {
-      if (lower.includes(keyword.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))) {
-        score++;
+      const normalizedKeyword = keyword.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (lower.includes(normalizedKeyword)) {
+        // Bonus for multi-word phrases (more specific match)
+        const wordCount = keyword.split(' ').length;
+        score += wordCount;
       }
     }
     if (score > bestScore) {
