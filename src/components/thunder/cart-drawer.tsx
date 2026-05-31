@@ -214,11 +214,24 @@ export function CartDrawer() {
                 <div className="space-y-3">
                   {cart.map((item) => (
                     <div key={`${item.id}-${item.color}`} className="flex gap-3 rounded-lg bg-card border border-border p-3">
-                      <img
-                        src={item.img}
-                        alt={item.name}
-                        className="h-16 w-16 rounded-md object-cover shrink-0"
-                      />
+                      {item.img && item.img.length > 0 ? (
+                        <img
+                          src={item.img}
+                          alt={item.name}
+                          className="h-16 w-16 rounded-md object-cover shrink-0"
+                          onError={(e) => {
+                            const target = e.target as HTMLImageElement;
+                            target.style.display = 'none';
+                            const fallback = target.nextElementSibling as HTMLElement;
+                            if (fallback) fallback.style.display = 'flex';
+                          }}
+                        />
+                      ) : null}
+                      <div
+                        className={`h-16 w-16 rounded-md shrink-0 items-center justify-center text-2xl ${item.img && item.img.length > 0 ? 'hidden' : 'flex'} bg-thunder-surface`}
+                      >
+                        {item.price === 0 ? '🎁' : '🖨️'}
+                      </div>
                       <div className="flex-1 min-w-0">
                         <h4 className="text-sm font-medium text-foreground truncate">{item.name}</h4>
                         {item.color !== 'default' && item.color !== 'Standard' && (

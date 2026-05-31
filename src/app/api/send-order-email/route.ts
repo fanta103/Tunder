@@ -174,9 +174,9 @@ export async function POST(request: NextRequest) {
     }
 
     // Email 2: Customer confirmation
-    // With onboarding@resend.dev, we can only send to the verified account email.
-    // We send the customer confirmation to the SHOP email with instructions to forward,
-    // AND we also try to send directly to the customer (in case domain is verified later).
+    // IMPORTANT: With onboarding@resend.dev, we can ONLY send to the account owner's verified email.
+    // To send directly to customers, you MUST verify a custom domain in Resend (e.g., thunder3d.eu.org).
+    // Until then, we send the customer confirmation to the SHOP email with a note to forward.
     if (customerEmail) {
       const customerConfirmHtml = `
       <!DOCTYPE html>
@@ -207,62 +207,67 @@ export async function POST(request: NextRequest) {
       </body>
       </html>`;
 
-      // Try sending directly to the customer email
-      // If the domain is not verified, this will fail silently and we fall back
+      // Try sending directly to customer first (works if domain is verified in Resend)
+      let directSendWorked = false;
       try {
         const customerEmailSent = await sendEmailViaResend(
           customerEmail,
           `Confirmation de commande #${order.id} — Thunder 3D`,
           customerConfirmHtml
         );
-
-        if (!customerEmailSent) {
-          // Direct send failed (likely due to unverified domain)
-          // Fallback: send the customer confirmation to the shop email
-          // with a note to forward it to the customer
-          console.warn('Direct customer email failed, sending via shop email fallback');
-          const fallbackHtml = `
-          <!DOCTYPE html>
-          <html>
-          <head><meta charset="utf-8"></head>
-          <body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,sans-serif;">
-            <div style="max-width:600px;margin:30px auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.08);">
-              <div style="background:#ef4444;padding:14px 30px;text-align:center;">
-                <p style="margin:0;color:#fff;font-size:14px;font-weight:600;">
-                  A TRANSFERER AU CLIENT : ${customerEmail}
-                </p>
-              </div>
-              <div style="background:linear-gradient(135deg,#f59e0b,#d97706);padding:28px 30px;text-align:center;">
-                <h1 style="margin:0;color:#fff;font-size:24px;font-weight:800;">Thunder 3D</h1>
-                <p style="margin:6px 0 0;color:#fff;opacity:0.9;font-size:14px;">Confirmation de commande #${order.id}</p>
-              </div>
-              <div style="padding:24px 30px;">
-                <p style="margin:0 0 16px;font-size:15px;color:#333;">Bonjour ${customerName},</p>
-                <p style="margin:0 0 20px;font-size:14px;color:#555;">Nous avons bien reçu votre commande ! Voici un récapitulatif :</p>
-                ${orderDetailsHtml}
-              </div>
-              <div style="padding:16px 30px;background:#f9fafb;border-top:1px solid #e5e7eb;">
-                ${totalsHtml}
-              </div>
-              <div style="padding:20px 30px;text-align:center;background:#fffbeb;border-top:1px solid #fde68a;">
-                <p style="margin:0 0 8px;font-size:14px;color:#92400e;font-weight:600;">Merci pour votre commande !</p>
-                <p style="margin:0;font-size:12px;color:#a16207;">Nous vous contacterons bientôt pour confirmer votre commande. Paiement à la livraison.</p>
-              </div>
-              <div style="padding:18px 30px;text-align:center;font-size:12px;color:#999;border-top:1px solid #eee;">
-                Thunder 3D — ${new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Tunis' })}
-              </div>
-            </div>
-          </body>
-          </html>`;
-
-          await sendEmailViaResend(
-            shopEmail,
-            `[A TRANSFERER] Confirmation commande #${order.id} pour ${customerEmail}`,
-            fallbackHtml
-          );
+        if (customerEmailSent) {
+          directSendWorked = true;
         }
       } catch (customerEmailError: any) {
-        console.error('Customer email send error:', customerEmailError);
+        console.error('Direct customer email error:', customerEmailError.message);
+      }
+
+      // If direct send failed, send to shop owner with forwarding instructions
+      if (!directSendWorked) {
+        console.warn('Direct customer email failed. Sending confirmation to shop email for forwarding.');
+        const fallbackHtml = `
+        <!DOCTYPE html>
+        <html>
+        <head><meta charset="utf-8"></head>
+        <body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,sans-serif;">
+          <div style="max-width:600px;margin:30px auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.08);">
+            <div style="background:#ef4444;padding:14px 30px;text-align:center;">
+              <p style="margin:0;color:#fff;font-size:14px;font-weight:600;">
+                A TRANSFERER AU CLIENT : ${customerEmail}
+              </p>
+            </div>
+            <div style="background:linear-gradient(135deg,#f59e0b,#d97706);padding:28px 30px;text-align:center;">
+              <h1 style="margin:0;color:#fff;font-size:24px;font-weight:800;">Thunder 3D</h1>
+              <p style="margin:6px 0 0;color:#fff;opacity:0.9;font-size:14px;">Confirmation de commande #${order.id}</p>
+            </div>
+            <div style="padding:24px 30px;">
+              <p style="margin:0 0 16px;font-size:15px;color:#333;">Bonjour ${customerName},</p>
+              <p style="margin:0 0 20px;font-size:14px;color:#555;">Nous avons bien reçu votre commande ! Voici un récapitulatif :</p>
+              ${orderDetailsHtml}
+            </div>
+            <div style="padding:16px 30px;background:#f9fafb;border-top:1px solid #e5e7eb;">
+              ${totalsHtml}
+            </div>
+            <div style="padding:20px 30px;text-align:center;background:#fffbeb;border-top:1px solid #fde68a;">
+              <p style="margin:0 0 8px;font-size:14px;color:#92400e;font-weight:600;">Merci pour votre commande !</p>
+              <p style="margin:0;font-size:12px;color:#a16207;">Nous vous contacterons bientôt pour confirmer votre commande. Paiement à la livraison.</p>
+            </div>
+            <div style="padding:18px 30px;text-align:center;font-size:12px;color:#999;border-top:1px solid #eee;">
+              Thunder 3D — ${new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Tunis' })}
+            </div>
+          </div>
+        </body>
+        </html>`;
+
+        try {
+          await sendEmailViaResend(
+            shopEmail,
+            `[A TRANSFERER AU CLIENT] Confirmation commande #${order.id} — ${customerEmail}`,
+            fallbackHtml
+          );
+        } catch (fallbackError: any) {
+          console.error('Fallback email also failed:', fallbackError.message);
+        }
       }
     }
 

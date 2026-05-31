@@ -71,12 +71,15 @@ export function PackSpeciale() {
       ? `Cadeau Gratuit - Porte-clés avec Nom "${personalizedName.trim()}"`
       : `Cadeau Gratuit - ${giftOption?.name || 'Marque-pages'}`;
 
+    // Use the emoji as a visual indicator since gift items don't have product images
+    const giftEmoji = selectedGift === 'porte-cles-nom' ? '🔑' : '🔖';
+
     addToCart({
       id: 0, // Special gift ID
       name: giftName,
       color: 'Cadeau',
       price: 0,
-      img: '',
+      img: '',  // Empty img triggers the emoji fallback in cart-drawer
     });
 
     setGiftAdded(true);
