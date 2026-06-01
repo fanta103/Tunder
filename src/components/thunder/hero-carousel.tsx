@@ -40,13 +40,10 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
       .map((cat) => {
         const catProds = categoryProducts.get(cat.id) || [];
         const firstProduct = catProds[0];
-        const colorCount = catProds.reduce((sum, p) => sum + (p.colors?.length || 0), 0);
-        const deliveryNote = cat.id === 'homedecor' ? ' — Édition limitée 🚀 Livraison gratuite' : '';
-
         return {
           img: firstProduct?.img || '',
           title: cat.name,
-          subtitle: `${catProds.map((p) => p.name).join(', ')}${deliveryNote}${colorCount > 0 ? ` — ${colorCount} couleurs` : ''}`,
+          subtitle: '',
           cat: cat.id,
         };
       });
@@ -94,10 +91,11 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
           className="absolute inset-0 cursor-pointer"
           onClick={() => handleSlideClick(carouselSlides[current].cat)}
         >
-          {/* Background image */}
-          <div
-            className="absolute inset-0 bg-cover bg-center"
-            style={{ backgroundImage: `url(${carouselSlides[current].img})` }}
+          {/* Background image - contain to fit without zoom/crop */}
+          <img
+            src={carouselSlides[current].img}
+            alt={carouselSlides[current].title}
+            className="absolute inset-0 w-full h-full object-contain bg-thunder-surface"
           />
           {/* Gradient overlay */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/20" />
