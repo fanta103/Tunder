@@ -202,3 +202,28 @@ Stage Summary:
 - Ville and Zone de livraison are merged into one Ville dropdown
 - Reels section loads from admin-uploaded videos (with ProductMedia fallback)
 - Images in dropdowns/thumbnails are smaller
+
+---
+Task ID: 8
+Agent: Main Agent
+Task: Chatbot derja tunisien, fix 3D sur mesure nav, fix reels images, bug fixes
+
+Work Log:
+- Updated chatbot system prompt to speak PRIMARILY in derja tunisien with detailed lexicon
+- Updated all 15 rule-based fallback responses from French to Tunisian derja
+- Updated chatbot greeting, quick actions, placeholder, loading indicator, error messages to derja
+- Fixed "3D sur Mesure" navbar button: now filters to custom3d category instead of scrolling to Contact
+- Changed reels images from object-cover to object-contain (no more zoom/crop)
+- Fixed reels auto-rotate: dependency bug (reels.length → reelsList.length)
+- Fixed footer delivery fee default: 7 → 8 TND
+- Hero carousel now displays subtitle (product names + color count)
+- Product grid: visibleCount resets when category/search changes
+- Pack speciale: gift items use Date.now() for unique IDs instead of static -1
+- Reels carousel: pauses on hover, resumes 5s after navigation arrow click
+- All changes pushed to GitHub and deployed to Vercel (thunder3d.vercel.app)
+
+Stage Summary:
+- Chatbot now speaks Tunisian derja by default
+- "3D sur Mesure" navigates to products (custom3d filter) not Contact
+- Reels images fit within frame without zoom
+- 7 bug fixes applied across the codebase
