@@ -8,7 +8,7 @@ export function Footer() {
   const email = settings?.email || '';
   const whatsapp = settings?.whatsapp || '';
   const freeZones = settings?.freeZones || 'Nabeul Centre, Soliman, Grombalia';
-  const deliveryFee = settings?.deliveryFee ?? 7;
+  const deliveryFee = settings?.deliveryFee ?? 8;
 
   return (
     <footer className="mt-auto border-t border-border bg-card/50">

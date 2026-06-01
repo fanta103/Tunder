@@ -75,7 +75,7 @@ export function PackSpeciale() {
     const giftEmoji = selectedGift === 'porte-cles-nom' ? '🔑' : '🔖';
 
     addToCart({
-      id: -1, // Special gift ID (negative to avoid collision with real products)
+      id: Date.now(), // Unique ID for each gift (avoids collision with real products and duplicate gifts)
       name: giftName,
       color: selectedGift === 'porte-cles-nom' ? `Nom: ${personalizedName.trim()}` : 'Marque-pages',
       price: 0,

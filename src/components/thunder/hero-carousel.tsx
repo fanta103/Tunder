@@ -111,6 +111,11 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
           <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white">
             {carouselSlides[current].title}
           </h2>
+          {carouselSlides[current].subtitle && (
+            <p className="text-xs sm:text-sm text-white/70 mt-1 line-clamp-2">
+              {carouselSlides[current].subtitle}
+            </p>
+          )}
         </div>
       </div>
 

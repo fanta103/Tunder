@@ -10,9 +10,9 @@ interface ChatMessage {
 }
 
 const quickActions = [
-  { icon: Gift, label: 'Idée cadeau', prompt: 'Je cherche une idée cadeau, pouvez-vous me conseiller ?' },
-  { icon: ShoppingCart, label: 'Commander', prompt: 'Comment passer commande sur Thunder 3D ?' },
-  { icon: Truck, label: 'Livraison', prompt: 'Quelles sont les informations sur la livraison ?' },
+  { icon: Gift, label: 'Idée cadeau', prompt: 'N7eb idée cadeau, t9der tsawebni?' },
+  { icon: ShoppingCart, label: 'Commander', prompt: 'Kifesh ta3mel commande 3al Thunder 3D?' },
+  { icon: Truck, label: 'Livraison', prompt: '9adeh livraison w kifesh?' },
 ];
 
 export function Chatbot() {
@@ -38,7 +38,7 @@ export function Chatbot() {
       setHasGreeted(true);
       setMessages([{
         role: 'assistant',
-        content: 'Hey! ⚡ Je suis ThunderBot, ton assistant Thunder 3D. Je peux t\'aider à choisir un produit, répondre à tes questions sur la livraison, ou te conseiller pour un cadeau. Comment je peux t\'aider ?',
+        content: '3aslema! ⚡ Ana ThunderBot, assistant Thunder 3D mte3kom. N9der na3wenek tchouf produit, nrepondilik 3al livraison, wela na3tik idée cadeau. Kifesh n3awnek? 😊',
       }]);
     }
   }, [isOpen, hasGreeted]);
@@ -73,7 +73,7 @@ export function Chatbot() {
     } catch {
       setMessages((prev) => [
         ...prev,
-        { role: 'assistant', content: 'Désolé, une erreur est survenue. Réessaie ou contacte-nous sur WhatsApp !' },
+        { role: 'assistant', content: 'Désolé, sar mochkla. Jarrab marra o5ra wela caberna 3al WhatsApp!' },
       ]);
     } finally {
       setIsLoading(false);
@@ -141,7 +141,7 @@ export function Chatbot() {
                 <div className="flex justify-start">
                   <div className="bg-card border border-border rounded-2xl rounded-bl-md px-4 py-3 flex items-center gap-2">
                     <Loader2 className="h-4 w-4 animate-spin text-thunder-accent" />
-                    <span className="text-xs text-thunder-dimmed">ThunderBot réfléchit...</span>
+                    <span className="text-xs text-thunder-dimmed">ThunderBot yefeker...</span>
                   </div>
                 </div>
               )}
@@ -172,7 +172,7 @@ export function Chatbot() {
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Écris ton message..."
+                placeholder="Ekteb hne..."
                 className="flex-1 h-9 px-3 rounded-full bg-background border border-border text-sm focus:outline-none focus:border-thunder-accent transition-colors"
                 disabled={isLoading}
               />

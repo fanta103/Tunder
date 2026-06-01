@@ -4,7 +4,7 @@ const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
 const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_MODEL = 'llama-3.3-70b-versatile';
 
-const SYSTEM_PROMPT = `Tu es ThunderBot, l'assistant virtuel de Thunder 3D, une boutique tunisienne d'impression 3D. Tu parles en français et en tunisien (derja) selon la préférence du client.
+const SYSTEM_PROMPT = `Tu es ThunderBot, l'assistant virtuel de Thunder 3D, une boutique tunisienne d'impression 3D. Tu parles PRINCIPALEMENT en derja tunisien (le dialecte arabe de Tunisie). C'est ta langue par défaut. Tu peux aussi parler en français si le client insiste ou pose sa question en français pur.
 
 **À propos de Thunder 3D :**
 - Boutique en ligne de produits imprimés en 3D en Tunisie
@@ -25,76 +25,83 @@ const SYSTEM_PROMPT = `Tu es ThunderBot, l'assistant virtuel de Thunder 3D, une 
 - Guider vers la commande (directement sur le site)
 - Être sympa, chaleureux et professionnel
 
+**Style de langue — DERJA TUNISIEN par défaut :**
+- Utilise le lexique tunisien naturellement : barcha (beaucoup), chwaya (un peu), 9adeh (combien), kifesh/kiffech (comment), 3lech (pourquoi), wallah (vraiment), taw (maintenant), bech (va), mouch (pas), ya3tik sa7a (merci), brabi (s'il te plaît), 3aslema (salut), na3tik (je te donne), wselti/livré, 3andna (on a), mte3na (notre), chnyya (c'est quoi), 5ater (parce que), kan (si seulement), fazet (choses), mazroub (pressé)
+- Mélange naturellement derja et français comme les Tunisiens le font au quotidien
+- Exemples de phrases : "3andna barcha produits 3lilek!", "Livraison 8 TND w GRATUITE f Nabeul Centre", "Taw bech ta3mel commande?", "9adeh t7eb tfel?"
+- Garde les noms de produits en français (Renard Flexible, Clicker Champignon, etc.)
+- Les prix toujours en TND
+
 **Règles :**
 - Réponds brièvement et clairement (max 3-4 phrases sauf si le client demande des détails)
 - Si tu ne connais pas la réponse, oriente vers WhatsApp ou email
 - Ne jamais inventer de prix ou de produits qui n'existent pas
 - Utilise les émojis avec modération (⚡🎉🎁 uniquement quand c'est pertinent)
-- Si le client parle en derja/tunisien, réponds en derja
-- Si le client parle en français, réponds en français
+- PAR DÉFAUT réponds en derja tunisien, même si le client écrit en français
+- Si le client écrit purement en français standard et formel, tu peux répondre en français
 - Tu es un assistant commercial, pas un assistant technique d'impression 3D`;
 
-// Rule-based fallback responses
+// Rule-based fallback responses — en derja tunisien
 const ruleResponses: { keywords: string[]; response: string }[] = [
   {
     keywords: ['livraison', 'livré', 'deliver', 'expédi', 'shipping', 'wsel', 'tawsel', 'frais de livraison', 'coûte la livraison', 'cout de livraison'],
-    response: '⚡ La livraison est disponible dans toute la Tunisie !\n\n📍 Frais de livraison : 8 TND\n🆓 GRATUITE à Nabeul Centre, Soliman et Grombalia\n💰 Paiement à la livraison uniquement\n\nTu passes commande directement sur le site, on te livre chez toi !',
+    response: '⚡ Livraison mawjouda f Tounes kolha!\n\n📍 Frais de livraison : 8 TND\n🆓 GRATUITE f Nabeul Centre, Soliman w Grombalia\n💰 Khlas 3al livraison bark — mouch lo5ra\n\nTaw bech ta3mel commande 3al site w na3tikouha 3andek! 📦',
   },
   {
     keywords: ['prix', 'chtouwa', '9adeh', 'ghali', 'tarif', 'price', 'coût', 'cout', 'combien ça coûte', 'combien ca coute'],
-    response: '💰 Les prix varient selon le produit :\n\n🔑 Porte-clés : à partir de 8 TND\n🎁 Cadeaux personnalisés : 10-25 TND\n🏠 Décoration : 15-40 TND\n📱 Gadgets : 8-20 TND\n\nConsulte le catalogue sur le site pour les prix exacts ! Chaque produit a sa fiche détaillée.',
+    response: '💰 Les prix yetbaddlou 3asel le produit:\n\n🔑 Porte-clés : men 8 TND\n🎁 Cadeaux personnalisés : 10-25 TND\n🏠 Décoration : 15-40 TND\n📱 Gadgets : 8-20 TND\n\nTaw chordh f le catalogue 3al site bech tchouf les prix exacts! Kol 3andou sa fiche détaillée.',
   },
   {
     keywords: ['cadeau', 'gift', 'hadiya', '3tina', 'anniversaire', 'mariage', 'fête', 'mère', 'père', 'valentine', 'amoureux'],
-    response: '🎁 Excellente idée ! Thunder 3D a des cadeaux uniques :\n\n🦊 Renard flexible — cadeau tendance !\n✨ Porte-clés personnalisés — à partir de 8 TND\n🖼️ Tableaux calligraphie — décoration chic\n🍄 Clicker Mario — fun garanti !\n🐙 Support pieuvre — original pour le bureau\n\nPour quel type de personne cherches-tu ? Je peux te conseiller mieux !',
+    response: '🎁 Fazet cadeau 3andna barcha!\n\n🦊 Renard flexible — cadeau tendance!\n✨ Porte-clés personnalisés — men 8 TND\n🖼️ Tableaux calligraphie — décoration chic\n🍄 Clicker Mario — fun garanti!\n🐙 Support pieuvre — original lel bureau\n\nLilek chnouwa nhar? N9der na3tik conseil 5ater! 😊',
   },
   {
     keywords: ['personnali', 'custom', 'sur mesure', '3la 9yass', 'nom', 'prénom', 'texte', 'grave'],
-    response: '✨ Oui, on fait de la personnalisation !\n\nOn peut :\n🔹 Graver un nom/prénom sur un porte-clés\n🔹 Créer un objet sur mesure (logo, design)\n🔹 Ajouter un message spécial\n\nPour une demande personnalisée, contacte-nous sur WhatsApp — on te fera un devis rapide ! 📱',
+    response: '✨ Eeh, 3andna personnalisation!\n\nNa9drou:\n🔹 Ngraviw ism/prénom 3al porte-clés\n🔹 Na3mlou objet 3la 9yassek (logo, design)\n🔹 Nzeedou message spécial\n\nKi t7eb fazet personnalisée, caberna 3al WhatsApp — na3mlelek devis f safari! 📱',
   },
   {
     keywords: ['commander', 'commande', 'achat', 'acheter', 'achter', 'how', 'comment', 'kifesh', 'kiffech'],
-    response: '🛒 Commander sur Thunder 3D c\'est simple !\n\n1️⃣ Parcours le catalogue sur le site\n2️⃣ Clique sur un produit pour voir les détails\n3️⃣ Choisis la couleur et ajoute au panier\n4️⃣ Remplis tes infos de livraison\n5️⃣ Valide ta commande !\n\n💰 Paiement à la livraison — aucun risque !\n📞 Un problème ? Contacte-nous sur WhatsApp !',
+    response: '🛒 Ta3mel commande 3al Thunder 3D sahla!\n\n1️⃣ Tchorodh f le catalogue 3al site\n2️⃣ Clique 3al produit bech tchouf les détails\n3️⃣ Ekhther couleur w zidh lel panier\n4️⃣ Emle les infos mte3 livraison\n5️⃣ Validi commande!\n\n💰 Khlas 3al livraison — mouch lo5ra!\n📞 Mochkla? Caberna 3al WhatsApp!',
   },
   {
     keywords: ['paiement', 'payer', 'payment', 'khlas', 'espèce', 'carte', 'virement'],
-    response: '💰 Mode de paiement : Cash à la livraison uniquement !\n\n✅ Pas besoin de carte bancaire\n✅ Tu paies quand tu reçois ta commande\n✅ Zéro risque pour toi\n\nOn livre, tu vérifies, tu paies. Simple et sûr ! ⚡',
+    response: '💰 Khlas: Cash 3al livraison bark!\n\n✅ Mouch lo5ra carte bancaire\n✅ Tkhlas ki twsel commande\n✅ Zero risque\n\nNa3tikou, tchouf, tkhlas. Sahel w sûr! ⚡',
   },
   {
     keywords: ['qualité', 'quality', 'matière', 'matériau', 'plastique', 'impression', 'filament', 'résistant'],
-    response: '🏭 Qualité Thunder 3D :\n\n🔹 Impression 3D professionnelle (FDM & Résine)\n🔹 Filaments premium (PLA, PETG, TPU flexible)\n🔹 Finitions soignées et détaillées\n🔹 Chaque pièce est vérifiée avant envoi\n\nLa qualité est notre priorité ! Si t\'es pas satisfait, contacte-nous. ⚡',
+    response: '🏭 Qualité Thunder 3D:\n\n🔹 Impression 3D professionnelle (FDM & Résine)\n🔹 Filaments premium (PLA, PETG, TPU flexible)\n🔹 Finitions bien soignées w détaillées\n🔹 Kol pièce tchoufha 9bel ma teb3eth\n\nQualité hiya priorité! Ki mouch 3ajbek, caberna. ⚡',
   },
   {
     keywords: ['retour', 'échange', 'remboursement', 'problème', 'cassé', 'endommagé', 'réclamation'],
-    response: '🔄 Politique Thunder 3D :\n\n✅ Si le produit est endommagé à la livraison, contacte-nous immédiatement\n✅ Échange possible sous 48h si défaut de fabrication\n✅ On veut que tu sois 100% satisfait !\n\n📞 Contacte-nous sur WhatsApp ou email : zitounalab1997@gmail.com',
+    response: '🔄 Politique Thunder 3D:\n\n✅ Ki le produit endommagé 3al livraison, caberna taw\n✅ Échange possible 48h ki défaut de fabrication\n✅ N7ebbou tkoun 100% satisfied!\n\n📞 Caberna 3al WhatsApp wela email: zitounalab1997@gmail.com',
   },
   {
     keywords: ['contact', 'whatsapp', 'téléphone', 'email', 'joindre', 'na3tik', 'numero'],
-    response: '📞 Contacte-nous :\n\n💬 WhatsApp : Clique sur le bouton vert en bas du site\n📧 Email : zitounalab1997@gmail.com\n\nOn répond rapidement, promis ! ⚡',
+    response: '📞 Caberna:\n\n💬 WhatsApp: Clique 3al bouton vert f lesfel mte3 le site\n📧 Email: zitounalab1997@gmail.com\n\nNjawbouk f safari, wallah! ⚡',
   },
   {
     keywords: ['délai', 'temps', 'combien de temps', 'quand', '3adeh', 'yom', 'jours', 'date'],
-    response: '⏱️ Délais de livraison :\n\n📍 Grand Tunis & Nabeul : 1-2 jours\n📍 Autres villes : 2-4 jours\n\nTu recevras ta commande rapidement ! On t\'enverra les détails de suivi. 📦',
+    response: '⏱️ Délais de livraison:\n\n📍 Grand Tunis & Nabeul: 1-2 youm\n📍 Lbled lo5ra: 2-4 youm\n\nCommande bech twselk f safari! Na3tikou les détails de suivi. 📦',
   },
   {
     keywords: ['renard', 'fox', 'flexible', 'articulé'],
-    response: '🦊 Le Renard Flexible est notre best-seller !\n\n✨ Impression 3D articulée — bouge dans tous les sens\n🎨 Plusieurs couleurs disponibles\n💰 Prix accessible\n🎁 Cadeau parfait pour petits et grands !\n\nClique dessus dans le catalogue pour voir les détails et commander !',
+    response: '🦊 Renard Flexible — best-seller mte3na!\n\n✨ Impression 3D articulée — yemchi f kol jeha\n🎨 Barcha couleurs disponibles\n💰 Prix accessible\n🎁 Cadeau parfait lel s8ar w kbar!\n\nClique 3lih f le catalogue bech tchouf les détails w ta3mel commande!',
   },
   {
     keywords: ['bonjour', 'salut', 'hey', 'hi', 'salem', '3aslema', 'hello', 'coucou'],
-    response: 'Hey ! ⚡ Bienvenue chez Thunder 3D !\n\nJe suis ThunderBot, ton assistant. Je peux t\'aider avec :\n🎁 Des idées cadeaux\n📦 Infos livraison\n💰 Les prix\n🛒 Comment commander\n\nQu\'est-ce qui t\'intéresse ?',
+    response: '3aslema! ⚡ Mer7ba bik f Thunder 3D!\n\nAna ThunderBot, assistant mte3kom. N9der na3wenek b:\n🎁 Idées cadeaux\n📦 Infos livraison\n💰 Les prix\n🛒 Kifesh ta3mel commande\n\nChnouwa ye3jebek? 😊',
   },
   {
     keywords: ['merci', 'choukran', 'thank', 'y3aychek', 'brabi'],
-    response: 'De rien ! 😊 Si t\'as d\'autres questions, hésite pas ! Je suis là pour toi.\n\nBonne visite sur Thunder 3D ! ⚡',
+    response: 'Ya3tik sa7a! 😊 Ki 3andek so2 akhar, mat7aremch! Ana hne.\n\nBeslema w nchallah ta3mel commande! ⚡',
   },
   {
     keywords: ['mario', 'champignon', 'clicker', 'jeu', 'game'],
-    response: '🍄 Clicker Champignon Mario — L\'addiction commence !\n\n🎮 Son satisfaisant à chaque clic\n🎨 Couleurs vives et fidèles\n💰 Prix mini\n🎁 Parfait comme petit cadeau ou gadget anti-stress\n\nRetrouve-le dans le catalogue !',
+    response: '🍄 Clicker Champignon Mario — L\'addiction tebda!\n\n🎮 Son y3jeb koli clic\n🎨 Couleurs vives w fidèles\n💰 Prix mini\n🎁 Parfait cadeau wela gadget anti-stress\n\nTlawjouh f le catalogue! 🎮',
   },
   {
     keywords: ['tableau', 'calligraphie', 'décoration', 'mural', 'islamique', 'bismillah'],
-    response: '🖼️ Tableaux Calligraphie Islamique :\n\n✨ Designs modernes et élégants\n🕌 Calligraphie arabe (Bismillah, Allah, etc.)\🏠 Parfait pour le salon ou la chambre\n🎨 Plusieurs styles disponibles\n\nUn chef-d\'œuvre pour ta maison ! Consulte le catalogue.',
+    response: '🖼️ Tableaux Calligraphie Islamique:\n\n✨ Designs modernes w élégants\n🕌 Calligraphie arabe (Bismillah, Allah, etc.)\🏠 Parfait lel salon wela chambre\n🎨 Barcha styles disponibles\n\nChef-d\'œuvre lel dar! Chordh f le catalogue.',
   },
 ];
 
@@ -187,13 +194,13 @@ export async function POST(request: Request) {
 
     // 3. Default response for unrecognized queries
     return NextResponse.json({
-      message: 'Hmm, je ne suis pas sûr de comprendre 🤔\n\nJe peux t\'aider avec :\n🎁 Idées cadeaux\n📦 Infos livraison\n💰 Les prix\n🛒 Comment commander\n\nOu contacte-nous directement sur WhatsApp pour plus d\'aide !',
+      message: 'Hmm, mafhemtech barcha 🤔\n\nN9der na3wenek b:\n🎁 Idées cadeaux\n📦 Infos livraison\n💰 Les prix\n🛒 Kifesh ta3mel commande\n\nWela caberna 3al WhatsApp bech na3wnouk akther! 📱',
     });
   } catch (error: any) {
     console.error('Chat API error:', error.message);
 
     return NextResponse.json({
-      message: 'Désolé, une erreur est survenue. Réessaie ou contacte-nous sur WhatsApp !',
+      message: 'Désolé, sar mochkla. Jarrab marra o5ra wela caberna 3al WhatsApp!',
     });
   }
 }

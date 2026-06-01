@@ -74,6 +74,7 @@ export function ReelsSection() {
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const [playingReel, setPlayingReel] = useState<number | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
 
   // Load reels from admin-managed API, fallback to auto-generated from product media
   const reelsList = useMemo<Reel[]>(() => {
@@ -104,9 +105,9 @@ export function ReelsSection() {
     };
   }, [reelsList, checkScroll]);
 
-  // Auto-rotate carousel
+  // Auto-rotate carousel (pauses on hover/interaction)
   useEffect(() => {
-    if (reels.length === 0) return;
+    if (reelsList.length === 0 || isPaused) return;
     const el = scrollRef.current;
     if (!el) return;
 
@@ -124,11 +125,12 @@ export function ReelsSection() {
     }, 3000);
 
     return () => clearInterval(interval);
-  }, [reelsList]);
+  }, [reelsList, isPaused]);
 
   const scroll = (direction: 'left' | 'right') => {
     const el = scrollRef.current;
     if (!el) return;
+    setIsPaused(true);
     const cardWidth = el.querySelector('.reel-card')?.clientWidth || 160;
     const gap = 12;
     const scrollAmount = (cardWidth + gap) * 2;
@@ -136,6 +138,8 @@ export function ReelsSection() {
       left: direction === 'left' ? -scrollAmount : scrollAmount,
       behavior: 'smooth',
     });
+    // Resume auto-scroll after 5 seconds of inactivity
+    setTimeout(() => setIsPaused(false), 5000);
   };
 
   const handleVideoError = (index: number) => {
@@ -188,7 +192,10 @@ export function ReelsSection() {
       </div>
 
       {/* Rotating carousel */}
-      <div className="relative group/carousel">
+      <div className="relative group/carousel"
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+      >
         <div
           ref={scrollRef}
           className="flex gap-3 sm:gap-4 overflow-x-auto pb-2 snap-x snap-mandatory"
@@ -216,7 +223,7 @@ export function ReelsSection() {
               {reel.type === 'video' ? (
                 <video
                   src={reel.url}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain bg-black"
                   muted
                   loop
                   playsInline
@@ -229,7 +236,7 @@ export function ReelsSection() {
                 <img
                   src={reel.url}
                   alt={reel.title}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain bg-thunder-surface"
                   loading="lazy"
                   onError={(e) => {
                     const target = e.target as HTMLImageElement;

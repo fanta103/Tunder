@@ -39,6 +39,11 @@ export function ProductGrid() {
   // Convert products
   const products = useMemo(() => rawProducts.map(toProduct), [rawProducts]);
 
+  // Reset visible count when category or search changes
+  useEffect(() => {
+    setVisibleCount(8);
+  }, [selectedCategory, searchQuery]);
+
   // Initialize stock from server data
   useEffect(() => {
     if (rawProducts.length > 0) {

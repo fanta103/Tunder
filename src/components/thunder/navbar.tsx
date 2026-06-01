@@ -46,8 +46,6 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
       onHomeClick();
     } else if (id === 'contact') {
       onContactClick();
-    } else if (id === 'custom3d') {
-      onContactClick();
     } else {
       setSelectedCategory(id);
       // Scroll to products section
