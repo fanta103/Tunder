@@ -32,12 +32,16 @@ export function ContactSection() {
       toast.error('Veuillez remplir tous les champs');
       return;
     }
-    const subject = encodeURIComponent(`Contact — Thunder 3D`);
-    const body = encodeURIComponent(
-      `Nom : ${name}\nTéléphone : ${phone}\nGouvernorat : ${governorate}\n\nMessage :\n${message}`
-    );
-    window.open(`mailto:${email}?subject=${subject}&body=${body}`);
-    toast.success('Message préparé !');
+    // Send via WhatsApp (more reliable than mailto on mobile)
+    const whatsappMessage = `Bonjour Thunder 3D !\n\nNom : ${name}\nTéléphone : ${phone}\nGouvernorat : ${governorate}\n\nMessage :\n${message}`;
+    const url = `${whatsappUrl || 'https://wa.me/21650036264'}?text=${encodeURIComponent(whatsappMessage)}`;
+    window.open(url, '_blank');
+    toast.success('Message envoyé via WhatsApp !');
+    // Reset form
+    setName('');
+    setPhone('');
+    setGovernorate('');
+    setMessage('');
   };
 
   return (
@@ -108,10 +112,10 @@ export function ContactSection() {
 
           <Button
             type="submit"
-            className="w-full bg-thunder-accent hover:bg-thunder-accent-light text-white gap-2 h-9 sm:h-10 text-sm"
+            className="w-full bg-green-600 hover:bg-green-700 text-white gap-2 h-9 sm:h-10 text-sm"
           >
             <Send className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            Envoyer
+            Envoyer via WhatsApp
           </Button>
         </motion.form>
 

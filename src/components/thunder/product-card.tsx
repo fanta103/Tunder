@@ -41,7 +41,7 @@ export function ProductCard({ product }: ProductCardProps) {
     addToCart({
       id: product.id,
       name: product.name,
-      color: defaultColor.id,
+      color: defaultColor.name,
       price: product.price,
       img: defaultColor.img,
     });
@@ -123,7 +123,7 @@ export function ProductCard({ product }: ProductCardProps) {
         {!isOutOfStock && (
           <Button
             size="icon"
-            className="absolute bottom-1.5 right-1.5 sm:bottom-2 sm:right-2 h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-thunder-accent hover:bg-thunder-accent-light text-white opacity-80 sm:opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+            className="absolute bottom-1.5 right-1.5 sm:bottom-2 sm:right-2 h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-thunder-accent hover:bg-thunder-accent-light text-white opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
             onClick={handleAddToCart}
             aria-label={`Ajouter ${product.name} au panier`}
           >

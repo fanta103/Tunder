@@ -75,9 +75,9 @@ export function PackSpeciale() {
     const giftEmoji = selectedGift === 'porte-cles-nom' ? '🔑' : '🔖';
 
     addToCart({
-      id: 0, // Special gift ID
+      id: -1, // Special gift ID (negative to avoid collision with real products)
       name: giftName,
-      color: 'Cadeau',
+      color: selectedGift === 'porte-cles-nom' ? `Nom: ${personalizedName.trim()}` : 'Marque-pages',
       price: 0,
       img: '',  // Empty img triggers the emoji fallback in cart-drawer
     });

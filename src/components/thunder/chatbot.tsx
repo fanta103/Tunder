@@ -96,7 +96,7 @@ export function Chatbot() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-20 right-3 sm:bottom-24 sm:right-6 z-50 w-[calc(100vw-1.5rem)] sm:w-96 h-[70vh] sm:h-[500px] flex flex-col rounded-2xl border border-border bg-background shadow-2xl overflow-hidden"
+            className="fixed bottom-24 right-3 sm:bottom-28 sm:right-6 z-50 w-[calc(100vw-1.5rem)] sm:w-96 h-[70vh] sm:h-[500px] flex flex-col rounded-2xl border border-border bg-background shadow-2xl overflow-hidden"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 bg-thunder-accent text-white">
@@ -191,7 +191,7 @@ export function Chatbot() {
       {/* Floating Button */}
       <motion.button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-20 right-3 sm:bottom-24 sm:right-6 z-50 h-12 w-12 sm:h-14 sm:w-14 rounded-full bg-thunder-accent text-white shadow-lg hover:bg-thunder-accent-light transition-all flex items-center justify-center"
+        className="fixed bottom-24 right-3 sm:bottom-28 sm:right-6 z-50 h-12 w-12 sm:h-14 sm:w-14 rounded-full bg-thunder-accent text-white shadow-lg hover:bg-thunder-accent-light transition-all flex items-center justify-center"
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.95 }}
         aria-label="Ouvrir le chat"

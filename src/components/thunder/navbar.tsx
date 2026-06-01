@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Zap, Search, ShoppingCart, Menu, X, Settings, Home, KeyRound, Gift, Paintbrush, Cpu, PenTool, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,6 +27,19 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
   const { getCartCount, setCartOpen, searchQuery, setSearchQuery, mobileSidebarOpen, setMobileSidebarOpen, setAdminOpen, setSelectedCategory } = useStore();
   const cartCount = getCartCount();
   const [searchFocused, setSearchFocused] = useState(false);
+  const navRef = useRef<HTMLDivElement>(null);
+
+  // Close mobile nav on outside click
+  useEffect(() => {
+    if (!mobileSidebarOpen) return;
+    const handleClick = (e: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        setMobileSidebarOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [mobileSidebarOpen, setMobileSidebarOpen]);
 
   const handleNavClick = (id: string) => {
     if (id === 'home') {
@@ -44,7 +57,7 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-xl transition-theme">
+    <header ref={navRef} className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-xl transition-theme">
       <div className="mx-auto flex h-14 sm:h-16 max-w-7xl items-center gap-1 sm:gap-2 px-2 sm:px-4">
         {/* Mobile hamburger */}
         <Button
