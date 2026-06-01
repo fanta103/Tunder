@@ -68,9 +68,7 @@ export function TestimonialsSection() {
           <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-foreground mb-2 sm:mb-3">
             Achnouwa <span className="text-thunder-accent">Y9oulou 3lina?</span>
           </h2>
-          <p className="text-xs sm:text-sm text-thunder-dimmed max-w-lg mx-auto px-4">
-            Avis 7a9i9iyyin m3a clients mte3na. Ye7bbo produits 3D mte3na f tounes kolha.
-          </p>
+
         </motion.div>
       </div>
 
