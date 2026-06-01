@@ -18,7 +18,7 @@ const testimonials: Testimonial[] = [
     name: 'Ahmed B.',
     avatar: 'A',
     rating: 5,
-    text: 'Le renard wallah hchouma! S7i7 l9itou, les articulations yemshou mli7. Binti mazlet tlawej bih w mat7ebch yji men yedha. Ystahel koll 3lech!',
+    text: 'Qualité mte3 l\'impression 3jbethni barcha ya3tikoum sa7a!',
     product: 'Renard Flexible',
   },
   {
@@ -26,15 +26,15 @@ const testimonials: Testimonial[] = [
     name: 'Syrine M.',
     avatar: 'S',
     rating: 5,
-    text: 'Jibt tableau calligraphie, raw3a 3la 7sab! Rendu chic w mlawem f bit el meida. Koul me3a3da tji tgoul hda. Ken n9der njib we7d okhr!',
-    product: 'Tableau Islamique Calligraphie',
+    text: 'Tirelire Bateau Pirate Master piece vraiment Top!',
+    product: 'Tirelire Bateau Pirate',
   },
   {
     id: 3,
     name: 'Youssef K.',
     avatar: 'Y',
     rating: 5,
-    text: 'Support pieuvre s3iib chwaya! N3mlou f bureau w zouz collègues 3andhom el même. Qualité mawjouda, prix mahouch ghali. Lawej a3leh 3leya!',
+    text: 'Madhabiya kan tzidou fazat o5rin mta3 anime!',
     product: 'Support Pieuvre Articulé',
   },
   {
@@ -42,7 +42,7 @@ const testimonials: Testimonial[] = [
     name: 'Nour E.',
     avatar: 'N',
     rating: 4,
-    text: 'Clicker Mario haka l3ada! Les couleurs zwinin w son yra7nech. Jibt we7d, rja3t jibt tlaata. Mat9derch t7ebes! Chwaya s8ir ama m3alech.',
+    text: 'Clicker champignon chi5t 3laha!',
     product: 'Clicker Champignon Mario',
   },
 ];
