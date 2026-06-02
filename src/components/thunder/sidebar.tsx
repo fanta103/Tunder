@@ -1,6 +1,6 @@
 'use client';
 
-import { LayoutGrid, KeyRound, Gift, Paintbrush, Cpu, PenTool, Truck } from 'lucide-react';
+import { LayoutGrid, KeyRound, Gift, Paintbrush, Cpu, PenTool, Truck, Home, Sparkles, Star } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
 import { cn } from '@/lib/utils';
@@ -14,6 +14,9 @@ const iconMap: Record<string, React.ElementType> = {
   Paintbrush,
   Cpu,
   PenTool,
+  Home,
+  Sparkles,
+  Star,
 };
 
 export function Sidebar() {

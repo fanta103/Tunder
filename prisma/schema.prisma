@@ -109,3 +109,14 @@ model Order {
 
   @@map("orders")
 }
+
+model ProductReview {
+  id        Int      @id @default(autoincrement())
+  productId Int
+  name      String
+  rating    Int      // 1-5
+  comment   String
+  createdAt DateTime @default(now())
+
+  @@map("product_reviews")
+}

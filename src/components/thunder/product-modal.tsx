@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Minus, Plus, ShoppingCart, Mail, Truck, Shield, CreditCard, ChevronLeft, ChevronRight, ZoomIn, MessageCircle, Film, Loader2, CheckCircle, User, Phone, MapPin, Building, Hash, MailOpen } from 'lucide-react';
+import { Minus, Plus, ShoppingCart, Mail, Truck, Shield, CreditCard, ChevronLeft, ChevronRight, ZoomIn, MessageCircle, Film, Loader2, CheckCircle, User, Phone, MapPin, Building, Hash, MailOpen, Star, Send } from 'lucide-react';
 import { Product } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
@@ -68,6 +68,16 @@ export function ProductModal() {
   const [quantity, setQuantity] = useState(1);
   const [mediaIndex, setMediaIndex] = useState(0);
   const [isZoomed, setIsZoomed] = useState(false);
+  const [customization, setCustomization] = useState('');
+
+  // Review state
+  const [showReviewForm, setShowReviewForm] = useState(false);
+  const [reviewName, setReviewName] = useState('');
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviews, setReviews] = useState<{ id: number; name: string; rating: number; comment: string; createdAt: string }[]>([]);
+  const [reviewsLoaded, setReviewsLoaded] = useState(false);
 
   // Email order form state
   const [showEmailForm, setShowEmailForm] = useState(false);
@@ -83,6 +93,13 @@ export function ProductModal() {
     setQuantity(1);
     setMediaIndex(0);
     setIsZoomed(false);
+    setCustomization('');
+    setShowReviewForm(false);
+    setReviewName('');
+    setReviewRating(5);
+    setReviewComment('');
+    setReviews([]);
+    setReviewsLoaded(false);
     setShowEmailForm(false);
     setEmailSent(false);
     setBilling(emptyBilling);
@@ -127,6 +144,50 @@ export function ProductModal() {
     setBilling({ ...billing, [field]: value });
   };
 
+  const loadReviews = async () => {
+    if (reviewsLoaded || !product) return;
+    try {
+      const res = await fetch(`/api/reviews?productId=${product.id}`);
+      if (res.ok) {
+        const data = await res.json();
+        setReviews(data);
+      }
+    } catch {}
+    setReviewsLoaded(true);
+  };
+
+  const handleSubmitReview = async () => {
+    if (!reviewName.trim() || !reviewComment.trim()) {
+      toast.error('Veuillez remplir votre nom et commentaire');
+      return;
+    }
+    setReviewSubmitting(true);
+    try {
+      const res = await fetch('/api/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          productId: product.id,
+          name: reviewName.trim(),
+          rating: reviewRating,
+          comment: reviewComment.trim(),
+        }),
+      });
+      if (!res.ok) throw new Error('Erreur');
+      const newReview = await res.json();
+      setReviews([newReview, ...reviews]);
+      setReviewName('');
+      setReviewComment('');
+      setReviewRating(5);
+      setShowReviewForm(false);
+      toast.success('Merci pour votre avis !');
+    } catch {
+      toast.error('Erreur lors de l\'envoi de l\'avis');
+    } finally {
+      setReviewSubmitting(false);
+    }
+  };
+
   const handleAddToCart = () => {
     if (isOutOfStock) return;
     if (product.colors && product.colors.length > 0 && !selectedColor) {
@@ -146,14 +207,16 @@ export function ProductModal() {
         color: cn,
         price: product.price,
         img: colorObj?.img ?? product.img,
+        customization: customization || undefined,
       });
     }
-    toast.success(`${quantity}× "${product.name}" (${cn}) ajouté au panier`);
+    toast.success(`${quantity}× "${product.name}" (${cn})${customization ? ` — "${customization}"` : ''} ajouté au panier`);
     setSelectedProductId(null);
   };
 
   const handleWhatsAppOrder = () => {
-    const message = `Bonjour ! Je souhaite commander :\n\n• ${product.name}\n• Couleur : ${colorName}\n• Quantité : ${quantity}\n• Prix unitaire : ${product.price} TND\n• Total : ${itemTotal} TND\n\nMerci !`;
+    const customText = customization ? `\n• Personnalisation : ${customization}` : '';
+    const message = `Bonjour ! Je souhaite commander :\n\n• ${product.name}\n• Couleur : ${colorName}\n• Quantité : ${quantity}\n• Prix unitaire : ${product.price} TND\n• Total : ${itemTotal} TND${customText}\n\nMerci !`;
     const whatsappUrl = settings?.whatsappUrl || `https://wa.me/21650036264`;
     window.open(`${whatsappUrl}?text=${encodeURIComponent(message)}`, '_blank');
   };
@@ -388,6 +451,23 @@ export function ProductModal() {
               </div>
             )}
 
+            {/* Customization input — shown for custom3d products and products with customizable description */}
+            {(product.cat === 'custom3d' || product.desc.toLowerCase().includes('personnali') || product.desc.toLowerCase().includes('sur mesure') || product.desc.toLowerCase().includes('custom') || product.desc.toLowerCase().includes('grav') || product.name.toLowerCase().includes('personnali')) && (
+              <div className="space-y-2">
+                <Label className="text-xs font-medium text-thunder-dimmed flex items-center gap-1">
+                  ✏️ Personnalisation
+                </Label>
+                <Input
+                  placeholder="Ex: Nom, prénom, message à graver..."
+                  value={customization}
+                  onChange={(e) => setCustomization(e.target.value)}
+                  className="h-9 text-sm bg-card border-thunder-accent/20 focus:border-thunder-accent"
+                  maxLength={50}
+                />
+                <p className="text-[10px] text-thunder-dimmed">Max 50 caractères — sera imprimé/gravé sur votre produit</p>
+              </div>
+            )}
+
             {/* Quantity */}
             <div className="space-y-2">
               <span className="text-xs font-medium text-thunder-dimmed">Quantité</span>
@@ -416,6 +496,99 @@ export function ProductModal() {
 
             {/* Description */}
             <p className="text-sm text-thunder-dimmed leading-relaxed">{product.desc}</p>
+
+            {/* Reviews Section */}
+            <div className="space-y-3 pt-1">
+              <div className="flex items-center justify-between">
+                <button
+                  onClick={() => { loadReviews(); }}
+                  className="flex items-center gap-1.5 text-xs font-medium text-thunder-accent hover:underline"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  Avis clients ({reviews.length})
+                </button>
+                <button
+                  onClick={() => setShowReviewForm(!showReviewForm)}
+                  className="flex items-center gap-1 text-xs font-medium text-thunder-accent hover:underline"
+                >
+                  <Star className="h-3.5 w-3.5" />
+                  Laisser un avis
+                </button>
+              </div>
+
+              {/* Review Form */}
+              {showReviewForm && (
+                <div className="rounded-lg border border-border bg-card/50 p-3 space-y-2">
+                  <Input
+                    placeholder="Votre nom"
+                    value={reviewName}
+                    onChange={(e) => setReviewName(e.target.value)}
+                    className="h-8 text-xs bg-card"
+                  />
+                  <div className="flex items-center gap-1">
+                    <span className="text-xs text-thunder-dimmed mr-1">Note :</span>
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <button
+                        key={s}
+                        onClick={() => setReviewRating(s)}
+                        className="focus:outline-none"
+                      >
+                        <Star
+                          className={`h-4 w-4 transition-colors ${s <= reviewRating ? 'text-amber-400 fill-amber-400' : 'text-muted-foreground/30'}`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                  <Input
+                    placeholder="Votre commentaire..."
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.target.value)}
+                    className="h-8 text-xs bg-card"
+                  />
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      className="h-7 text-xs bg-thunder-accent hover:bg-thunder-accent-light text-white gap-1"
+                      onClick={handleSubmitReview}
+                      disabled={reviewSubmitting}
+                    >
+                      {reviewSubmitting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
+                      Envoyer
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-xs text-thunder-dimmed"
+                      onClick={() => setShowReviewForm(false)}
+                    >
+                      Annuler
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {/* Reviews List */}
+              {reviews.length > 0 && (
+                <div className="space-y-2 max-h-40 overflow-y-auto">
+                  {reviews.map((r) => (
+                    <div key={r.id} className="rounded-md border border-border bg-card/30 p-2.5">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-xs font-medium text-foreground">{r.name}</span>
+                        <div className="flex gap-0.5">
+                          {[1, 2, 3, 4, 5].map((s) => (
+                            <Star
+                              key={s}
+                              className={`h-3 w-3 ${s <= r.rating ? 'text-amber-400 fill-amber-400' : 'text-muted-foreground/20'}`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      <p className="text-xs text-thunder-dimmed leading-relaxed">{r.comment}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {/* Email Order Form */}
             {showEmailForm && !emailSent && (

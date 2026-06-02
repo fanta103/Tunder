@@ -96,10 +96,11 @@ export function ProductGrid() {
   const mobileCategories = useMemo(() => {
     const emojiMap: Record<string, string> = {
       keychain: '🔑',
-      gifts: '🎁',
       homedecor: '🎨',
       gadgets: '⚙️',
       custom3d: '🛠️',
+      Speciale: '✨',
+      Anime: '⭐',
     };
     return [
       { id: 'all', name: 'Tous' },

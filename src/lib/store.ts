@@ -8,6 +8,7 @@ export interface CartItem {
   price: number;
   img: string;
   quantity: number;
+  customization?: string;
 }
 
 interface StoreState {
@@ -63,11 +64,12 @@ export const useStore = create<StoreState>()(
       addToCart: (item) => {
         const { cart, decreaseStock } = get();
         try {
-          const existing = cart.find((c) => c.id === item.id && c.color === item.color);
+          const itemKey = `${item.id}-${item.color}-${item.customization || ''}`;
+          const existing = cart.find((c) => `${c.id}-${c.color}-${c.customization || ''}` === itemKey);
           if (existing) {
             set({
               cart: cart.map((c) =>
-                c.id === item.id && c.color === item.color
+                `${c.id}-${c.color}-${c.customization || ''}` === itemKey
                   ? { ...c, quantity: c.quantity + 1 }
                   : c
               ),
@@ -85,7 +87,7 @@ export const useStore = create<StoreState>()(
         const item = cart.find((c) => c.id === id && c.color === color);
         if (item) {
           set({
-            cart: cart.filter((c) => !(c.id === id && c.color === color)),
+            cart: cart.filter((c) => !(c.id === id && c.color === color && (c.customization || '') === (item.customization || ''))),
             stock: {
               ...stock,
               [id]: (stock[id] ?? 10) + item.quantity,

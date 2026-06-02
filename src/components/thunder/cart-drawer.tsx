@@ -258,6 +258,9 @@ export function CartDrawer() {
                         {item.color !== 'default' && item.color !== 'Standard' && (
                           <p className="text-xs text-thunder-dimmed">{item.color}</p>
                         )}
+                        {item.customization && (
+                          <p className="text-xs text-thunder-accent truncate">✏️ {item.customization}</p>
+                        )}
                         <div className="flex items-center gap-2 mt-1">
                           <div className="flex items-center gap-1">
                             <Button

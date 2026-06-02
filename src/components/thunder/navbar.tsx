@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Zap, Search, ShoppingCart, Menu, X, Settings, Home, KeyRound, Gift, Paintbrush, Cpu, PenTool, Phone } from 'lucide-react';
+import { Zap, Search, ShoppingCart, Menu, X, Settings, Home, KeyRound, Gift, Paintbrush, Cpu, PenTool, Phone, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -15,11 +15,12 @@ interface NavbarProps {
 
 const navItems = [
   { id: 'home', label: 'Accueil', icon: Home },
-  { id: 'keychain', label: 'Porte clés', icon: KeyRound },
-  { id: 'gifts', label: 'Cadeaux', icon: Gift },
+  { id: 'keychain', label: 'Porte-clés', icon: KeyRound },
   { id: 'homedecor', label: 'Décoration', icon: Paintbrush },
   { id: 'gadgets', label: 'Gadgets', icon: Cpu },
-  { id: 'custom3d', label: '3D sur Mesure', icon: PenTool },
+  { id: 'custom3d', label: '3D Personnalisé', icon: PenTool },
+  { id: 'Speciale', label: 'Éditions Spéciales', icon: Gift },
+  { id: 'Anime', label: 'Anime & Manga', icon: Star },
   { id: 'contact', label: 'Contact', icon: Phone },
 ];
 

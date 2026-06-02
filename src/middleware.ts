@@ -35,6 +35,16 @@ export function middleware(request: NextRequest) {
       return NextResponse.next();
     }
 
+    // Allow POST to /api/reviews (customers posting reviews)
+    if (method === 'POST' && request.nextUrl.pathname === '/api/reviews') {
+      return NextResponse.next();
+    }
+
+    // Allow GET to /api/reviews (public read)
+    if (method === 'GET' && request.nextUrl.pathname === '/api/reviews') {
+      return NextResponse.next();
+    }
+
     // All other write operations require admin auth
     const adminSecret = process.env.ADMIN_SECRET;
     const authHeader = request.headers.get('Authorization');
