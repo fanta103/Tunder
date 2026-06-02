@@ -14,6 +14,7 @@ import { Minus, Plus, ShoppingCart, Mail, Truck, Shield, CreditCard, ChevronLeft
 import { Product } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
+import { trackViewContent, trackAddToCart, trackInitiateCheckout, trackPurchase } from '@/lib/tracking';
 import { toast } from 'sonner';
 
 // Convert API product to component-friendly format
@@ -103,6 +104,8 @@ export function ProductModal() {
     setShowEmailForm(false);
     setEmailSent(false);
     setBilling(emptyBilling);
+    // Track view content event
+    trackViewContent({ id: product.id, name: product.name, price: product.price, category: product.cat });
   }
 
   // Keyboard navigation for media
@@ -210,6 +213,8 @@ export function ProductModal() {
         customization: customization || undefined,
       });
     }
+    // Track add to cart event
+    trackAddToCart({ id: product.id, name: product.name, price: product.price, quantity });
     toast.success(`${quantity}× "${product.name}" (${cn})${customization ? ` — "${customization}"` : ''} ajouté au panier`);
     setSelectedProductId(null);
   };
@@ -223,6 +228,8 @@ export function ProductModal() {
 
   const handleEmailOrderClick = () => {
     if (isOutOfStock) return;
+    // Track initiate checkout event
+    trackInitiateCheckout(itemTotal, quantity);
     setShowEmailForm(true);
     setEmailSent(false);
   };
@@ -271,6 +278,10 @@ export function ProductModal() {
       }
 
       setEmailSent(true);
+      // Track purchase event
+      if (data.orderId) {
+        trackPurchase(String(data.orderId), billing.city ? itemTotal + deliveryFee : itemTotal);
+      }
       toast.success('Commande envoyée par email avec succès !');
     } catch (err: any) {
       toast.error(err.message || 'Erreur lors de l\'envoi de la commande');

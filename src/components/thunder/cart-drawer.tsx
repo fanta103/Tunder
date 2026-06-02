@@ -22,6 +22,7 @@ import { Separator } from '@/components/ui/separator';
 import { Trash2, ShoppingBag, Truck, AlertCircle, MessageCircle, Mail, Loader2, CheckCircle, User, Phone, MapPin, Building, Hash, MailOpen } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { useSiteData } from '@/lib/use-data';
+import { trackInitiateCheckout, trackPurchase } from '@/lib/tracking';
 import { toast } from 'sonner';
 
 interface BillingDetails {
@@ -109,6 +110,9 @@ export function CartDrawer() {
       return;
     }
 
+    // Track initiate checkout event
+    trackInitiateCheckout(cartTotal, cartCount);
+
     const fee = settings?.deliveryFee ?? 8;
     const items = cart.map((item) => `• ${item.name} (${item.color}) x${item.quantity} = ${item.price * item.quantity} TND`).join('\n');
     const customerInfo = `\nPrénom : ${billing.firstName}\nNom : ${billing.lastName}\nTéléphone : ${billing.phone}\nEmail : ${billing.email}\nAdresse : ${billing.street}\nVille : ${billing.city}\nRégion : ${billing.region}\nCode postal : ${billing.postalCode}`;
@@ -128,6 +132,9 @@ export function CartDrawer() {
       toast.error('Veuillez remplir tous les champs de facturation');
       return;
     }
+
+    // Track initiate checkout event
+    trackInitiateCheckout(cartTotal, cartCount);
 
     setSendingEmailOrder(true);
     try {
@@ -170,6 +177,10 @@ export function CartDrawer() {
 
       setEmailOrderSent(true);
       setBillingModalOpen(false);
+      // Track purchase event
+      if (data.orderId) {
+        trackPurchase(String(data.orderId), total);
+      }
       toast.success('Commande envoyée par email avec succès !');
       clearCart();
     } catch (err: any) {

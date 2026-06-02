@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useStore } from '@/lib/store';
 import { ThemeToggle } from './theme-toggle';
+import { LanguageToggle } from './language-toggle';
 
 interface NavbarProps {
   onHomeClick: () => void;
@@ -113,6 +114,7 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
         </div>
 
         <div className="flex items-center gap-0.5 sm:gap-1 ml-auto">
+          <LanguageToggle />
           <ThemeToggle />
 
           {/* Admin button - subtle gear icon */}

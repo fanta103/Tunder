@@ -16,6 +16,7 @@ import { Footer } from '@/components/thunder/footer';
 import { WhatsAppButton } from '@/components/thunder/whatsapp-button';
 import { Chatbot } from '@/components/thunder/chatbot';
 import { AdminDashboard } from '@/components/thunder/admin-dashboard';
+import { AbandonedCartPopup } from '@/components/thunder/abandoned-cart-popup';
 import { useStore } from '@/lib/store';
 
 export default function Home() {
@@ -94,6 +95,7 @@ export default function Home() {
       <Chatbot />
       <CartDrawer />
       <ProductModal />
+      <AbandonedCartPopup />
 
       {/* Admin Dashboard */}
       <AdminDashboard open={adminOpen} onOpenChange={setAdminOpen} />
