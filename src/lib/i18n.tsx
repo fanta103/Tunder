@@ -1,5 +1,5 @@
 'use client';
-import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react';
 
 type Locale = 'fr' | 'ar';
 
@@ -216,6 +216,12 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [locale]);
 
   const dir = locale === 'ar' ? 'rtl' : 'ltr';
+
+  // Apply locale to HTML on mount and when it changes
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.documentElement.dir = dir;
+  }, [locale, dir]);
 
   return (
     <I18nContext.Provider value={{ locale, setLocale, t, dir }}>

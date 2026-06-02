@@ -40,6 +40,11 @@ export function middleware(request: NextRequest) {
       return NextResponse.next();
     }
 
+    // Allow POST to /api/abandoned-carts (customers saving cart email)
+    if (method === 'POST' && request.nextUrl.pathname === '/api/abandoned-carts') {
+      return NextResponse.next();
+    }
+
     // Allow GET to /api/reviews (public read)
     if (method === 'GET' && request.nextUrl.pathname === '/api/reviews') {
       return NextResponse.next();
