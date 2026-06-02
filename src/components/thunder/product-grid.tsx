@@ -10,6 +10,8 @@ import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
 import { ProductCard } from './product-card';
 import { AnimatePresence } from 'framer-motion';
 
+import { useI18n, useTDb } from '@/lib/i18n';
+
 import type { Product } from '@/lib/data';
 
 // Convert API product to component-friendly format
@@ -17,14 +19,17 @@ function toProduct(p: ProductWithRelations): Product {
   return {
     id: p.id,
     name: p.name,
+    nameAr: p.nameAr ?? undefined,
     cat: p.cat,
     price: p.price,
     originalPrice: p.originalPrice ?? undefined,
     img: p.img,
     badge: p.badge || '',
+    badgeAr: p.badgeAr ?? undefined,
     desc: p.desc,
+    descAr: p.descAr ?? undefined,
     stock: p.stock,
-    colors: p.colors.map((c) => ({ id: c.colorId, name: c.name, img: c.img })),
+    colors: p.colors.map((c) => ({ id: c.colorId, name: c.name, nameAr: c.nameAr ?? undefined, img: c.img })),
     media: p.media.map((m) => ({ type: m.type as 'image' | 'video', url: m.url })),
   };
 }
@@ -34,6 +39,8 @@ export function ProductGrid() {
   const { selectedCategory, searchQuery, sortOrder, initStock } = useStore();
   const setSelectedCategory = useStore((s) => s.setSelectedCategory);
   const setSortOrder = useStore((s) => s.setSortOrder);
+  const { t, locale } = useI18n();
+  const tDb = useTDb();
   const [visibleCount, setVisibleCount] = useState(8);
 
   // Convert products
@@ -67,7 +74,7 @@ export function ProductGrid() {
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       result = result.filter(
-        (p) => p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q)
+        (p) => p.name.toLowerCase().includes(q) || (p.nameAr && p.nameAr.toLowerCase().includes(q)) || p.desc.toLowerCase().includes(q) || (p.descAr && p.descAr.toLowerCase().includes(q))
       );
     }
 
@@ -103,12 +110,12 @@ export function ProductGrid() {
       Anime: '⭐',
     };
     return [
-      { id: 'all', name: 'Tous' },
+      { id: 'all', name: t('nav.home') === 'الرئيسية' ? 'الكل' : 'Tous' },
       ...categories
         .filter((c) => c.id !== 'all')
         .map((c) => ({
           id: c.id,
-          name: `${emojiMap[c.id] || ''} ${c.name}`,
+          name: `${emojiMap[c.id] || ''} ${tDb(c, 'name')}`,
         })),
     ];
   }, [categories]);
@@ -136,7 +143,7 @@ export function ProductGrid() {
         <div className="flex items-center gap-1.5 sm:gap-2">
           <LayoutGrid className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-thunder-dimmed" />
           <span className="text-xs sm:text-sm text-thunder-dimmed">
-            {filtered.length} produit{filtered.length !== 1 ? 's' : ''}
+            {filtered.length} {locale === 'ar' ? 'منتج' : `produit${filtered.length !== 1 ? 's' : ''}`}
           </span>
         </div>
         <Select value={sortOrder} onValueChange={setSortOrder}>
@@ -145,10 +152,10 @@ export function ProductGrid() {
             <SelectValue placeholder="Trier par" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="default">Défaut</SelectItem>
-            <SelectItem value="price-asc">Prix croissant</SelectItem>
-            <SelectItem value="price-desc">Prix décroissant</SelectItem>
-            <SelectItem value="name-asc">Nom A→Z</SelectItem>
+            <SelectItem value="default">{locale === 'ar' ? 'افتراضي' : 'Défaut'}</SelectItem>
+            <SelectItem value="price-asc">{locale === 'ar' ? 'السعر تصاعدي' : 'Prix croissant'}</SelectItem>
+            <SelectItem value="price-desc">{locale === 'ar' ? 'السعر تنازلي' : 'Prix décroissant'}</SelectItem>
+            <SelectItem value="name-asc">{locale === 'ar' ? 'الاسم أ-ي' : 'Nom A→Z'}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -174,7 +181,7 @@ export function ProductGrid() {
       {filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12 sm:py-16 text-thunder-dimmed">
           <LayoutGrid className="h-10 w-10 sm:h-12 sm:w-12 mb-3 opacity-30" />
-          <p className="text-xs sm:text-sm">Aucun produit trouvé</p>
+          <p className="text-xs sm:text-sm">{locale === 'ar' ? 'لم يتم العثور على منتج' : 'Aucun produit trouvé'}</p>
         </div>
       ) : (
         <>
@@ -195,7 +202,7 @@ export function ProductGrid() {
                 className="border-thunder-accent/30 text-thunder-accent hover:bg-thunder-accent/10 text-xs sm:text-sm"
                 onClick={() => setVisibleCount((c) => c + 8)}
               >
-                Charger plus
+                {locale === 'ar' ? 'تحميل المزيد' : 'Charger plus'}
               </Button>
             </div>
           )}

@@ -6,7 +6,7 @@ import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
 import { cn } from '@/lib/utils';
 import { motion } from 'framer-motion';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useI18n } from '@/lib/i18n';
+import { useI18n, useTDb } from '@/lib/i18n';
 
 const iconMap: Record<string, React.ElementType> = {
   LayoutGrid,
@@ -24,6 +24,7 @@ export function Sidebar() {
   const { categories, products, settings, isLoading } = useSiteData();
   const { selectedCategory, setSelectedCategory } = useStore();
   const { t } = useI18n();
+  const tDb = useTDb();
 
   const getCategoryCount = (catId: string) => {
     if (catId === 'all') return products.length;
@@ -66,7 +67,7 @@ export function Sidebar() {
             )}
           >
             <Icon className="h-4 w-4 shrink-0" />
-            <span className="flex-1 truncate">{cat.name}</span>
+            <span className="flex-1 truncate">{tDb(cat, 'name')}</span>
             <span className={cn(
               'text-xs px-1.5 py-0.5 rounded-full',
               isActive ? 'bg-thunder-accent/20 text-thunder-accent' : 'bg-muted text-thunder-dimmed'

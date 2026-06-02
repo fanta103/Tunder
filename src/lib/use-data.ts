@@ -8,6 +8,7 @@ export interface ProductColorDB {
   productId: number;
   colorId: string;
   name: string;
+  nameAr: string | null;
   img: string;
 }
 
@@ -22,13 +23,16 @@ export interface ProductMediaDB {
 export interface ProductWithRelations {
   id: number;
   name: string;
+  nameAr: string | null;
   slug: string;
   cat: string;
   price: number;
   originalPrice: number | null;
   img: string;
   badge: string | null;
+  badgeAr: string | null;
   desc: string;
+  descAr: string | null;
   stock: number;
   createdAt: string;
   updatedAt: string;
@@ -39,6 +43,7 @@ export interface ProductWithRelations {
 export interface CategoryDB {
   id: string;
   name: string;
+  nameAr: string | null;
   icon: string;
   order: number;
 }

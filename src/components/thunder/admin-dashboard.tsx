@@ -81,27 +81,33 @@ interface AdminDashboardProps {
 // Product form state
 interface ProductFormData {
   name: string;
+  nameAr: string;
   slug: string;
   cat: string;
   price: number | string;
   originalPrice: number | string;
   img: string;
   badge: string;
+  badgeAr: string;
   desc: string;
+  descAr: string;
   stock: number | string;
-  colors: { colorId: string; name: string; img: string }[];
+  colors: { colorId: string; name: string; nameAr: string; img: string }[];
   media: { type: string; url: string; order: number }[];
 }
 
 const emptyProductForm: ProductFormData = {
   name: '',
+  nameAr: '',
   slug: '',
   cat: '',
   price: '',
   originalPrice: '',
   img: '',
   badge: '',
+  badgeAr: '',
   desc: '',
+  descAr: '',
   stock: 10,
   colors: [],
   media: [],
@@ -111,6 +117,7 @@ const emptyProductForm: ProductFormData = {
 interface CategoryFormData {
   id: string;
   name: string;
+  nameAr: string;
   icon: string;
   order: number;
 }
@@ -315,7 +322,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
   // Categories tab state
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<CategoryDB | null>(null);
-  const [categoryForm, setCategoryForm] = useState<CategoryFormData>({ id: '', name: '', icon: 'LayoutGrid', order: 0 });
+  const [categoryForm, setCategoryForm] = useState<CategoryFormData>({ id: '', name: '', nameAr: '', icon: 'LayoutGrid', order: 0 });
   const [deleteCategoryDialog, setDeleteCategoryDialog] = useState<CategoryDB | null>(null);
 
   // Orders tab state
@@ -427,15 +434,18 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
     setEditingProduct(product);
     setProductForm({
       name: product.name,
+      nameAr: product.nameAr || '',
       slug: product.slug,
       cat: product.cat,
       price: product.price,
       originalPrice: product.originalPrice || '',
       img: product.img,
       badge: product.badge || '',
+      badgeAr: product.badgeAr || '',
       desc: product.desc,
+      descAr: product.descAr || '',
       stock: product.stock,
-      colors: product.colors.map((c) => ({ colorId: c.colorId, name: c.name, img: c.img })),
+      colors: product.colors.map((c) => ({ colorId: c.colorId, name: c.name, nameAr: c.nameAr || '', img: c.img })),
       media: product.media.map((m) => ({ type: m.type, url: m.url, order: m.order })),
     });
     setProductDialogOpen(true);
@@ -452,13 +462,16 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
       const slug = productForm.slug || generateSlug(productForm.name);
       const payload = {
         name: productForm.name,
+        nameAr: productForm.nameAr || null,
         slug,
         cat: productForm.cat,
         price: parseInt(String(productForm.price)),
         originalPrice: productForm.originalPrice ? parseInt(String(productForm.originalPrice)) : null,
         img: productForm.img || '',
         badge: productForm.badge || '',
+        badgeAr: productForm.badgeAr || null,
         desc: productForm.desc || '',
+        descAr: productForm.descAr || null,
         stock: parseInt(String(productForm.stock)) || 10,
         colors: productForm.colors,
         media: productForm.media,
@@ -546,13 +559,13 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
   // Category CRUD
   const handleNewCategory = () => {
     setEditingCategory(null);
-    setCategoryForm({ id: '', name: '', icon: 'LayoutGrid', order: categories.length });
+    setCategoryForm({ id: '', name: '', nameAr: '', icon: 'LayoutGrid', order: categories.length });
     setCategoryDialogOpen(true);
   };
 
   const handleEditCategory = (cat: CategoryDB) => {
     setEditingCategory(cat);
-    setCategoryForm({ id: cat.id, name: cat.name, icon: cat.icon, order: cat.order });
+    setCategoryForm({ id: cat.id, name: cat.name, nameAr: cat.nameAr || '', icon: cat.icon, order: cat.order });
     setCategoryDialogOpen(true);
   };
 
@@ -1368,7 +1381,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Nom *</Label>
+                  <Label className="text-xs">Nom (FR) *</Label>
                   <Input
                     value={productForm.name}
                     onChange={(e) => {
@@ -1382,13 +1395,24 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Slug</Label>
+                  <Label className="text-xs">الاسم (AR) <span className="text-thunder-dimmed">اختياري</span></Label>
                   <Input
-                    value={productForm.slug}
-                    onChange={(e) => setProductForm({ ...productForm, slug: e.target.value })}
-                    className="h-8 text-sm"
+                    value={productForm.nameAr}
+                    onChange={(e) => setProductForm({ ...productForm, nameAr: e.target.value })}
+                    className="h-8 text-sm text-right"
+                    dir="rtl"
+                    placeholder="اسم المنتج بالعربية"
                   />
                 </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs">Slug</Label>
+                <Input
+                  value={productForm.slug}
+                  onChange={(e) => setProductForm({ ...productForm, slug: e.target.value })}
+                  className="h-8 text-sm"
+                />
               </div>
 
               <div className="grid grid-cols-3 gap-3">
@@ -1491,32 +1515,56 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                 )}
               </div>
 
-              <div className="space-y-1.5">
-                <Label className="text-xs">Badge</Label>
-                <Select
-                  value={productForm.badge || 'none'}
-                  onValueChange={(v) => setProductForm({ ...productForm, badge: v === 'none' ? '' : v })}
-                >
-                  <SelectTrigger className="h-8 text-sm">
-                    <SelectValue placeholder="Aucun" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Aucun</SelectItem>
-                    <SelectItem value="Populaire">Populaire</SelectItem>
-                    <SelectItem value="Nouveau">Nouveau</SelectItem>
-                    <SelectItem value="Best-seller">Best-seller</SelectItem>
-                    <SelectItem value="Édition limitée">Édition limitée</SelectItem>
-                  </SelectContent>
-                </Select>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Badge (FR)</Label>
+                  <Select
+                    value={productForm.badge || 'none'}
+                    onValueChange={(v) => setProductForm({ ...productForm, badge: v === 'none' ? '' : v })}
+                  >
+                    <SelectTrigger className="h-8 text-sm">
+                      <SelectValue placeholder="Aucun" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Aucun</SelectItem>
+                      <SelectItem value="Populaire">Populaire</SelectItem>
+                      <SelectItem value="Nouveau">Nouveau</SelectItem>
+                      <SelectItem value="Best-seller">Best-seller</SelectItem>
+                      <SelectItem value="Édition limitée">Édition limitée</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">الشارة (AR) <span className="text-thunder-dimmed">اختياري</span></Label>
+                  <Input
+                    value={productForm.badgeAr}
+                    onChange={(e) => setProductForm({ ...productForm, badgeAr: e.target.value })}
+                    className="h-8 text-sm text-right"
+                    dir="rtl"
+                    placeholder="مثال: الأكثر شعبية"
+                  />
+                </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs">Description</Label>
+                <Label className="text-xs">Description (FR)</Label>
                 <Textarea
                   value={productForm.desc}
                   onChange={(e) => setProductForm({ ...productForm, desc: e.target.value })}
                   rows={3}
                   className="text-sm resize-none"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs">الوصف (AR) <span className="text-thunder-dimmed">اختياري</span></Label>
+                <Textarea
+                  value={productForm.descAr}
+                  onChange={(e) => setProductForm({ ...productForm, descAr: e.target.value })}
+                  rows={3}
+                  className="text-sm resize-none text-right"
+                  dir="rtl"
+                  placeholder="وصف المنتج بالعربية"
                 />
               </div>
 
@@ -1533,7 +1581,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                     onClick={() =>
                       setProductForm({
                         ...productForm,
-                        colors: [...productForm.colors, { colorId: '', name: '', img: '' }],
+                        colors: [...productForm.colors, { colorId: '', name: '', nameAr: '', img: '' }],
                       })
                     }
                   >
@@ -1554,7 +1602,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                       className="h-8 text-xs"
                     />
                     <Input
-                      placeholder="Nom"
+                      placeholder="Nom (FR)"
                       value={color.name}
                       onChange={(e) => {
                         const colors = [...productForm.colors];
@@ -1562,6 +1610,17 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                         setProductForm({ ...productForm, colors });
                       }}
                       className="h-8 text-xs"
+                    />
+                    <Input
+                      placeholder="الاسم (AR)"
+                      value={color.nameAr}
+                      onChange={(e) => {
+                        const colors = [...productForm.colors];
+                        colors[i] = { ...colors[i], nameAr: e.target.value };
+                        setProductForm({ ...productForm, colors });
+                      }}
+                      className="h-8 text-xs text-right"
+                      dir="rtl"
                     />
                     <div className="flex items-center gap-1 flex-1">
                       <Input
@@ -1748,13 +1807,25 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                   disabled={!!editingCategory}
                 />
               </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs">Nom *</Label>
-                <Input
-                  value={categoryForm.name}
-                  onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })}
-                  className="h-8 text-sm"
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Nom (FR) *</Label>
+                  <Input
+                    value={categoryForm.name}
+                    onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })}
+                    className="h-8 text-sm"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">الاسم (AR) <span className="text-thunder-dimmed">اختياري</span></Label>
+                  <Input
+                    value={categoryForm.nameAr}
+                    onChange={(e) => setCategoryForm({ ...categoryForm, nameAr: e.target.value })}
+                    className="h-8 text-sm text-right"
+                    dir="rtl"
+                    placeholder="اسم الفئة بالعربية"
+                  />
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">

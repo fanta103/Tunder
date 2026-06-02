@@ -10,7 +10,7 @@ import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
 import { useStore } from '@/lib/store';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
-import { useI18n } from '@/lib/i18n';
+import { useI18n, useTDb } from '@/lib/i18n';
 
 const GIFT_OPTIONS = [
   { id: 'porte-cles-nom', nameKey: 'pack.giftPersonalized', emoji: '🔑' },
@@ -21,6 +21,7 @@ export function PackSpeciale() {
   const { products: rawProducts, categories, isLoading } = useSiteData();
   const { addToCart, getStock, setCartOpen } = useStore();
   const { t } = useI18n();
+  const tDb = useTDb();
 
   // Get keychain products only
   const keychainProducts = useMemo(() => {
@@ -60,6 +61,7 @@ export function PackSpeciale() {
         addToCart({
           id: product.id,
           name: product.name,
+          nameAr: product.nameAr ?? undefined,
           color: defaultColor?.name || 'Standard',
           price: product.price,
           img: defaultColor?.img || product.img,
@@ -179,7 +181,7 @@ export function PackSpeciale() {
                     {product.img && (product.img.startsWith('http') || product.img.startsWith('/')) ? (
                       <img
                         src={product.img}
-                        alt={product.name}
+                        alt={tDb(product, 'name')}
                         className="h-full w-full object-cover"
                         loading="lazy"
                       />
@@ -190,7 +192,7 @@ export function PackSpeciale() {
 
                   {/* Name & price */}
                   <div className="text-center w-full min-w-0">
-                    <p className="text-[10px] sm:text-xs font-medium text-foreground truncate">{product.name}</p>
+                    <p className="text-[10px] sm:text-xs font-medium text-foreground truncate">{tDb(product, 'name')}</p>
                     <p className="text-xs sm:text-sm font-bold text-thunder-accent">{product.price} {t('general.tnd')}</p>
                   </div>
                 </motion.button>
@@ -263,7 +265,7 @@ export function PackSpeciale() {
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-2 border-t border-green-500/20">
                   <div>
                     <p className="text-xs text-thunder-dimmed">
-                      {selectedIds.map(id => keychainProducts.find(p => p.id === id)?.name).join(' + ')} + 🎁 {t(GIFT_OPTIONS.find(g => g.id === selectedGift)?.nameKey || 'pack.freeGift')}
+                      {selectedIds.map(id => tDb(keychainProducts.find(p => p.id === id) || { name: '' }, 'name')).join(' + ')} + 🎁 {t(GIFT_OPTIONS.find(g => g.id === selectedGift)?.nameKey || 'pack.freeGift')}
                       {selectedGift === 'porte-cles-nom' && personalizedName && ` "${personalizedName}"`}
                     </p>
                   </div>

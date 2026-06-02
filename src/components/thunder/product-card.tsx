@@ -7,7 +7,7 @@ import { Product } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
-import { useI18n } from '@/lib/i18n';
+import { useI18n, useTDb } from '@/lib/i18n';
 
 interface ProductCardProps {
   product: Product;
@@ -25,6 +25,7 @@ const badgeColors: Record<string, string> = {
 export function ProductCard({ product }: ProductCardProps) {
   const { setSelectedProductId, addToCart, getStock, setCartOpen } = useStore();
   const { t } = useI18n();
+  const tDb = useTDb();
   const stock = getStock(product.id);
   const isOutOfStock = stock <= 0;
   const hasPromo = product.originalPrice && product.originalPrice > product.price;
@@ -43,11 +44,12 @@ export function ProductCard({ product }: ProductCardProps) {
     addToCart({
       id: product.id,
       name: product.name,
+      nameAr: product.nameAr,
       color: defaultColor.name,
       price: product.price,
       img: defaultColor.img,
     });
-    toast.success(`"${product.name}" ${t('productCard.added')}`);
+    toast.success(`"${tDb(product, 'name')}" ${t('productCard.added')}`);
   };
 
   return (
@@ -65,7 +67,7 @@ export function ProductCard({ product }: ProductCardProps) {
         {product.img && (product.img.startsWith('http') || product.img.startsWith('/')) ? (
           <img
             src={product.img}
-            alt={product.name}
+            alt={tDb(product, 'name')}
             className="h-full w-full object-cover product-img-zoom"
             loading="lazy"
             onError={(e) => {
@@ -99,7 +101,7 @@ export function ProductCard({ product }: ProductCardProps) {
             variant="outline"
             className={`absolute top-1.5 left-1.5 sm:top-2 sm:left-2 text-[9px] sm:text-[10px] font-semibold ${badgeColors[product.badge] || 'bg-thunder-accent/20 text-thunder-accent-light'}`}
           >
-            {product.badge}
+            {tDb(product, 'badge')}
           </Badge>
         )}
 
@@ -127,7 +129,7 @@ export function ProductCard({ product }: ProductCardProps) {
             size="icon"
             className="absolute bottom-1.5 right-1.5 sm:bottom-2 sm:right-2 h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-thunder-accent hover:bg-thunder-accent-light text-white opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
             onClick={handleAddToCart}
-            aria-label={`Ajouter ${product.name} au panier`}
+            aria-label={`${t('product.addToCart')} ${tDb(product, 'name')}`}
           >
             <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </Button>
@@ -137,7 +139,7 @@ export function ProductCard({ product }: ProductCardProps) {
       {/* Info */}
       <div className="flex flex-col gap-0.5 sm:gap-1 p-2 sm:p-3">
         <h3 className="text-xs sm:text-sm font-semibold text-foreground line-clamp-2 leading-tight">
-          {product.name}
+          {tDb(product, 'name')}
         </h3>
         <div className="flex items-center gap-1.5 sm:gap-2 mt-0.5 sm:mt-1">
           <span className="text-sm sm:text-base font-bold text-thunder-accent">

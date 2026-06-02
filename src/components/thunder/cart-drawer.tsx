@@ -24,7 +24,7 @@ import { useStore } from '@/lib/store';
 import { useSiteData } from '@/lib/use-data';
 import { trackInitiateCheckout, trackPurchase } from '@/lib/tracking';
 import { toast } from 'sonner';
-import { useI18n } from '@/lib/i18n';
+import { useI18n, useTDb } from '@/lib/i18n';
 
 interface BillingDetails {
   firstName: string;
@@ -67,6 +67,7 @@ export function CartDrawer() {
     getDeliveryFee, updateQuantity,
   } = useStore();
   const { t } = useI18n();
+  const tDb = useTDb();
 
   const [billing, setBilling] = useState<BillingDetails>(emptyBilling);
   const [sendingEmailOrder, setSendingEmailOrder] = useState(false);
@@ -116,7 +117,7 @@ export function CartDrawer() {
     trackInitiateCheckout(cartTotal, cartCount);
 
     const fee = settings?.deliveryFee ?? 8;
-    const items = cart.map((item) => `• ${item.name} (${item.color}) x${item.quantity} = ${item.price * item.quantity} ${t('general.tnd')}`).join('\n');
+    const items = cart.map((item) => `• ${tDb(item, 'name')} (${item.color}) x${item.quantity} = ${item.price * item.quantity} ${t('general.tnd')}`).join('\n');
     const customerInfo = `\n${t('cart.firstName')}: ${billing.firstName}\n${t('cart.lastName')}: ${billing.lastName}\n${t('cart.phone')}: ${billing.phone}\n${t('cart.email')}: ${billing.email}\n${t('cart.street')}: ${billing.street}\n${t('cart.city')}: ${billing.city}\n${t('cart.region')}: ${billing.region}\n${t('cart.postalCode')}: ${billing.postalCode}`;
     const message = `Bonjour ! Je souhaite commander :\n\n${items}${customerInfo}\n\n${t('cart.subtotal')}: ${cartTotal} ${t('general.tnd')}\n${t('cart.delivery')}: ${billing.city ? (isFreeZone ? t('cart.freeDelivery') : `${fee} ${t('general.tnd')}`) : t('cart.toConfirm')}\n${t('cart.total')}: ${billing.city ? `${total} ${t('general.tnd')}` : t('cart.toConfirm')}\n\nMerci !`;
     const whatsappUrl = settings?.whatsappUrl || `https://wa.me/21650036264`;
@@ -141,7 +142,7 @@ export function CartDrawer() {
     setSendingEmailOrder(true);
     try {
       const itemsJson = cart.map((item) => ({
-        name: item.name,
+        name: tDb(item, 'name'),
         color: item.color,
         quantity: item.quantity,
         price: item.price,
@@ -251,7 +252,7 @@ export function CartDrawer() {
                       {item.img && item.img.length > 0 ? (
                         <img
                           src={item.img}
-                          alt={item.name}
+                          alt={tDb(item, 'name')}
                           className="h-12 w-12 rounded-md object-cover shrink-0"
                           onError={(e) => {
                             const target = e.target as HTMLImageElement;
@@ -267,7 +268,7 @@ export function CartDrawer() {
                         {item.price === 0 ? '🎁' : '🖨️'}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h4 className="text-sm font-medium text-foreground truncate">{item.name}</h4>
+                        <h4 className="text-sm font-medium text-foreground truncate">{tDb(item, 'name')}</h4>
                         {item.color !== 'default' && item.color !== 'Standard' && (
                           <p className="text-xs text-thunder-dimmed">{item.color}</p>
                         )}

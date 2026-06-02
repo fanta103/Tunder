@@ -385,3 +385,21 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 export function useI18n() {
   return useContext(I18nContext);
 }
+
+/**
+ * Helper to get the localized version of a database field.
+ * Usage: tDb(product, 'name') → returns product.nameAr if locale is 'ar' and nameAr exists, else product.name
+ * Works for any object with field + fieldAr pattern (name/nameAr, desc/descAr, badge/badgeAr)
+ */
+export function useTDb() {
+  const { locale } = useI18n();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return function tDb(obj: any, field: string): string {
+    if (locale === 'ar') {
+      const arField = field + 'Ar';
+      const arValue = obj?.[arField] as string | null | undefined;
+      if (arValue && arValue.trim()) return arValue;
+    }
+    return (obj?.[field] as string) || '';
+  };
+}

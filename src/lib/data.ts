@@ -33,6 +33,7 @@ export const IMAGES = {
 export interface Category {
   id: string;
   name: string;
+  nameAr?: string;
   icon: string;
 }
 
@@ -40,6 +41,7 @@ export interface Category {
 export interface ProductColor {
   id: string;
   name: string;
+  nameAr?: string;
   img: string;
 }
 
@@ -53,12 +55,15 @@ export interface ProductMedia {
 export interface Product {
   id: number;
   name: string;
+  nameAr?: string;
   cat: string;
   price: number;
   originalPrice?: number;
   img: string;
   badge: string;
+  badgeAr?: string;
   desc: string;
+  descAr?: string;
   media: ProductMedia[];
   stock?: number;
   colors?: ProductColor[];

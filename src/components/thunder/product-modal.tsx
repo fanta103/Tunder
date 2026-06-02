@@ -16,21 +16,24 @@ import { useStore } from '@/lib/store';
 import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
 import { trackViewContent, trackAddToCart, trackInitiateCheckout, trackPurchase } from '@/lib/tracking';
 import { toast } from 'sonner';
-import { useI18n } from '@/lib/i18n';
+import { useI18n, useTDb } from '@/lib/i18n';
 
 // Convert API product to component-friendly format
 function toProduct(p: ProductWithRelations): Product {
   return {
     id: p.id,
     name: p.name,
+    nameAr: p.nameAr ?? undefined,
     cat: p.cat,
     price: p.price,
     originalPrice: p.originalPrice ?? undefined,
     img: p.img,
     badge: p.badge || '',
+    badgeAr: p.badgeAr ?? undefined,
     desc: p.desc,
+    descAr: p.descAr ?? undefined,
     stock: p.stock,
-    colors: p.colors.map((c) => ({ id: c.colorId, name: c.name, img: c.img })),
+    colors: p.colors.map((c) => ({ id: c.colorId, name: c.name, nameAr: c.nameAr ?? undefined, img: c.img })),
     media: p.media.map((m) => ({ type: m.type as 'image' | 'video', url: m.url })),
   };
 }
@@ -61,6 +64,7 @@ export function ProductModal() {
   const { products: rawProducts, categories, settings, deliveryZones, isLoading } = useSiteData();
   const { selectedProductId, setSelectedProductId, addToCart, getStock, setCartOpen } = useStore();
   const { t } = useI18n();
+  const tDb = useTDb();
 
   const product: Product | undefined = useMemo(() => {
     const raw = rawProducts.find((p) => p.id === selectedProductId);
@@ -130,8 +134,8 @@ export function ProductModal() {
   const isOutOfStock = stock <= 0;
   const currentColor = product.colors?.find((c) => c.id === selectedColor);
   const currentImg = currentColor?.img ?? product.media[mediaIndex]?.url ?? product.img;
-  const catName = categories.find((c) => c.id === product.cat)?.name ?? product.cat;
-  const colorName = currentColor?.name ?? 'Standard';
+  const catName = tDb(categories.find((c) => c.id === product.cat) || { name: product.cat, nameAr: null }, 'name');
+  const colorName = tDb(currentColor || { name: 'Standard', nameAr: null }, 'name');
   const itemTotal = product.price * quantity;
   const deliveryFee = deliveryZones.find(z => z.name === billing.city)?.type === 'free' ? 0 : (settings?.deliveryFee ?? 8);
 
@@ -204,11 +208,12 @@ export function ProductModal() {
       return;
     }
     const colorObj = product.colors?.find((c) => c.id === selectedColor);
-    const cn = colorObj?.name ?? 'Standard';
+    const cn = tDb(colorObj || { name: 'Standard', nameAr: null }, 'name');
     for (let i = 0; i < quantity; i++) {
       addToCart({
         id: product.id,
         name: product.name,
+        nameAr: product.nameAr,
         color: cn,
         price: product.price,
         img: colorObj?.img ?? product.img,
@@ -217,13 +222,13 @@ export function ProductModal() {
     }
     // Track add to cart event
     trackAddToCart({ id: product.id, name: product.name, price: product.price, quantity });
-    toast.success(`${quantity}× "${product.name}" (${cn})${customization ? ` — "${customization}"` : ''} ${t('productCard.added')}`);
+    toast.success(`${quantity}× "${tDb(product, 'name')}" (${cn})${customization ? ` — "${customization}"` : ''} ${t('productCard.added')}`);
     setSelectedProductId(null);
   };
 
   const handleWhatsAppOrder = () => {
     const customText = customization ? `\n• ${t('product.customization')}: ${customization}` : '';
-    const message = `Bonjour ! Je souhaite commander :\n\n• ${product.name}\n• ${t('product.color')}: ${colorName}\n• ${t('product.quantity')}: ${quantity}\n• ${t('product.unitPrice')}: ${product.price} ${t('general.tnd')}\n• ${t('cart.total')}: ${itemTotal} ${t('general.tnd')}${customText}\n\nMerci !`;
+    const message = `Bonjour ! Je souhaite commander :\n\n• ${tDb(product, 'name')}\n• ${t('product.color')}: ${colorName}\n• ${t('product.quantity')}: ${quantity}\n• ${t('product.unitPrice')}: ${product.price} ${t('general.tnd')}\n• ${t('cart.total')}: ${itemTotal} ${t('general.tnd')}${customText}\n\nMerci !`;
     const whatsappUrl = settings?.whatsappUrl || `https://wa.me/21650036264`;
     window.open(`${whatsappUrl}?text=${encodeURIComponent(message)}`, '_blank');
   };
@@ -260,7 +265,7 @@ export function ProductModal() {
           customerStreet: billing.street.trim(),
           customerZone: billing.city,
           items: [{
-            name: product.name,
+            name: tDb(product, 'name'),
             color: colorName,
             quantity,
             price: product.price,
@@ -304,7 +309,7 @@ export function ProductModal() {
   return (
     <Dialog open={selectedProductId !== null} onOpenChange={(open) => !open && setSelectedProductId(null)}>
       <DialogContent className="sm:max-w-4xl max-h-[95vh] sm:max-h-[90vh] overflow-y-auto p-0 gap-0 w-[98vw] sm:w-auto" showCloseButton={true}>
-        <DialogTitle className="sr-only">{product.name}</DialogTitle>
+        <DialogTitle className="sr-only">{tDb(product, 'name')}</DialogTitle>
         <div className="flex flex-col md:flex-row">
           {/* Left: Media */}
           <div className="md:w-1/2 p-3 sm:p-4 bg-thunder-surface/50">
@@ -327,7 +332,7 @@ export function ProductModal() {
                 return (
                   <img
                     src={displayImg}
-                    alt={product.name}
+                    alt={tDb(product, 'name')}
                     className={`h-full w-full object-cover transition-transform duration-300 cursor-zoom-in ${isZoomed ? 'scale-150' : ''}`}
                     onClick={() => setIsZoomed(!isZoomed)}
                     onError={(e) => {
@@ -411,11 +416,11 @@ export function ProductModal() {
             {/* Badge */}
             {product.badge && (
               <Badge variant="outline" className={`w-fit text-xs ${badgeColors[product.badge] || ''}`}>
-                {product.badge}
+                {tDb(product, 'badge')}
               </Badge>
             )}
 
-            <h2 className="text-lg sm:text-xl font-bold text-foreground">{product.name}</h2>
+            <h2 className="text-lg sm:text-xl font-bold text-foreground">{tDb(product, 'name')}</h2>
 
             <div className="flex items-center gap-2 text-xs text-thunder-dimmed">
               <span>{catName}</span>
@@ -457,7 +462,7 @@ export function ProductModal() {
                           : 'bg-card border border-border text-thunder-dimmed hover:border-thunder-accent/40'
                       }`}
                     >
-                      {c.name}
+                      {tDb(c, 'name')}
                     </button>
                   ))}
                 </div>
@@ -465,7 +470,7 @@ export function ProductModal() {
             )}
 
             {/* Customization input — shown for custom3d products and products with customizable description */}
-            {(product.cat === 'custom3d' || product.desc.toLowerCase().includes('personnali') || product.desc.toLowerCase().includes('sur mesure') || product.desc.toLowerCase().includes('custom') || product.desc.toLowerCase().includes('grav') || product.name.toLowerCase().includes('personnali')) && (
+            {(product.cat === 'custom3d' || product.desc.toLowerCase().includes('personnali') || product.desc.toLowerCase().includes('sur mesure') || product.desc.toLowerCase().includes('custom') || product.desc.toLowerCase().includes('grav') || tDb(product, 'name').includes('شخص') || product.name.toLowerCase().includes('personnali')) && (
               <div className="space-y-2">
                 <Label className="text-xs font-medium text-thunder-dimmed flex items-center gap-1">
                   ✏️ {t('product.customization')}
@@ -508,7 +513,7 @@ export function ProductModal() {
             </div>
 
             {/* Description */}
-            <p className="text-sm text-thunder-dimmed leading-relaxed">{product.desc}</p>
+            <p className="text-sm text-thunder-dimmed leading-relaxed">{tDb(product, 'desc')}</p>
 
             {/* Reviews Section */}
             <div className="space-y-3 pt-1">
@@ -613,7 +618,7 @@ export function ProductModal() {
 
                 {/* Order summary */}
                 <div className="rounded-md bg-card border border-border p-3 text-xs space-y-1">
-                  <div className="flex justify-between"><span className="text-thunder-dimmed">{t('product.productLabel')}</span><span className="font-medium">{product.name}</span></div>
+                  <div className="flex justify-between"><span className="text-thunder-dimmed">{t('product.productLabel')}</span><span className="font-medium">{tDb(product, 'name')}</span></div>
                   <div className="flex justify-between"><span className="text-thunder-dimmed">{t('product.color')}</span><span>{colorName}</span></div>
                   <div className="flex justify-between"><span className="text-thunder-dimmed">{t('product.quantity')}</span><span>{quantity}</span></div>
                   <div className="flex justify-between"><span className="text-thunder-dimmed">{t('product.unitPrice')}</span><span>{product.price} {t('general.tnd')}</span></div>

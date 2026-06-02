@@ -33,7 +33,7 @@ export async function PUT(
   try {
     const { id } = await params;
     const body = await request.json();
-    const { name, slug, cat, price, originalPrice, img, badge, desc, stock, colors, media } = body;
+    const { name, nameAr, slug, cat, price, originalPrice, img, badge, badgeAr, desc, descAr, stock, colors, media } = body;
 
     // First delete existing colors and media
     await db.productColor.deleteMany({ where: { productId: parseInt(id) } });
@@ -44,13 +44,16 @@ export async function PUT(
       where: { id: parseInt(id) },
       data: {
         name,
+        nameAr: nameAr || null,
         slug,
         cat,
         price: parseInt(String(price)),
         originalPrice: originalPrice ? parseInt(String(originalPrice)) : null,
         img,
         badge: badge || null,
+        badgeAr: badgeAr || null,
         desc,
+        descAr: descAr || null,
         stock: stock ? parseInt(String(stock)) : 10,
         colors: colors?.length > 0 ? { create: colors } : undefined,
         media: media?.length > 0 ? { create: media } : undefined,

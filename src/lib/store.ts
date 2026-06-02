@@ -4,6 +4,7 @@ import { persist } from 'zustand/middleware';
 export interface CartItem {
   id: number;
   name: string;
+  nameAr?: string;
   color: string;
   price: number;
   img: string;

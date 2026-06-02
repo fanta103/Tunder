@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useSiteData } from '@/lib/use-data';
 import { useStore } from '@/lib/store';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useI18n } from '@/lib/i18n';
+import { useI18n, useTDb } from '@/lib/i18n';
 
 interface CarouselSlide {
   img: string;
@@ -32,6 +32,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   const [current, setCurrent] = useState(0);
   const { setSelectedCategory } = useStore();
   const { t } = useI18n();
+  const tDb = useTDb();
 
   // Auto-generate carousel slides from categories with products
   const carouselSlides = useMemo<CarouselSlide[]>(() => {
@@ -53,7 +54,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
         const img = CAROUSEL_CUSTOM_IMAGES[cat.id] || firstProduct?.img || '';
         return {
           img,
-          title: cat.name,
+          title: tDb(cat, 'name'),
           subtitle: '',
           cat: cat.id,
         };

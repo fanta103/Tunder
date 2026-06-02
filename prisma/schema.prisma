@@ -10,13 +10,16 @@ datasource db {
 model Product {
   id           Int              @id @default(autoincrement())
   name         String
+  nameAr       String?
   slug         String           @unique
   cat          String
   price        Int
   originalPrice Int?
   img          String
   badge        String?
+  badgeAr      String?
   desc         String
+  descAr       String?
   stock        Int              @default(10)
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
@@ -31,6 +34,7 @@ model ProductColor {
   productId Int
   colorId   String
   name      String
+  nameAr    String?
   img       String
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
@@ -49,10 +53,11 @@ model ProductMedia {
 }
 
 model Category {
-  id    String @id
-  name  String
-  icon  String
-  order Int   @default(0)
+  id     String @id
+  name   String
+  nameAr String?
+  icon   String
+  order  Int    @default(0)
 
   @@map("categories")
 }

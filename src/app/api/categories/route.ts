@@ -16,7 +16,7 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { id, name, icon, order } = body;
+    const { id, name, nameAr, icon, order } = body;
 
     if (!id || !name) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
@@ -24,8 +24,8 @@ export async function POST(request: NextRequest) {
 
     const category = await db.category.upsert({
       where: { id },
-      update: { name, icon, order: order ?? 0 },
-      create: { id, name, icon: icon || 'LayoutGrid', order: order ?? 0 },
+      update: { name, nameAr: nameAr || null, icon, order: order ?? 0 },
+      create: { id, name, nameAr: nameAr || null, icon: icon || 'LayoutGrid', order: order ?? 0 },
     });
 
     return NextResponse.json(category);
