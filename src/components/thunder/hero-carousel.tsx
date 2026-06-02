@@ -91,11 +91,10 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
           className="absolute inset-0 cursor-pointer"
           onClick={() => handleSlideClick(carouselSlides[current].cat)}
         >
-          {/* Background image - contain to fit without zoom/crop */}
-          <img
-            src={carouselSlides[current].img}
-            alt={carouselSlides[current].title}
-            className="absolute inset-0 w-full h-full object-contain bg-thunder-surface"
+          {/* Background image */}
+          <div
+            className="absolute inset-0 bg-cover bg-center"
+            style={{ backgroundImage: `url(${carouselSlides[current].img})` }}
           />
           {/* Gradient overlay */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/20" />
