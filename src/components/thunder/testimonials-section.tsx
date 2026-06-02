@@ -2,6 +2,7 @@
 
 import { Star, Quote } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useI18n } from '@/lib/i18n';
 
 interface Testimonial {
   id: number;
@@ -55,6 +56,8 @@ const avatarColors = [
 ];
 
 export function TestimonialsSection() {
+  const { t } = useI18n();
+
   return (
     <section className="py-8 sm:py-12">
       {/* Section Header */}
@@ -66,7 +69,7 @@ export function TestimonialsSection() {
           transition={{ duration: 0.5 }}
         >
           <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-foreground mb-2 sm:mb-3">
-            Achnouwa <span className="text-thunder-accent">Y9oulou 3lina?</span>
+            {t('testimonials.title')}
           </h2>
 
         </motion.div>

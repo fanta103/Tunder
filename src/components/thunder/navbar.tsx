@@ -8,28 +8,32 @@ import { Badge } from '@/components/ui/badge';
 import { useStore } from '@/lib/store';
 import { ThemeToggle } from './theme-toggle';
 import { LanguageToggle } from './language-toggle';
+import { useI18n } from '@/lib/i18n';
 
 interface NavbarProps {
   onHomeClick: () => void;
   onContactClick: () => void;
 }
 
-const navItems = [
-  { id: 'home', label: 'Accueil', icon: Home },
-  { id: 'keychain', label: 'Porte-clés', icon: KeyRound },
-  { id: 'homedecor', label: 'Décoration', icon: Paintbrush },
-  { id: 'gadgets', label: 'Gadgets', icon: Cpu },
-  { id: 'custom3d', label: '3D Personnalisé', icon: PenTool },
-  { id: 'Speciale', label: 'Éditions Spéciales', icon: Gift },
-  { id: 'Anime', label: 'Anime & Manga', icon: Star },
-  { id: 'contact', label: 'Contact', icon: Phone },
+const navItemConfig = [
+  { id: 'home', labelKey: 'nav.home', icon: Home },
+  { id: 'keychain', labelKey: 'nav.keychain', icon: KeyRound },
+  { id: 'homedecor', labelKey: 'nav.homedecor', icon: Paintbrush },
+  { id: 'gadgets', labelKey: 'nav.gadgets', icon: Cpu },
+  { id: 'custom3d', labelKey: 'nav.custom3d', icon: PenTool },
+  { id: 'Speciale', labelKey: 'nav.speciale', icon: Gift },
+  { id: 'Anime', labelKey: 'nav.anime', icon: Star },
+  { id: 'contact', labelKey: 'nav.contact', icon: Phone },
 ];
 
 export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
   const { getCartCount, setCartOpen, searchQuery, setSearchQuery, mobileSidebarOpen, setMobileSidebarOpen, setAdminOpen, setSelectedCategory } = useStore();
+  const { t } = useI18n();
   const cartCount = getCartCount();
   const [searchFocused, setSearchFocused] = useState(false);
   const navRef = useRef<HTMLDivElement>(null);
+
+  const navItems = navItemConfig.map(item => ({ ...item, label: t(item.labelKey) }));
 
   // Close mobile nav on outside click
   useEffect(() => {
@@ -104,7 +108,7 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
         <div className={`relative flex-1 max-w-xs mx-1 sm:mx-2 transition-all ${searchFocused ? 'scale-[1.02]' : ''}`}>
           <Search className="absolute left-2 sm:left-3 top-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 -translate-y-1/2 text-thunder-dimmed" />
           <Input
-            placeholder="Rechercher..."
+            placeholder={t('nav.search')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onFocus={() => setSearchFocused(true)}
@@ -134,7 +138,7 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
             size="icon"
             className="relative h-8 w-8 sm:h-9 sm:w-9"
             onClick={() => setCartOpen(true)}
-            aria-label="Panier"
+            aria-label={t('nav.cart')}
           >
             <ShoppingCart className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             {cartCount > 0 && (
@@ -151,7 +155,7 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
             onClick={() => setCartOpen(true)}
           >
             <ShoppingCart className="h-4 w-4" />
-            Commander
+            {t('nav.commander')}
           </Button>
         </div>
       </div>

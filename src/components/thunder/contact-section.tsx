@@ -10,9 +10,11 @@ import { Mail, Phone, Instagram, Facebook, Send } from 'lucide-react';
 import { useSiteData } from '@/lib/use-data';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
+import { useI18n } from '@/lib/i18n';
 
 export function ContactSection() {
   const { deliveryZones, settings } = useSiteData();
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [governorate, setGovernorate] = useState('');
@@ -29,14 +31,14 @@ export function ContactSection() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !phone || !governorate || !message) {
-      toast.error('Veuillez remplir tous les champs');
+      toast.error(t('contact.fillAll'));
       return;
     }
     // Send via WhatsApp (more reliable than mailto on mobile)
-    const whatsappMessage = `Bonjour Thunder 3D !\n\nNom : ${name}\nTéléphone : ${phone}\nGouvernorat : ${governorate}\n\nMessage :\n${message}`;
+    const whatsappMessage = `Bonjour Thunder 3D !\n\n${t('contact.name')}: ${name}\n${t('contact.phone')}: ${phone}\n${t('contact.governorate')}: ${governorate}\n\n${t('contact.message')}:\n${message}`;
     const url = `${whatsappUrl || 'https://wa.me/21650036264'}?text=${encodeURIComponent(whatsappMessage)}`;
     window.open(url, '_blank');
-    toast.success('Message envoyé via WhatsApp !');
+    toast.success(t('contact.sent'));
     // Reset form
     setName('');
     setPhone('');
@@ -48,7 +50,7 @@ export function ContactSection() {
     <section id="contact" className="py-6 sm:py-8">
       <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
         <div className="h-5 w-1 sm:h-6 sm:w-1 rounded-full bg-thunder-accent" />
-        <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-foreground">Contact</h2>
+        <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-foreground">{t('contact.title')}</h2>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
@@ -61,10 +63,10 @@ export function ContactSection() {
           onSubmit={handleSubmit}
         >
           <div className="space-y-1.5 sm:space-y-2">
-            <Label htmlFor="name" className="text-xs sm:text-sm">Nom</Label>
+            <Label htmlFor="name" className="text-xs sm:text-sm">{t('contact.name')}</Label>
             <Input
               id="name"
-              placeholder="Votre nom"
+              placeholder={t('contact.namePlaceholder')}
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="bg-thunder-surface border-border h-9 sm:h-10 text-sm"
@@ -72,7 +74,7 @@ export function ContactSection() {
           </div>
 
           <div className="space-y-1.5 sm:space-y-2">
-            <Label htmlFor="phone" className="text-xs sm:text-sm">Téléphone</Label>
+            <Label htmlFor="phone" className="text-xs sm:text-sm">{t('contact.phone')}</Label>
             <Input
               id="phone"
               placeholder="+216 ..."
@@ -83,10 +85,10 @@ export function ContactSection() {
           </div>
 
           <div className="space-y-1.5 sm:space-y-2">
-            <Label htmlFor="governorate" className="text-xs sm:text-sm">Gouvernorat</Label>
+            <Label htmlFor="governorate" className="text-xs sm:text-sm">{t('contact.governorate')}</Label>
             <Select value={governorate} onValueChange={setGovernorate}>
               <SelectTrigger className="w-full bg-thunder-surface border-border h-9 sm:h-10 text-sm">
-                <SelectValue placeholder="Sélectionner" />
+                <SelectValue placeholder={t('contact.selectGovernorate')} />
               </SelectTrigger>
               <SelectContent>
                 {deliveryZones.map((z) => (
@@ -99,10 +101,10 @@ export function ContactSection() {
           </div>
 
           <div className="space-y-1.5 sm:space-y-2">
-            <Label htmlFor="message" className="text-xs sm:text-sm">Message</Label>
+            <Label htmlFor="message" className="text-xs sm:text-sm">{t('contact.message')}</Label>
             <Textarea
               id="message"
-              placeholder="Votre message..."
+              placeholder={t('contact.messagePlaceholder')}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               rows={3}
@@ -115,7 +117,7 @@ export function ContactSection() {
             className="w-full bg-green-600 hover:bg-green-700 text-white gap-2 h-9 sm:h-10 text-sm"
           >
             <Send className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            Envoyer via WhatsApp
+            {t('contact.sendWhatsApp')}
           </Button>
         </motion.form>
 
@@ -127,7 +129,7 @@ export function ContactSection() {
           className="space-y-3 sm:space-y-4"
         >
           <div className="rounded-xl border border-border bg-card p-3 sm:p-6 space-y-3 sm:space-y-4">
-            <h3 className="font-semibold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Nous contacter</h3>
+            <h3 className="font-semibold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">{t('contact.contactUs')}</h3>
 
             {email && (
               <a

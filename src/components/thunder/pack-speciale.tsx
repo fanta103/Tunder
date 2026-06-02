@@ -10,15 +10,17 @@ import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
 import { useStore } from '@/lib/store';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
+import { useI18n } from '@/lib/i18n';
 
 const GIFT_OPTIONS = [
-  { id: 'porte-cles-nom', name: 'Porte-clés avec Nom Personnalisé', emoji: '🔑' },
-  { id: 'marque-pages', name: 'Marque-pages', emoji: '🔖' },
+  { id: 'porte-cles-nom', nameKey: 'pack.giftPersonalized', emoji: '🔑' },
+  { id: 'marque-pages', nameKey: 'pack.giftBookmark', emoji: '🔖' },
 ];
 
 export function PackSpeciale() {
   const { products: rawProducts, categories, isLoading } = useSiteData();
   const { addToCart, getStock, setCartOpen } = useStore();
+  const { t } = useI18n();
 
   // Get keychain products only
   const keychainProducts = useMemo(() => {
@@ -36,7 +38,7 @@ export function PackSpeciale() {
         return prev.filter(x => x !== id);
       }
       if (prev.length >= 3) {
-        toast.info('Maximum 3 porte-clés dans le pack!');
+        toast.info(t('pack.max3'));
         return prev;
       }
       return [...prev, id];
@@ -68,8 +70,8 @@ export function PackSpeciale() {
     // Add free gift
     const giftOption = GIFT_OPTIONS.find(g => g.id === selectedGift);
     const giftName = selectedGift === 'porte-cles-nom'
-      ? `Cadeau Gratuit - Porte-clés avec Nom "${personalizedName.trim()}"`
-      : `Cadeau Gratuit - ${giftOption?.name || 'Marque-pages'}`;
+      ? `${t('pack.giftPersonalized')} "${personalizedName.trim()}"`
+      : `${t('pack.giftBookmark')}`;
 
     // Use the emoji as a visual indicator since gift items don't have product images
     const giftEmoji = selectedGift === 'porte-cles-nom' ? '🔑' : '🔖';
@@ -77,13 +79,13 @@ export function PackSpeciale() {
     addToCart({
       id: Date.now(), // Unique ID for each gift (avoids collision with real products and duplicate gifts)
       name: giftName,
-      color: selectedGift === 'porte-cles-nom' ? `Nom: ${personalizedName.trim()}` : 'Marque-pages',
+      color: selectedGift === 'porte-cles-nom' ? `${t('pack.personalizedName')}: ${personalizedName.trim()}` : t('pack.giftBookmark'),
       price: 0,
       img: '',  // Empty img triggers the emoji fallback in cart-drawer
     });
 
     setGiftAdded(true);
-    toast.success('Pack spécial ajouté au panier avec cadeau gratuit !');
+    toast.success(t('pack.packAdded'));
 
     // Reset after short delay
     setTimeout(() => {
@@ -117,17 +119,16 @@ export function PackSpeciale() {
             </div>
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-xs font-bold uppercase tracking-widest text-green-500">Offre Spéciale</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-green-500">{t('pack.specialOffer')}</span>
                 <Badge className="bg-green-500/20 text-green-400 border-green-500/30 text-[10px]" variant="outline">
-                  Cadeau Gratuit
+                  {t('pack.freeGift')}
                 </Badge>
               </div>
               <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-foreground">
-                Pack Spéciale Porte-clés
+                {t('pack.title')}
               </h3>
               <p className="text-xs sm:text-sm text-thunder-dimmed mt-1">
-                Choisissez <span className="font-bold text-thunder-accent">3 porte-clés</span> et un{' '}
-                <span className="font-bold text-green-500">cadeau gratuit</span> sera ajouté à votre panier !
+                {t('pack.description')}
               </p>
             </div>
           </div>
@@ -190,7 +191,7 @@ export function PackSpeciale() {
                   {/* Name & price */}
                   <div className="text-center w-full min-w-0">
                     <p className="text-[10px] sm:text-xs font-medium text-foreground truncate">{product.name}</p>
-                    <p className="text-xs sm:text-sm font-bold text-thunder-accent">{product.price} TND</p>
+                    <p className="text-xs sm:text-sm font-bold text-thunder-accent">{product.price} {t('general.tnd')}</p>
                   </div>
                 </motion.button>
               );
@@ -209,7 +210,7 @@ export function PackSpeciale() {
                 <div>
                   <p className="text-sm font-semibold text-green-500 flex items-center gap-1.5">
                     <Gift className="h-4 w-4" />
-                    Choisissez votre cadeau gratuit !
+                    {t('pack.chooseGift')}
                   </p>
                 </div>
 
@@ -226,7 +227,7 @@ export function PackSpeciale() {
                       }`}
                     >
                       <span className="text-2xl">{gift.emoji}</span>
-                      <span className="text-sm font-medium text-foreground">{gift.name}</span>
+                      <span className="text-sm font-medium text-foreground">{t(gift.nameKey)}</span>
                       {selectedGift === gift.id && (
                         <Check className="h-4 w-4 text-green-500 ml-auto shrink-0" />
                       )}
@@ -243,17 +244,17 @@ export function PackSpeciale() {
                     className="space-y-1.5"
                   >
                     <Label className="text-xs font-semibold text-foreground">
-                      Nom à personnaliser sur le porte-clés *
+                      {t('pack.nameToCustomize')}
                     </Label>
                     <Input
-                      placeholder="Ex: Liliane"
+                      placeholder={t('pack.nameExample')}
                       value={personalizedName}
                       onChange={(e) => setPersonalizedName(e.target.value)}
                       className="h-10 text-sm bg-card border-green-500/30 focus:border-green-500"
                       maxLength={20}
                     />
                     <p className="text-[10px] text-thunder-dimmed">
-                      Le nom sera gravé sur votre porte-clés personnalisé
+                      {t('pack.nameHint')}
                     </p>
                   </motion.div>
                 )}
@@ -262,7 +263,7 @@ export function PackSpeciale() {
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-2 border-t border-green-500/20">
                   <div>
                     <p className="text-xs text-thunder-dimmed">
-                      {selectedIds.map(id => keychainProducts.find(p => p.id === id)?.name).join(' + ')} + 🎁 {GIFT_OPTIONS.find(g => g.id === selectedGift)?.name || 'Cadeau'}
+                      {selectedIds.map(id => keychainProducts.find(p => p.id === id)?.name).join(' + ')} + 🎁 {t(GIFT_OPTIONS.find(g => g.id === selectedGift)?.nameKey || 'pack.freeGift')}
                       {selectedGift === 'porte-cles-nom' && personalizedName && ` "${personalizedName}"`}
                     </p>
                   </div>
@@ -274,12 +275,12 @@ export function PackSpeciale() {
                     {giftAdded ? (
                       <>
                         <Check className="h-4 w-4" />
-                        Ajouté !
+                        {t('pack.added')}
                       </>
                     ) : (
                       <>
                         <ShoppingCart className="h-4 w-4" />
-                        Ajouter le pack au panier
+                        {t('pack.addPack')}
                       </>
                     )}
                   </Button>

@@ -24,6 +24,7 @@ import { useStore } from '@/lib/store';
 import { useSiteData } from '@/lib/use-data';
 import { trackInitiateCheckout, trackPurchase } from '@/lib/tracking';
 import { toast } from 'sonner';
+import { useI18n } from '@/lib/i18n';
 
 interface BillingDetails {
   firstName: string;
@@ -65,6 +66,7 @@ export function CartDrawer() {
     getCartTotal, getCartCount,
     getDeliveryFee, updateQuantity,
   } = useStore();
+  const { t } = useI18n();
 
   const [billing, setBilling] = useState<BillingDetails>(emptyBilling);
   const [sendingEmailOrder, setSendingEmailOrder] = useState(false);
@@ -101,12 +103,12 @@ export function CartDrawer() {
 
   const handleWhatsAppOrder = () => {
     if (cart.length === 0) {
-      toast.error('Votre panier est vide');
+      toast.error(t('cart.empty'));
       return;
     }
 
     if (!isBillingValid) {
-      toast.error('Veuillez remplir tous les champs de facturation');
+      toast.error(t('cart.fillBilling'));
       return;
     }
 
@@ -114,9 +116,9 @@ export function CartDrawer() {
     trackInitiateCheckout(cartTotal, cartCount);
 
     const fee = settings?.deliveryFee ?? 8;
-    const items = cart.map((item) => `• ${item.name} (${item.color}) x${item.quantity} = ${item.price * item.quantity} TND`).join('\n');
-    const customerInfo = `\nPrénom : ${billing.firstName}\nNom : ${billing.lastName}\nTéléphone : ${billing.phone}\nEmail : ${billing.email}\nAdresse : ${billing.street}\nVille : ${billing.city}\nRégion : ${billing.region}\nCode postal : ${billing.postalCode}`;
-    const message = `Bonjour ! Je souhaite commander :\n\n${items}${customerInfo}\n\nSous-total : ${cartTotal} TND\nLivraison : ${billing.city ? (isFreeZone ? 'Gratuite' : `${fee} TND`) : 'À confirmer'}\nTotal : ${billing.city ? `${total} TND` : 'À confirmer'}\n\nMerci !`;
+    const items = cart.map((item) => `• ${item.name} (${item.color}) x${item.quantity} = ${item.price * item.quantity} ${t('general.tnd')}`).join('\n');
+    const customerInfo = `\n${t('cart.firstName')}: ${billing.firstName}\n${t('cart.lastName')}: ${billing.lastName}\n${t('cart.phone')}: ${billing.phone}\n${t('cart.email')}: ${billing.email}\n${t('cart.street')}: ${billing.street}\n${t('cart.city')}: ${billing.city}\n${t('cart.region')}: ${billing.region}\n${t('cart.postalCode')}: ${billing.postalCode}`;
+    const message = `Bonjour ! Je souhaite commander :\n\n${items}${customerInfo}\n\n${t('cart.subtotal')}: ${cartTotal} ${t('general.tnd')}\n${t('cart.delivery')}: ${billing.city ? (isFreeZone ? t('cart.freeDelivery') : `${fee} ${t('general.tnd')}`) : t('cart.toConfirm')}\n${t('cart.total')}: ${billing.city ? `${total} ${t('general.tnd')}` : t('cart.toConfirm')}\n\nMerci !`;
     const whatsappUrl = settings?.whatsappUrl || `https://wa.me/21650036264`;
     window.open(`${whatsappUrl}?text=${encodeURIComponent(message)}`, '_blank');
     setBillingModalOpen(false);
@@ -124,12 +126,12 @@ export function CartDrawer() {
 
   const handleEmailOrder = async () => {
     if (cart.length === 0) {
-      toast.error('Votre panier est vide');
+      toast.error(t('cart.empty'));
       return;
     }
 
     if (!isBillingValid) {
-      toast.error('Veuillez remplir tous les champs de facturation');
+      toast.error(t('cart.fillBilling'));
       return;
     }
 
@@ -181,7 +183,7 @@ export function CartDrawer() {
       if (data.orderId) {
         trackPurchase(String(data.orderId), total);
       }
-      toast.success('Commande envoyée par email avec succès !');
+      toast.success(t('cart.orderSuccess'));
       clearCart();
     } catch (err: any) {
       toast.error(err.message || 'Erreur lors de l\'envoi de la commande par email');
@@ -192,7 +194,7 @@ export function CartDrawer() {
 
   const handleClearCart = () => {
     clearCart();
-    toast.success('Panier vidé');
+    toast.success(t('cart.cleared'));
   };
 
   const handleClose = (open: boolean) => {
@@ -212,7 +214,7 @@ export function CartDrawer() {
         <SheetHeader className="p-4 pb-2">
           <SheetTitle className="flex items-center gap-2">
             <ShoppingBag className="h-5 w-5 text-thunder-accent" />
-            Panier ({cartCount})
+            {t('cart.title')} ({cartCount})
           </SheetTitle>
         </SheetHeader>
 
@@ -222,15 +224,15 @@ export function CartDrawer() {
             <div className="h-16 w-16 rounded-full bg-green-500/15 flex items-center justify-center mb-4">
               <CheckCircle className="h-8 w-8 text-green-500" />
             </div>
-            <h3 className="text-lg font-bold text-foreground mb-2">Commande envoyée par email !</h3>
+            <h3 className="text-lg font-bold text-foreground mb-2">{t('cart.orderSuccess')}</h3>
             <p className="text-sm text-thunder-dimmed mb-6">
-              Votre commande a été envoyée par email avec succès. Nous vous contacterons bientôt pour confirmer.
+              {t('cart.orderSuccessDesc')}
             </p>
             <Button
               className="bg-thunder-accent hover:bg-thunder-accent-light text-white"
               onClick={() => { setCartOpen(false); resetOrderForm(); }}
             >
-              Fermer
+              {t('cart.close')}
             </Button>
           </div>
         ) : (
@@ -240,7 +242,7 @@ export function CartDrawer() {
               {cart.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 text-thunder-dimmed">
                   <ShoppingBag className="h-12 w-12 mb-3 opacity-30" />
-                  <p className="text-sm">Votre panier est vide</p>
+                  <p className="text-sm">{t('cart.empty')}</p>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -296,7 +298,7 @@ export function CartDrawer() {
                         </div>
                         <div className="flex items-center justify-between mt-1">
                           <span className="text-xs text-thunder-dimmed">
-                            {item.price} × {item.quantity} = <span className="font-semibold text-thunder-accent">{item.price * item.quantity} TND</span>
+                            {item.price} × {item.quantity} = <span className="font-semibold text-thunder-accent">{item.price * item.quantity} {t('general.tnd')}</span>
                           </span>
                           <Button
                             variant="ghost"
@@ -320,16 +322,16 @@ export function CartDrawer() {
                 {/* Total */}
                 <div className="space-y-1 w-full text-sm">
                   <div className="flex justify-between text-thunder-dimmed">
-                    <span>Sous-total</span>
-                    <span>{cartTotal} TND</span>
+                    <span>{t('cart.subtotal')}</span>
+                    <span>{cartTotal} {t('general.tnd')}</span>
                   </div>
                   <div className="flex justify-between text-thunder-dimmed">
-                    <span>Livraison</span>
-                    <span>{billing.city ? (isFreeZone ? 'Gratuite' : `${settings?.deliveryFee ?? 8} TND`) : '—'}</span>
+                    <span>{t('cart.delivery')}</span>
+                    <span>{billing.city ? (isFreeZone ? t('cart.freeDelivery') : `${settings?.deliveryFee ?? 8} ${t('general.tnd')}`) : '—'}</span>
                   </div>
                   <div className="flex justify-between font-bold text-foreground text-base pt-1">
-                    <span>Total</span>
-                    <span className="text-thunder-accent">{billing.city ? `${total} TND` : '—'}</span>
+                    <span>{t('cart.total')}</span>
+                    <span className="text-thunder-accent">{billing.city ? `${total} ${t('general.tnd')}` : '—'}</span>
                   </div>
                 </div>
 
@@ -340,7 +342,7 @@ export function CartDrawer() {
                     onClick={() => setBillingModalOpen(true)}
                   >
                     <ShoppingBag className="h-4 w-4" />
-                    Valider ma commande
+                    {t('cart.validate')}
                   </Button>
                   <Button
                     variant="ghost"
@@ -349,7 +351,7 @@ export function CartDrawer() {
                     onClick={handleClearCart}
                   >
                     <Trash2 className="h-3.5 w-3.5 mr-1" />
-                    Vider le panier
+                    {t('cart.clear')}
                   </Button>
                 </div>
               </SheetFooter>
@@ -364,25 +366,25 @@ export function CartDrawer() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <User className="h-5 w-5 text-thunder-accent" />
-              Détails de facturation
+              {t('cart.billing')}
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-3 mt-2">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div className="space-y-1">
-                <Label className="text-xs flex items-center gap-1"><User className="h-3 w-3" /> Prénom *</Label>
+                <Label className="text-xs flex items-center gap-1"><User className="h-3 w-3" /> {t('cart.firstName')} *</Label>
                 <Input
-                  placeholder="Prénom"
+                  placeholder={t('cart.firstName')}
                   value={billing.firstName}
                   onChange={(e) => updateBilling('firstName', e.target.value)}
                   className="h-9 text-sm bg-card"
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs flex items-center gap-1"><User className="h-3 w-3" /> Nom *</Label>
+                <Label className="text-xs flex items-center gap-1"><User className="h-3 w-3" /> {t('cart.lastName')} *</Label>
                 <Input
-                  placeholder="Nom"
+                  placeholder={t('cart.lastName')}
                   value={billing.lastName}
                   onChange={(e) => updateBilling('lastName', e.target.value)}
                   className="h-9 text-sm bg-card"
@@ -392,10 +394,10 @@ export function CartDrawer() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div className="space-y-1">
-                <Label className="text-xs flex items-center gap-1"><Building className="h-3 w-3" /> Ville *</Label>
+                <Label className="text-xs flex items-center gap-1"><Building className="h-3 w-3" /> {t('cart.city')} *</Label>
                 <Select value={billing.city} onValueChange={(v) => updateBilling('city', v)}>
                   <SelectTrigger className="w-full h-9 text-sm bg-card">
-                    <SelectValue placeholder="Sélectionner votre ville" />
+                    <SelectValue placeholder={t('cart.selectCity')} />
                   </SelectTrigger>
                   <SelectContent>
                     {deliveryZones.map((zone) => (
@@ -407,10 +409,10 @@ export function CartDrawer() {
                 </Select>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs flex items-center gap-1"><MapPin className="h-3 w-3" /> Région / Département *</Label>
+                <Label className="text-xs flex items-center gap-1"><MapPin className="h-3 w-3" /> {t('cart.region')} *</Label>
                 <Select value={billing.region} onValueChange={(v) => updateBilling('region', v)}>
                   <SelectTrigger className="w-full h-9 text-sm bg-card">
-                    <SelectValue placeholder="Sélectionner votre région" />
+                    <SelectValue placeholder={t('cart.selectRegion')} />
                   </SelectTrigger>
                   <SelectContent>
                     {tunisianRegions.map((region) => (
@@ -425,18 +427,18 @@ export function CartDrawer() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div className="space-y-1">
-                <Label className="text-xs flex items-center gap-1"><Hash className="h-3 w-3" /> Code postal *</Label>
+                <Label className="text-xs flex items-center gap-1"><Hash className="h-3 w-3" /> {t('cart.postalCode')} *</Label>
                 <Input
-                  placeholder="Code postal"
+                  placeholder={t('cart.postalCode')}
                   value={billing.postalCode}
                   onChange={(e) => updateBilling('postalCode', e.target.value)}
                   className="h-9 text-sm bg-card"
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs flex items-center gap-1"><Phone className="h-3 w-3" /> Téléphone *</Label>
+                <Label className="text-xs flex items-center gap-1"><Phone className="h-3 w-3" /> {t('cart.phone')} *</Label>
                 <Input
-                  placeholder="Téléphone"
+                  placeholder={t('cart.phone')}
                   type="tel"
                   value={billing.phone}
                   onChange={(e) => updateBilling('phone', e.target.value)}
@@ -446,9 +448,9 @@ export function CartDrawer() {
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs flex items-center gap-1"><MapPin className="h-3 w-3" /> Numéro et nom de rue *</Label>
+              <Label className="text-xs flex items-center gap-1"><MapPin className="h-3 w-3" /> {t('cart.street')} *</Label>
               <Input
-                placeholder="Numéro et nom de rue"
+                placeholder={t('cart.street')}
                 value={billing.street}
                 onChange={(e) => updateBilling('street', e.target.value)}
                 className="h-9 text-sm bg-card"
@@ -456,9 +458,9 @@ export function CartDrawer() {
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs flex items-center gap-1"><MailOpen className="h-3 w-3" /> Adresse e-mail *</Label>
+              <Label className="text-xs flex items-center gap-1"><MailOpen className="h-3 w-3" /> {t('cart.email')} *</Label>
               <Input
-                placeholder="Adresse e-mail"
+                placeholder={t('cart.email')}
                 type="email"
                 value={billing.email}
                 onChange={(e) => updateBilling('email', e.target.value)}
@@ -476,7 +478,7 @@ export function CartDrawer() {
                 ) : (
                   <AlertCircle className="h-3 w-3" />
                 )}
-                {isFreeZone ? 'Livraison gratuite !' : `Frais de livraison : ${settings?.deliveryFee ?? 8} TND`}
+                {isFreeZone ? t('cart.freeDeliveryZone') : `${t('cart.deliveryFee')}: ${settings?.deliveryFee ?? 8} ${t('general.tnd')}`}
               </div>
             )}
 
@@ -485,16 +487,16 @@ export function CartDrawer() {
             {/* Order summary */}
             <div className="space-y-1 w-full text-sm">
               <div className="flex justify-between text-thunder-dimmed">
-                <span>Sous-total</span>
-                <span>{cartTotal} TND</span>
+                <span>{t('cart.subtotal')}</span>
+                <span>{cartTotal} {t('general.tnd')}</span>
               </div>
               <div className="flex justify-between text-thunder-dimmed">
-                <span>Livraison</span>
-                <span>{billing.city ? (isFreeZone ? 'Gratuite' : `${settings?.deliveryFee ?? 8} TND`) : '—'}</span>
+                <span>{t('cart.delivery')}</span>
+                <span>{billing.city ? (isFreeZone ? t('cart.freeDelivery') : `${settings?.deliveryFee ?? 8} ${t('general.tnd')}`) : '—'}</span>
               </div>
               <div className="flex justify-between font-bold text-foreground text-base pt-1">
-                <span>Total</span>
-                <span className="text-thunder-accent">{billing.city ? `${total} TND` : '—'}</span>
+                <span>{t('cart.total')}</span>
+                <span className="text-thunder-accent">{billing.city ? `${total} ${t('general.tnd')}` : '—'}</span>
               </div>
             </div>
 
@@ -510,14 +512,14 @@ export function CartDrawer() {
                 ) : (
                   <Mail className="h-4 w-4" />
                 )}
-                {sendingEmailOrder ? 'Envoi en cours...' : 'Commander par email'}
+                {sendingEmailOrder ? t('cart.sending') : t('cart.orderEmail')}
               </Button>
               <Button
                 className="w-full bg-green-600 hover:bg-green-700 text-white gap-2"
                 onClick={handleWhatsAppOrder}
               >
                 <MessageCircle className="h-4 w-4" />
-                Commander via WhatsApp
+                {t('cart.orderWhatsApp')}
               </Button>
             </div>
           </div>

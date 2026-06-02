@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Bot, X, Send, Loader2, Sparkles, ShoppingCart, Truck, Gift } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useI18n } from '@/lib/i18n';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -23,6 +24,7 @@ export function Chatbot() {
   const [hasGreeted, setHasGreeted] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { t } = useI18n();
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -105,8 +107,8 @@ export function Chatbot() {
                   <Bot className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold">ThunderBot</p>
-                  <p className="text-[10px] text-white/70">Assistant Thunder 3D</p>
+                  <p className="text-sm font-bold">{t('chat.title')}</p>
+                  <p className="text-[10px] text-white/70">{t('chat.subtitle')}</p>
                 </div>
               </div>
               <button
@@ -141,7 +143,7 @@ export function Chatbot() {
                 <div className="flex justify-start">
                   <div className="bg-card border border-border rounded-2xl rounded-bl-md px-4 py-3 flex items-center gap-2">
                     <Loader2 className="h-4 w-4 animate-spin text-thunder-accent" />
-                    <span className="text-xs text-thunder-dimmed">ThunderBot yefeker...</span>
+                    <span className="text-xs text-thunder-dimmed">{t('chat.loading')}</span>
                   </div>
                 </div>
               )}
@@ -172,7 +174,7 @@ export function Chatbot() {
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ekteb hne..."
+                placeholder={t('chat.placeholder')}
                 className="flex-1 h-9 px-3 rounded-full bg-background border border-border text-sm focus:outline-none focus:border-thunder-accent transition-colors"
                 disabled={isLoading}
               />

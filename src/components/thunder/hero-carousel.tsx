@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useSiteData } from '@/lib/use-data';
 import { useStore } from '@/lib/store';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useI18n } from '@/lib/i18n';
 
 interface CarouselSlide {
   img: string;
@@ -30,6 +31,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   const { categories, products, settings, isLoading } = useSiteData();
   const [current, setCurrent] = useState(0);
   const { setSelectedCategory } = useStore();
+  const { t } = useI18n();
 
   // Auto-generate carousel slides from categories with products
   const carouselSlides = useMemo<CarouselSlide[]>(() => {
@@ -131,7 +133,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
         size="icon"
         className="absolute left-2 top-1/2 -translate-y-1/2 h-8 w-8 sm:h-10 sm:w-10 bg-black/30 hover:bg-black/50 text-white border-0"
         onClick={(e) => { e.stopPropagation(); prev(); }}
-        aria-label="Précédent"
+        aria-label={t('general.previous')}
       >
         <ChevronLeft className="h-5 w-5" />
       </Button>
@@ -140,7 +142,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
         size="icon"
         className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 sm:h-10 sm:w-10 bg-black/30 hover:bg-black/50 text-white border-0"
         onClick={(e) => { e.stopPropagation(); next(); }}
-        aria-label="Suivant"
+        aria-label={t('general.next')}
       >
         <ChevronRight className="h-5 w-5" />
       </Button>

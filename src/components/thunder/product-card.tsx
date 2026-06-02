@@ -7,6 +7,7 @@ import { Product } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
+import { useI18n } from '@/lib/i18n';
 
 interface ProductCardProps {
   product: Product;
@@ -23,6 +24,7 @@ const badgeColors: Record<string, string> = {
 
 export function ProductCard({ product }: ProductCardProps) {
   const { setSelectedProductId, addToCart, getStock, setCartOpen } = useStore();
+  const { t } = useI18n();
   const stock = getStock(product.id);
   const isOutOfStock = stock <= 0;
   const hasPromo = product.originalPrice && product.originalPrice > product.price;
@@ -34,7 +36,7 @@ export function ProductCard({ product }: ProductCardProps) {
     // If product has colors, open modal for color selection
     if (product.colors && product.colors.length > 1) {
       setSelectedProductId(product.id);
-      toast.info('Choisissez une couleur et quantité');
+      toast.info(t('productCard.chooseColor'));
       return;
     }
     const defaultColor = product.colors?.[0] ?? { id: 'default', name: 'Standard', img: product.img };
@@ -45,7 +47,7 @@ export function ProductCard({ product }: ProductCardProps) {
       price: product.price,
       img: defaultColor.img,
     });
-    toast.success(`"${product.name}" ajouté au panier`);
+    toast.success(`"${product.name}" ${t('productCard.added')}`);
   };
 
   return (
@@ -114,7 +116,7 @@ export function ProductCard({ product }: ProductCardProps) {
         {isOutOfStock && (
           <div className="absolute inset-0 bg-background/70 flex items-center justify-center">
             <span className="text-xs sm:text-sm font-bold text-destructive bg-destructive/20 px-2 sm:px-3 py-1 rounded-full">
-              Rupture
+              {t('productCard.outOfStock')}
             </span>
           </div>
         )}
@@ -139,11 +141,11 @@ export function ProductCard({ product }: ProductCardProps) {
         </h3>
         <div className="flex items-center gap-1.5 sm:gap-2 mt-0.5 sm:mt-1">
           <span className="text-sm sm:text-base font-bold text-thunder-accent">
-            {product.price} TND
+            {product.price} {t('general.tnd')}
           </span>
           {hasPromo && (
             <span className="text-[10px] sm:text-xs text-thunder-dimmed line-through">
-              {product.originalPrice} TND
+              {product.originalPrice} {t('general.tnd')}
             </span>
           )}
           {stock > 0 && stock <= 3 && (
@@ -157,7 +159,7 @@ export function ProductCard({ product }: ProductCardProps) {
           <div className="flex items-center gap-1 mt-0.5">
             <Tag className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-red-400" />
             <span className="text-[9px] sm:text-[10px] font-medium text-red-400">
-              -{product.originalPrice! - product.price} TND
+              -{product.originalPrice! - product.price} {t('general.tnd')}
             </span>
           </div>
         )}

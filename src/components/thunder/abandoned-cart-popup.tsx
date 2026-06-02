@@ -5,9 +5,11 @@ import { X, Mail, Percent, CheckCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useStore } from '@/lib/store';
+import { useI18n } from '@/lib/i18n';
 
 export function AbandonedCartPopup() {
   const { cart, getCartTotal, getCartCount } = useStore();
+  const { t } = useI18n();
   const [visible, setVisible] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [email, setEmail] = useState('');
@@ -88,7 +90,7 @@ export function AbandonedCartPopup() {
         <button
           onClick={handleDismiss}
           className="absolute top-2 right-2 text-thunder-dimmed hover:text-foreground transition-colors"
-          aria-label="Fermer"
+          aria-label={t('cart.close')}
         >
           <X className="h-4 w-4" />
         </button>
@@ -98,15 +100,15 @@ export function AbandonedCartPopup() {
             <div className="h-10 w-10 rounded-full bg-green-500/15 flex items-center justify-center mx-auto">
               <CheckCircle className="h-5 w-5 text-green-500" />
             </div>
-            <p className="text-sm font-semibold text-foreground">Code envoyé ! Vérifiez votre email.</p>
-            <p className="text-xs text-thunder-dimmed">Votre code -10% : <span className="font-bold text-thunder-accent">THUNDER10</span></p>
+            <p className="text-sm font-semibold text-foreground">{t('cartpopup.success')}</p>
+            <p className="text-xs text-thunder-dimmed">-10%: <span className="font-bold text-thunder-accent">THUNDER10</span></p>
             <Button
               size="sm"
               variant="ghost"
               className="text-xs text-thunder-dimmed mt-1"
               onClick={handleDismiss}
             >
-              Fermer
+              {t('cart.close')}
             </Button>
           </div>
         ) : (
@@ -116,8 +118,8 @@ export function AbandonedCartPopup() {
                 <Percent className="h-4 w-4 text-thunder-accent" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-foreground">Votre panier vous attend !</h3>
-                <p className="text-xs text-thunder-dimmed">Laissez votre email et recevez -10% sur votre commande</p>
+                <h3 className="text-sm font-bold text-foreground">{t('cartpopup.title')}</h3>
+                <p className="text-xs text-thunder-dimmed">{t('cartpopup.description')}</p>
               </div>
             </div>
 
@@ -126,7 +128,7 @@ export function AbandonedCartPopup() {
                 <Mail className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-thunder-dimmed" />
                 <Input
                   type="email"
-                  placeholder="Votre adresse email"
+                  placeholder={t('cartpopup.email')}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
@@ -148,7 +150,7 @@ export function AbandonedCartPopup() {
               onClick={handleDontShowAgain}
               className="block mx-auto text-[10px] text-thunder-dimmed hover:text-foreground transition-colors"
             >
-              Ne plus me proposer
+              {t('cartpopup.noShowAgain')}
             </button>
           </div>
         )}

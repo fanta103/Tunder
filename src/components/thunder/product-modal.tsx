@@ -16,6 +16,7 @@ import { useStore } from '@/lib/store';
 import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
 import { trackViewContent, trackAddToCart, trackInitiateCheckout, trackPurchase } from '@/lib/tracking';
 import { toast } from 'sonner';
+import { useI18n } from '@/lib/i18n';
 
 // Convert API product to component-friendly format
 function toProduct(p: ProductWithRelations): Product {
@@ -59,6 +60,7 @@ const emptyBilling: BillingDetails = {
 export function ProductModal() {
   const { products: rawProducts, categories, settings, deliveryZones, isLoading } = useSiteData();
   const { selectedProductId, setSelectedProductId, addToCart, getStock, setCartOpen } = useStore();
+  const { t } = useI18n();
 
   const product: Product | undefined = useMemo(() => {
     const raw = rawProducts.find((p) => p.id === selectedProductId);
@@ -161,7 +163,7 @@ export function ProductModal() {
 
   const handleSubmitReview = async () => {
     if (!reviewName.trim() || !reviewComment.trim()) {
-      toast.error('Veuillez remplir votre nom et commentaire');
+      toast.error(t('product.fillNameComment'));
       return;
     }
     setReviewSubmitting(true);
@@ -183,9 +185,9 @@ export function ProductModal() {
       setReviewComment('');
       setReviewRating(5);
       setShowReviewForm(false);
-      toast.success('Merci pour votre avis !');
+      toast.success(t('product.thanksReview'));
     } catch {
-      toast.error('Erreur lors de l\'envoi de l\'avis');
+      toast.error(t('product.reviewError'));
     } finally {
       setReviewSubmitting(false);
     }
@@ -194,11 +196,11 @@ export function ProductModal() {
   const handleAddToCart = () => {
     if (isOutOfStock) return;
     if (product.colors && product.colors.length > 0 && !selectedColor) {
-      toast.error('Veuillez choisir une couleur');
+      toast.error(t('product.chooseColor'));
       return;
     }
     if (quantity > stock) {
-      toast.error(`Quantité max : ${stock}`);
+      toast.error(`${t('product.maxQty')} : ${stock}`);
       return;
     }
     const colorObj = product.colors?.find((c) => c.id === selectedColor);
@@ -215,13 +217,13 @@ export function ProductModal() {
     }
     // Track add to cart event
     trackAddToCart({ id: product.id, name: product.name, price: product.price, quantity });
-    toast.success(`${quantity}× "${product.name}" (${cn})${customization ? ` — "${customization}"` : ''} ajouté au panier`);
+    toast.success(`${quantity}× "${product.name}" (${cn})${customization ? ` — "${customization}"` : ''} ${t('productCard.added')}`);
     setSelectedProductId(null);
   };
 
   const handleWhatsAppOrder = () => {
-    const customText = customization ? `\n• Personnalisation : ${customization}` : '';
-    const message = `Bonjour ! Je souhaite commander :\n\n• ${product.name}\n• Couleur : ${colorName}\n• Quantité : ${quantity}\n• Prix unitaire : ${product.price} TND\n• Total : ${itemTotal} TND${customText}\n\nMerci !`;
+    const customText = customization ? `\n• ${t('product.customization')}: ${customization}` : '';
+    const message = `Bonjour ! Je souhaite commander :\n\n• ${product.name}\n• ${t('product.color')}: ${colorName}\n• ${t('product.quantity')}: ${quantity}\n• ${t('product.unitPrice')}: ${product.price} ${t('general.tnd')}\n• ${t('cart.total')}: ${itemTotal} ${t('general.tnd')}${customText}\n\nMerci !`;
     const whatsappUrl = settings?.whatsappUrl || `https://wa.me/21650036264`;
     window.open(`${whatsappUrl}?text=${encodeURIComponent(message)}`, '_blank');
   };
@@ -236,7 +238,7 @@ export function ProductModal() {
 
   const handleSendEmailOrder = async () => {
     if (!isBillingValid) {
-      toast.error('Veuillez remplir tous les champs de facturation');
+      toast.error(t('product.fillAll'));
       return;
     }
 
@@ -282,7 +284,7 @@ export function ProductModal() {
       if (data.orderId) {
         trackPurchase(String(data.orderId), billing.city ? itemTotal + deliveryFee : itemTotal);
       }
-      toast.success('Commande envoyée par email avec succès !');
+      toast.success(t('product.orderSent'));
     } catch (err: any) {
       toast.error(err.message || 'Erreur lors de l\'envoi de la commande');
     } finally {
@@ -419,19 +421,19 @@ export function ProductModal() {
               <span>{catName}</span>
               <span>•</span>
               <span className={isOutOfStock ? 'text-destructive' : stock <= 3 ? 'text-amber-500' : 'text-thunder-green'}>
-                {isOutOfStock ? 'Rupture de stock' : stock <= 3 ? `Plus que ${stock} en stock` : `${stock} en stock`}
+                {isOutOfStock ? t('product.outOfStockFull') : stock <= 3 ? t('product.stockLeft').replace('{n}', String(stock)) : t('product.inStock').replace('{n}', String(stock))}
               </span>
             </div>
 
             {/* Price */}
             <div className="flex items-baseline gap-2">
               <span className="text-2xl font-bold text-thunder-accent">
-                {product.price} <span className="text-sm font-normal text-thunder-dimmed">TND</span>
+                {product.price} <span className="text-sm font-normal text-thunder-dimmed">{t('general.tnd')}</span>
               </span>
               {product.originalPrice && product.originalPrice > product.price && (
                 <>
                   <span className="text-base text-thunder-dimmed line-through">
-                    {product.originalPrice} TND
+                    {product.originalPrice} {t('general.tnd')}
                   </span>
                   <Badge className="bg-red-500/20 text-red-400 border-red-500/30 text-[10px] border" variant="outline">
                     -{Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
@@ -443,7 +445,7 @@ export function ProductModal() {
             {/* Color selector */}
             {product.colors && product.colors.length > 1 && (
               <div className="space-y-2">
-                <span className="text-xs font-medium text-thunder-dimmed">Couleur</span>
+                <span className="text-xs font-medium text-thunder-dimmed">{t('product.color')}</span>
                 <div className="flex gap-2">
                   {product.colors.map((c) => (
                     <button
@@ -466,22 +468,22 @@ export function ProductModal() {
             {(product.cat === 'custom3d' || product.desc.toLowerCase().includes('personnali') || product.desc.toLowerCase().includes('sur mesure') || product.desc.toLowerCase().includes('custom') || product.desc.toLowerCase().includes('grav') || product.name.toLowerCase().includes('personnali')) && (
               <div className="space-y-2">
                 <Label className="text-xs font-medium text-thunder-dimmed flex items-center gap-1">
-                  ✏️ Personnalisation
+                  ✏️ {t('product.customization')}
                 </Label>
                 <Input
-                  placeholder="Ex: Nom, prénom, message à graver..."
+                  placeholder={t('product.customizationPlaceholder')}
                   value={customization}
                   onChange={(e) => setCustomization(e.target.value)}
                   className="h-9 text-sm bg-card border-thunder-accent/20 focus:border-thunder-accent"
                   maxLength={50}
                 />
-                <p className="text-[10px] text-thunder-dimmed">Max 50 caractères — sera imprimé/gravé sur votre produit</p>
+                <p className="text-[10px] text-thunder-dimmed">{t('product.customizationHint')}</p>
               </div>
             )}
 
             {/* Quantity */}
             <div className="space-y-2">
-              <span className="text-xs font-medium text-thunder-dimmed">Quantité</span>
+              <span className="text-xs font-medium text-thunder-dimmed">{t('product.quantity')}</span>
               <div className="flex items-center gap-3">
                 <Button
                   variant="outline"
@@ -516,14 +518,14 @@ export function ProductModal() {
                   className="flex items-center gap-1.5 text-xs font-medium text-thunder-accent hover:underline"
                 >
                   <MessageCircle className="h-3.5 w-3.5" />
-                  Avis clients ({reviews.length})
+                  {t('product.reviews')} ({reviews.length})
                 </button>
                 <button
                   onClick={() => setShowReviewForm(!showReviewForm)}
                   className="flex items-center gap-1 text-xs font-medium text-thunder-accent hover:underline"
                 >
                   <Star className="h-3.5 w-3.5" />
-                  Laisser un avis
+                  {t('product.leaveReview')}
                 </button>
               </div>
 
@@ -531,13 +533,13 @@ export function ProductModal() {
               {showReviewForm && (
                 <div className="rounded-lg border border-border bg-card/50 p-3 space-y-2">
                   <Input
-                    placeholder="Votre nom"
+                    placeholder={t('product.yourName')}
                     value={reviewName}
                     onChange={(e) => setReviewName(e.target.value)}
                     className="h-8 text-xs bg-card"
                   />
                   <div className="flex items-center gap-1">
-                    <span className="text-xs text-thunder-dimmed mr-1">Note :</span>
+                    <span className="text-xs text-thunder-dimmed mr-1">{t('product.rating')}</span>
                     {[1, 2, 3, 4, 5].map((s) => (
                       <button
                         key={s}
@@ -551,7 +553,7 @@ export function ProductModal() {
                     ))}
                   </div>
                   <Input
-                    placeholder="Votre commentaire..."
+                    placeholder={t('product.yourComment')}
                     value={reviewComment}
                     onChange={(e) => setReviewComment(e.target.value)}
                     className="h-8 text-xs bg-card"
@@ -564,7 +566,7 @@ export function ProductModal() {
                       disabled={reviewSubmitting}
                     >
                       {reviewSubmitting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
-                      Envoyer
+                      {t('product.sendReview')}
                     </Button>
                     <Button
                       variant="ghost"
@@ -572,7 +574,7 @@ export function ProductModal() {
                       className="h-7 text-xs text-thunder-dimmed"
                       onClick={() => setShowReviewForm(false)}
                     >
-                      Annuler
+                      {t('product.cancel')}
                     </Button>
                   </div>
                 </div>
@@ -606,38 +608,38 @@ export function ProductModal() {
               <div className="rounded-lg border border-thunder-accent/30 bg-thunder-accent/5 p-4 space-y-3">
                 <div className="flex items-center gap-2 text-sm font-semibold text-thunder-accent">
                   <Mail className="h-4 w-4" />
-                  Commander par email
+                  {t('product.orderByEmail')}
                 </div>
 
                 {/* Order summary */}
                 <div className="rounded-md bg-card border border-border p-3 text-xs space-y-1">
-                  <div className="flex justify-between"><span className="text-thunder-dimmed">Produit</span><span className="font-medium">{product.name}</span></div>
-                  <div className="flex justify-between"><span className="text-thunder-dimmed">Couleur</span><span>{colorName}</span></div>
-                  <div className="flex justify-between"><span className="text-thunder-dimmed">Quantité</span><span>{quantity}</span></div>
-                  <div className="flex justify-between"><span className="text-thunder-dimmed">Prix unitaire</span><span>{product.price} TND</span></div>
-                  <div className="flex justify-between font-bold text-thunder-accent pt-1 border-t border-border"><span>Total</span><span>{itemTotal} TND</span></div>
+                  <div className="flex justify-between"><span className="text-thunder-dimmed">{t('product.productLabel')}</span><span className="font-medium">{product.name}</span></div>
+                  <div className="flex justify-between"><span className="text-thunder-dimmed">{t('product.color')}</span><span>{colorName}</span></div>
+                  <div className="flex justify-between"><span className="text-thunder-dimmed">{t('product.quantity')}</span><span>{quantity}</span></div>
+                  <div className="flex justify-between"><span className="text-thunder-dimmed">{t('product.unitPrice')}</span><span>{product.price} {t('general.tnd')}</span></div>
+                  <div className="flex justify-between font-bold text-thunder-accent pt-1 border-t border-border"><span>{t('cart.total')}</span><span>{itemTotal} {t('general.tnd')}</span></div>
                 </div>
 
                 {/* Billing details */}
                 <div className="space-y-2">
                   <Label className="text-xs font-semibold text-foreground flex items-center gap-1">
-                    <User className="h-3 w-3" /> Détails de facturation
+                    <User className="h-3 w-3" /> {t('product.billingDetails')}
                   </Label>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div className="space-y-1">
-                      <Label className="text-xs">Prénom *</Label>
+                      <Label className="text-xs">{t('cart.firstName')} *</Label>
                       <Input
-                        placeholder="Prénom"
+                        placeholder={t('cart.firstName')}
                         value={billing.firstName}
                         onChange={(e) => updateBilling('firstName', e.target.value)}
                         className="h-9 text-sm bg-card"
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs">Nom *</Label>
+                      <Label className="text-xs">{t('cart.lastName')} *</Label>
                       <Input
-                        placeholder="Nom"
+                        placeholder={t('cart.lastName')}
                         value={billing.lastName}
                         onChange={(e) => updateBilling('lastName', e.target.value)}
                         className="h-9 text-sm bg-card"
@@ -647,22 +649,22 @@ export function ProductModal() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div className="space-y-1">
-                      <Label className="text-xs flex items-center gap-1"><Building className="h-3 w-3" /> Ville *</Label>
+                      <Label className="text-xs flex items-center gap-1"><Building className="h-3 w-3" /> {t('cart.city')} *</Label>
                       <select
                         value={billing.city}
                         onChange={(e) => updateBilling('city', e.target.value)}
                         className="w-full h-9 text-sm bg-card border border-input rounded-md px-2"
                       >
-                        <option value="">Sélectionner votre ville</option>
+                        <option value="">{t('cart.selectCity')}</option>
                         {deliveryZones.map((z) => (
                           <option key={z.name} value={z.name}>{z.name}</option>
                         ))}
                       </select>
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs flex items-center gap-1"><MapPin className="h-3 w-3" /> Région / Département *</Label>
+                      <Label className="text-xs flex items-center gap-1"><MapPin className="h-3 w-3" /> {t('cart.region')} *</Label>
                       <Input
-                        placeholder="Région"
+                        placeholder={t('cart.region')}
                         value={billing.region}
                         onChange={(e) => updateBilling('region', e.target.value)}
                         className="h-9 text-sm bg-card"
@@ -672,18 +674,18 @@ export function ProductModal() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div className="space-y-1">
-                      <Label className="text-xs flex items-center gap-1"><Hash className="h-3 w-3" /> Code postal *</Label>
+                      <Label className="text-xs flex items-center gap-1"><Hash className="h-3 w-3" /> {t('cart.postalCode')} *</Label>
                       <Input
-                        placeholder="Code postal"
+                        placeholder={t('cart.postalCode')}
                         value={billing.postalCode}
                         onChange={(e) => updateBilling('postalCode', e.target.value)}
                         className="h-9 text-sm bg-card"
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs flex items-center gap-1"><Phone className="h-3 w-3" /> Téléphone *</Label>
+                      <Label className="text-xs flex items-center gap-1"><Phone className="h-3 w-3" /> {t('cart.phone')} *</Label>
                       <Input
-                        placeholder="Téléphone"
+                        placeholder={t('cart.phone')}
                         type="tel"
                         value={billing.phone}
                         onChange={(e) => updateBilling('phone', e.target.value)}
@@ -693,9 +695,9 @@ export function ProductModal() {
                   </div>
 
                   <div className="space-y-1">
-                    <Label className="text-xs flex items-center gap-1"><MapPin className="h-3 w-3" /> Numéro et nom de rue *</Label>
+                    <Label className="text-xs flex items-center gap-1"><MapPin className="h-3 w-3" /> {t('cart.street')} *</Label>
                     <Input
-                      placeholder="Numéro et nom de rue"
+                      placeholder={t('cart.street')}
                       value={billing.street}
                       onChange={(e) => updateBilling('street', e.target.value)}
                       className="h-9 text-sm bg-card"
@@ -703,9 +705,9 @@ export function ProductModal() {
                   </div>
 
                   <div className="space-y-1">
-                    <Label className="text-xs flex items-center gap-1"><MailOpen className="h-3 w-3" /> Adresse e-mail *</Label>
+                    <Label className="text-xs flex items-center gap-1"><MailOpen className="h-3 w-3" /> {t('cart.email')} *</Label>
                     <Input
-                      placeholder="Adresse e-mail"
+                      placeholder={t('cart.email')}
                       type="email"
                       value={billing.email}
                       onChange={(e) => updateBilling('email', e.target.value)}
@@ -719,7 +721,7 @@ export function ProductModal() {
                         ? 'bg-green-500/10 text-green-500' : 'bg-amber-500/10 text-amber-500'
                     }`}>
                       {deliveryZones.find(z => z.name === billing.city)?.type === 'free'
-                        ? 'Livraison gratuite !' : `Frais de livraison : ${settings?.deliveryFee ?? 8} TND`}
+                        ? t('cart.freeDeliveryZone') : `${t('cart.deliveryFee')}: ${settings?.deliveryFee ?? 8} ${t('general.tnd')}`}
                     </div>
                   )}
                 </div>
@@ -731,7 +733,7 @@ export function ProductModal() {
                     disabled={sendingEmail || !isBillingValid}
                   >
                     {sendingEmail ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-                    {sendingEmail ? 'Envoi en cours...' : 'Envoyer la commande'}
+                    {sendingEmail ? t('product.sending') : t('product.sendOrder')}
                   </Button>
                   <Button
                     variant="ghost"
@@ -739,7 +741,7 @@ export function ProductModal() {
                     onClick={() => setShowEmailForm(false)}
                     className="text-thunder-dimmed"
                   >
-                    Annuler
+                    {t('product.cancel')}
                   </Button>
                 </div>
               </div>
@@ -751,15 +753,15 @@ export function ProductModal() {
                 <div className="h-12 w-12 rounded-full bg-green-500/15 flex items-center justify-center mx-auto">
                   <CheckCircle className="h-6 w-6 text-green-500" />
                 </div>
-                <p className="text-sm font-semibold text-green-600">Commande envoyée par email !</p>
-                <p className="text-xs text-thunder-dimmed">Nous avons bien reçu votre commande. Nous vous contacterons bientôt.</p>
+                <p className="text-sm font-semibold text-green-600">{t('product.orderSent')}</p>
+                <p className="text-xs text-thunder-dimmed">{t('product.orderSentDesc')}</p>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => { setEmailSent(false); setShowEmailForm(false); }}
                   className="mt-1"
                 >
-                  Fermer
+                  {t('cart.close')}
                 </Button>
               </div>
             )}
@@ -773,7 +775,7 @@ export function ProductModal() {
                   disabled={isOutOfStock}
                 >
                   <ShoppingCart className="h-4 w-4" />
-                  {isOutOfStock ? 'Rupture de stock' : 'Ajouter au panier'}
+                  {isOutOfStock ? t('product.outOfStock') : t('product.addToCart')}
                 </Button>
                 <Button
                   variant="outline"
@@ -781,7 +783,7 @@ export function ProductModal() {
                   onClick={handleWhatsAppOrder}
                 >
                   <MessageCircle className="h-4 w-4" />
-                  Commander via WhatsApp
+                  {t('product.orderWhatsApp')}
                 </Button>
                 <Button
                   variant="outline"
@@ -790,7 +792,7 @@ export function ProductModal() {
                   disabled={isOutOfStock}
                 >
                   <Mail className="h-4 w-4" />
-                  Commander par email
+                  {t('product.orderEmail')}
                 </Button>
               </div>
             )}
@@ -799,15 +801,15 @@ export function ProductModal() {
             <div className="grid grid-cols-3 gap-2 mt-2 pt-3 border-t border-border">
               <div className="flex flex-col items-center gap-1 text-center">
                 <Truck className="h-4 w-4 text-thunder-accent" />
-                <span className="text-[10px] text-thunder-dimmed">Livraison Tunisie</span>
+                <span className="text-[10px] text-thunder-dimmed">{t('product.delivery')}</span>
               </div>
               <div className="flex flex-col items-center gap-1 text-center">
                 <Shield className="h-4 w-4 text-thunder-accent" />
-                <span className="text-[10px] text-thunder-dimmed">Qualité 3D</span>
+                <span className="text-[10px] text-thunder-dimmed">{t('product.quality')}</span>
               </div>
               <div className="flex flex-col items-center gap-1 text-center">
                 <CreditCard className="h-4 w-4 text-thunder-accent" />
-                <span className="text-[10px] text-thunder-dimmed">Paiement livraison</span>
+                <span className="text-[10px] text-thunder-dimmed">{t('product.payment')}</span>
               </div>
             </div>
           </div>

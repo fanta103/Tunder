@@ -6,6 +6,7 @@ import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
 import { cn } from '@/lib/utils';
 import { motion } from 'framer-motion';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useI18n } from '@/lib/i18n';
 
 const iconMap: Record<string, React.ElementType> = {
   LayoutGrid,
@@ -22,6 +23,7 @@ const iconMap: Record<string, React.ElementType> = {
 export function Sidebar() {
   const { categories, products, settings, isLoading } = useSiteData();
   const { selectedCategory, setSelectedCategory } = useStore();
+  const { t } = useI18n();
 
   const getCategoryCount = (catId: string) => {
     if (catId === 'all') return products.length;
@@ -32,7 +34,7 @@ export function Sidebar() {
     return (
       <aside className="hidden lg:flex flex-col w-56 shrink-0 border-r border-border bg-card/30 p-4 gap-1 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
         <h3 className="text-xs font-semibold text-thunder-dimmed uppercase tracking-wider mb-2 px-3">
-          Catégories
+          {t('sidebar.categories')}
         </h3>
         {Array.from({ length: 6 }).map((_, i) => (
           <Skeleton key={i} className="h-9 w-full rounded-lg" />
@@ -44,7 +46,7 @@ export function Sidebar() {
   return (
     <aside className="hidden lg:flex flex-col w-56 shrink-0 border-r border-border bg-card/30 p-4 gap-1 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
       <h3 className="text-xs font-semibold text-thunder-dimmed uppercase tracking-wider mb-2 px-3">
-        Catégories
+        {t('sidebar.categories')}
       </h3>
       {categories.map((cat) => {
         const Icon = iconMap[cat.icon] || LayoutGrid;
@@ -80,7 +82,7 @@ export function Sidebar() {
         <div className="rounded-xl bg-thunder-green/10 border border-thunder-green/20 p-3">
           <div className="flex items-center gap-2 mb-1">
             <Truck className="h-4 w-4 text-thunder-green" />
-            <span className="text-xs font-semibold text-thunder-green">Livraison gratuite</span>
+            <span className="text-xs font-semibold text-thunder-green">{t('sidebar.freeDelivery')}</span>
           </div>
           <p className="text-xs text-thunder-dimmed">{settings?.freeZones || 'Nabeul Centre, Soliman, Grombalia'}</p>
         </div>

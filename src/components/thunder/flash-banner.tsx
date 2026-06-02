@@ -2,8 +2,11 @@
 
 import { Zap, Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useI18n } from '@/lib/i18n';
 
 export function FlashBanner() {
+  const { t } = useI18n();
+
   return (
     <motion.div
       initial={{ opacity: 0, y: -10 }}
@@ -22,18 +25,18 @@ export function FlashBanner() {
           </div>
           <div>
             <div className="flex items-center gap-1.5 sm:gap-2">
-              <span className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-red-400">Offre Spéciale!</span>
+              <span className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-red-400">{t('flash.specialOffer')}</span>
               <Clock className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-red-400" />
             </div>
-            <h3 className="text-sm sm:text-lg font-bold text-foreground">Offre Flash de Lancement!</h3>
+            <h3 className="text-sm sm:text-lg font-bold text-foreground">{t('flash.flashLaunch')}</h3>
           </div>
         </div>
 
         {/* Center - Offer details */}
         <div className="flex-1 text-center sm:text-left">
           <p className="text-xs sm:text-sm text-thunder-dimmed">
-            Obtenez <span className="font-bold text-red-400">20% de réduction</span> sur les{' '}
-            <span className="font-bold text-thunder-accent">Porte-clés 3D</span> !
+            {t('flash.getDiscount')} <span className="font-bold text-red-400">20% {t('flash.discountOn')}</span>{' '}
+            <span className="font-bold text-thunder-accent">{t('flash.keychains3D')}</span> !
           </p>
         </div>
       </div>

@@ -2,9 +2,11 @@
 
 import { Zap, Mail, Phone, Truck } from 'lucide-react';
 import { useSiteData } from '@/lib/use-data';
+import { useI18n } from '@/lib/i18n';
 
 export function Footer() {
   const { settings } = useSiteData();
+  const { t } = useI18n();
   const email = settings?.email || '';
   const whatsapp = settings?.whatsapp || '';
   const freeZones = settings?.freeZones || 'Nabeul Centre, Soliman, Grombalia';
@@ -23,13 +25,13 @@ export function Footer() {
               <span className="text-base sm:text-lg font-bold text-thunder-accent">Thunder 3D</span>
             </div>
             <p className="text-xs sm:text-sm text-thunder-dimmed">
-              Gadgets d&apos;impression 3D en Tunisie. Qualité, créativité et livraison partout.
+              {t('footer.description')}
             </p>
           </div>
 
           {/* Contact */}
           <div className="space-y-2 sm:space-y-3">
-            <h3 className="text-sm sm:text-base font-semibold text-foreground">Contact</h3>
+            <h3 className="text-sm sm:text-base font-semibold text-foreground">{t('footer.contact')}</h3>
             <div className="space-y-1.5 sm:space-y-2 text-xs sm:text-sm text-thunder-dimmed">
               {email && (
                 <a href={`mailto:${email}`} className="flex items-center gap-2 hover:text-thunder-accent transition-colors">
@@ -48,22 +50,22 @@ export function Footer() {
 
           {/* Delivery */}
           <div className="space-y-2 sm:space-y-3">
-            <h3 className="text-sm sm:text-base font-semibold text-foreground">Livraison</h3>
+            <h3 className="text-sm sm:text-base font-semibold text-foreground">{t('footer.delivery')}</h3>
             <div className="space-y-1.5 sm:space-y-2 text-xs sm:text-sm text-thunder-dimmed">
               <div className="flex items-center gap-2">
                 <Truck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-thunder-green" />
-                <span>Gratuite : {freeZones}</span>
+                <span>{t('footer.freeDelivery')}: {freeZones}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Truck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-thunder-accent" />
-                <span>Autres gouvernorats : +{deliveryFee} TND</span>
+                <span>{t('footer.otherDelivery')}: +{deliveryFee} {t('general.tnd')}</span>
               </div>
             </div>
           </div>
         </div>
 
         <div className="mt-6 sm:mt-8 border-t border-border pt-3 sm:pt-4 text-center text-[10px] sm:text-xs text-thunder-dimmed">
-          © {new Date().getFullYear()} Thunder 3D — Tous droits réservés
+          © {new Date().getFullYear()} Thunder 3D — {t('footer.rights')}
         </div>
       </div>
     </footer>
