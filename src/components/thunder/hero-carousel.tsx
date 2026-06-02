@@ -19,6 +19,13 @@ interface HeroCarouselProps {
   onCategoryClick: () => void;
 }
 
+// Custom images for specific categories in the carousel
+const CAROUSEL_CUSTOM_IMAGES: Record<string, string> = {
+  keychain: 'https://res.cloudinary.com/dlphlsof9/image/upload/v1780361629/thunder3d/carousel/vwnaez8mzfzxdiwfx5iq.png',
+  Speciale: 'https://res.cloudinary.com/dlphlsof9/image/upload/v1780361630/thunder3d/carousel/x6iu2igctbgdx1xz9oja.jpg',
+  homedecor: 'https://res.cloudinary.com/dlphlsof9/image/upload/v1780361632/thunder3d/carousel/utajjetouryeodkc0kkb.png',
+};
+
 export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   const { categories, products, settings, isLoading } = useSiteData();
   const [current, setCurrent] = useState(0);
@@ -40,8 +47,10 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
       .map((cat) => {
         const catProds = categoryProducts.get(cat.id) || [];
         const firstProduct = catProds[0];
+        // Use custom image if defined, otherwise fall back to first product image
+        const img = CAROUSEL_CUSTOM_IMAGES[cat.id] || firstProduct?.img || '';
         return {
-          img: firstProduct?.img || '',
+          img,
           title: cat.name,
           subtitle: '',
           cat: cat.id,
