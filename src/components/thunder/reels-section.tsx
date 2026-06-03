@@ -3,7 +3,7 @@
 import { useRef, useEffect, useState, useMemo, useCallback } from 'react';
 import { Play, Pause, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useSiteData, type ReelDB } from '@/lib/use-data';
-import { motion } from 'framer-motion';
+import { getReelPosterUrl } from '@/lib/cloudinary';
 
 interface Reel {
   type: 'video' | 'image';
@@ -75,6 +75,25 @@ export function ReelsSection() {
   const [canScrollRight, setCanScrollRight] = useState(false);
   const [playingReel, setPlayingReel] = useState<number | null>(null);
   const [isPaused, setIsPaused] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
+
+  // Intersection Observer — only load reels when section is visible
+  const sectionRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '200px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // Load reels from admin-managed API, fallback to auto-generated from product media
   const reelsList = useMemo<Reel[]>(() => {
@@ -143,7 +162,6 @@ export function ReelsSection() {
   };
 
   const handleVideoError = (index: number) => {
-    // If video fails to load, mark it as not playing
     setPlayingReel(prev => prev === index ? null : prev);
   };
 
@@ -151,7 +169,7 @@ export function ReelsSection() {
   if (reelsList.length === 0) return null;
 
   return (
-    <section id="reels" className="py-6 sm:py-8">
+    <section id="reels" ref={sectionRef} className="py-6 sm:py-8">
       {/* Section Header */}
       <div className="flex items-center justify-between mb-4 sm:mb-6">
         <div className="flex items-center gap-2 sm:gap-3">
@@ -201,14 +219,11 @@ export function ReelsSection() {
           className="flex gap-3 sm:gap-4 overflow-x-auto pb-2 snap-x snap-mandatory"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
-          {reelsList.map((reel, i) => (
-            <motion.div
+          {isVisible && reelsList.map((reel, i) => (
+            <div
               key={`reel-${i}-${reel.title}`}
-              initial={{ opacity: 0, scale: 0.95 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }}
-              transition={{ delay: Math.min(i * 0.04, 0.4), duration: 0.3 }}
-              className="reel-card group relative aspect-[9/16] rounded-xl overflow-hidden bg-card cursor-pointer shrink-0 w-[140px] sm:w-[160px] lg:w-[185px] snap-start shadow-md hover:shadow-xl transition-shadow"
+              className="reel-card group relative aspect-[9/16] rounded-xl overflow-hidden bg-card cursor-pointer shrink-0 w-[140px] sm:w-[160px] lg:w-[185px] snap-start shadow-md hover:shadow-xl transition-shadow animate-fadeIn"
+              style={{ animationDelay: `${Math.min(i * 40, 400)}ms` }}
               onMouseEnter={() => {
                 if (reel.type === 'video') {
                   setPlayingReel(i);
@@ -222,22 +237,24 @@ export function ReelsSection() {
             >
               {reel.type === 'video' ? (
                 <video
-                  src={reel.url}
+                  src={playingReel === i ? reel.url : undefined}
                   className="h-full w-full object-contain bg-black"
                   muted
                   loop
                   playsInline
-                  poster={reel.img}
+                  poster={getReelPosterUrl(reel.img || reel.url)}
                   autoPlay={playingReel === i}
                   controls={playingReel === i}
+                  preload="none"
                   onError={() => handleVideoError(i)}
                 />
               ) : (
                 <img
-                  src={reel.url}
+                  src={getReelPosterUrl(reel.url)}
                   alt={reel.title}
                   className="h-full w-full object-contain bg-thunder-surface"
                   loading="lazy"
+                  decoding="async"
                   onError={(e) => {
                     const target = e.target as HTMLImageElement;
                     target.style.display = 'none';
@@ -255,7 +272,7 @@ export function ReelsSection() {
               {/* Overlay gradient */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
 
-              {/* Play/Pause overlay - always visible on mobile, hover on desktop */}
+              {/* Play/Pause overlay */}
               {reel.type === 'video' && (
                 <div className="absolute inset-0 flex items-center justify-center opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity pointer-events-none">
                   <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-thunder-accent/80 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/20">
@@ -287,7 +304,7 @@ export function ReelsSection() {
                   <span className="text-[9px] text-white/80 font-medium">Reel</span>
                 </div>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
 

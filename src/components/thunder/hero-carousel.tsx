@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSiteData } from '@/lib/use-data';
 import { useStore } from '@/lib/store';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useI18n, useTDb } from '@/lib/i18n';
+import { getHeroImageUrl } from '@/lib/cloudinary';
 
 interface CarouselSlide {
   img: string;
@@ -30,6 +30,7 @@ const CAROUSEL_CUSTOM_IMAGES: Record<string, string> = {
 export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   const { categories, products, settings, isLoading } = useSiteData();
   const [current, setCurrent] = useState(0);
+  const [loaded, setLoaded] = useState(false);
   const { setSelectedCategory } = useStore();
   const { t } = useI18n();
   const tDb = useTDb();
@@ -91,31 +92,38 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
 
   if (total === 0) return null;
 
+  // Precompute optimized image URLs for all slides
+  const optimizedUrls = carouselSlides.map((slide) => getHeroImageUrl(slide.img));
+
   return (
     <div className="relative w-full overflow-hidden rounded-xl aspect-[16/7] sm:aspect-[16/6] lg:aspect-[16/5]">
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={current}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.7, ease: 'easeInOut' }}
-          className="absolute inset-0 cursor-pointer"
-          onClick={() => handleSlideClick(carouselSlides[current].cat)}
-        >
-          {/* Background image with proper img tag for SEO */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={carouselSlides[current].img}
-            alt={`Impression 3D Tunisie — ${carouselSlides[current].title}`}
-            className="absolute inset-0 w-full h-full object-cover"
-            loading="eager"
-          />
-          {/* Gradient overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/20" />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/50 to-transparent" />
-        </motion.div>
-      </AnimatePresence>
+      {/* Preload the first hero image for LCP */}
+      <link
+        rel="preload"
+        as="image"
+        href={optimizedUrls[0]}
+        fetchPriority="high"
+      />
+
+      {/* Current slide — CSS transition instead of framer-motion */}
+      <div
+        key={current}
+        className="absolute inset-0 cursor-pointer animate-fadeIn"
+        onClick={() => handleSlideClick(carouselSlides[current].cat)}
+      >
+        <img
+          src={optimizedUrls[current]}
+          alt={`Impression 3D Tunisie — ${carouselSlides[current].title}`}
+          className="absolute inset-0 w-full h-full object-cover"
+          loading={current === 0 ? 'eager' : 'lazy'}
+          fetchPriority={current === 0 ? 'high' : 'auto'}
+          decoding={current === 0 ? 'sync' : 'async'}
+          onLoad={() => setLoaded(true)}
+        />
+        {/* Gradient overlay */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/20" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/50 to-transparent" />
+      </div>
 
       {/* Content */}
       <div className="absolute inset-0 flex flex-col justify-end p-4 sm:p-6 lg:p-8 pointer-events-none">
@@ -151,14 +159,14 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
         <ChevronRight className="h-5 w-5" />
       </Button>
 
-      {/* Dots */}
-      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 pointer-events-auto">
+      {/* Dots — larger touch targets for mobile */}
+      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2 pointer-events-auto">
         {carouselSlides.map((_, i) => (
           <button
             key={i}
             onClick={(e) => { e.stopPropagation(); goTo(i); }}
-            className={`h-2 rounded-full transition-all duration-300 ${
-              i === current ? 'w-6 bg-thunder-accent' : 'w-2 bg-white/40 hover:bg-white/60'
+            className={`h-3 rounded-full transition-all duration-300 min-w-[12px] min-h-[12px] ${
+              i === current ? 'w-8 bg-thunder-accent' : 'w-3 bg-white/40 hover:bg-white/60'
             }`}
             aria-label={`Diapositive ${i + 1}`}
           />

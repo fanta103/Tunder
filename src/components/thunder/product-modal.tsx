@@ -17,6 +17,7 @@ import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
 import { trackViewContent, trackAddToCart, trackInitiateCheckout, trackPurchase } from '@/lib/tracking';
 import { toast } from 'sonner';
 import { useI18n, useTDb } from '@/lib/i18n';
+import { getProductModalUrl, getThumbnailUrl } from '@/lib/cloudinary';
 
 // Convert API product to component-friendly format
 function toProduct(p: ProductWithRelations): Product {
@@ -330,10 +331,12 @@ export function ProductModal() {
                 }
                 return (
                   <img
-                    src={displayImg}
+                    src={getProductModalUrl(displayImg)}
                     alt={tDb(product, 'name')}
                     className={`h-full w-full object-cover transition-transform duration-300 cursor-zoom-in ${isZoomed ? 'scale-150' : ''}`}
                     onClick={() => setIsZoomed(!isZoomed)}
+                    loading="lazy"
+                    decoding="async"
                     onError={(e) => {
                       const target = e.target as HTMLImageElement;
                       target.src = product.img || '';
@@ -386,7 +389,7 @@ export function ProductModal() {
                         <Film className="h-5 w-5 text-white/70" />
                       </div>
                     ) : (
-                      <img src={m.url} alt="" className="h-full w-full object-cover" loading="lazy" onError={(e) => { const t = e.target as HTMLImageElement; t.src = product.img || ''; }} />
+                      <img src={getThumbnailUrl(m.url)} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" onError={(e) => { const t = e.target as HTMLImageElement; t.src = product.img || ''; }} />
                     )}
                   </button>
                 ))}
@@ -403,7 +406,7 @@ export function ProductModal() {
                       selectedColor === c.id ? 'border-thunder-accent' : 'border-transparent opacity-60 hover:opacity-100'
                     }`}
                   >
-                    <img src={c.img} alt={c.name} className="h-full w-full object-cover" loading="lazy" onError={(e) => { const t = e.target as HTMLImageElement; t.src = product.img || ''; }} />
+                    <img src={getThumbnailUrl(c.img)} alt={c.name} className="h-full w-full object-cover" loading="lazy" decoding="async" onError={(e) => { const t = e.target as HTMLImageElement; t.src = product.img || ''; }} />
                   </button>
                 ))}
               </div>

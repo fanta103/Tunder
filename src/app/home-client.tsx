@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Navbar } from '@/components/thunder/navbar';
 import { HeroCarousel } from '@/components/thunder/hero-carousel';
@@ -8,17 +9,43 @@ import { PackSpeciale } from '@/components/thunder/pack-speciale';
 import { FlashBanner } from '@/components/thunder/flash-banner';
 import { Sidebar } from '@/components/thunder/sidebar';
 import { ProductGrid } from '@/components/thunder/product-grid';
-import { CartDrawer } from '@/components/thunder/cart-drawer';
-import { ProductModal } from '@/components/thunder/product-modal';
-import { ReelsSection } from '@/components/thunder/reels-section';
-import { TestimonialsSection } from '@/components/thunder/testimonials-section';
-import { ContactSection } from '@/components/thunder/contact-section';
 import { Footer } from '@/components/thunder/footer';
 import { WhatsAppButton } from '@/components/thunder/whatsapp-button';
-import { Chatbot } from '@/components/thunder/chatbot';
-import { AdminDashboard } from '@/components/thunder/admin-dashboard';
-import { AbandonedCartPopup } from '@/components/thunder/abandoned-cart-popup';
 import { useStore } from '@/lib/store';
+
+// Dynamic imports for heavy/below-fold components — saves ~150KB+ from initial bundle
+const CartDrawer = dynamic(
+  () => import('@/components/thunder/cart-drawer').then((mod) => ({ default: mod.CartDrawer })),
+  { ssr: false }
+);
+const ProductModal = dynamic(
+  () => import('@/components/thunder/product-modal').then((mod) => ({ default: mod.ProductModal })),
+  { ssr: false }
+);
+const ReelsSection = dynamic(
+  () => import('@/components/thunder/reels-section').then((mod) => ({ default: mod.ReelsSection })),
+  { loading: () => <div className="h-64" /> }
+);
+const TestimonialsSection = dynamic(
+  () => import('@/components/thunder/testimonials-section').then((mod) => ({ default: mod.TestimonialsSection })),
+  { loading: () => <div className="h-32" /> }
+);
+const ContactSection = dynamic(
+  () => import('@/components/thunder/contact-section').then((mod) => ({ default: mod.ContactSection })),
+  { loading: () => <div className="h-32" /> }
+);
+const Chatbot = dynamic(
+  () => import('@/components/thunder/chatbot').then((mod) => ({ default: mod.Chatbot })),
+  { ssr: false }
+);
+const AdminDashboard = dynamic(
+  () => import('@/components/thunder/admin-dashboard').then((mod) => ({ default: mod.AdminDashboard })),
+  { ssr: false }
+);
+const AbandonedCartPopup = dynamic(
+  () => import('@/components/thunder/abandoned-cart-popup').then((mod) => ({ default: mod.AbandonedCartPopup })),
+  { ssr: false }
+);
 
 interface HomeClientProps {
   products: any[];
@@ -117,8 +144,8 @@ export function HomeClient({ products, categories }: HomeClientProps) {
           <PackSpeciale />
         </div>
 
-        {/* Product section */}
-        <div id="explorer" className="mx-auto max-w-7xl px-3 sm:px-4 py-4 sm:py-6">
+        {/* Product section — min-height prevents CLS */}
+        <div id="explorer" className="mx-auto max-w-7xl px-3 sm:px-4 py-4 sm:py-6 min-h-[400px]">
           <div className="flex gap-4">
             <Sidebar />
             <ProductGrid />
@@ -144,14 +171,14 @@ export function HomeClient({ products, categories }: HomeClientProps) {
       {/* Footer */}
       <Footer />
 
-      {/* Floating elements */}
+      {/* Floating elements — all dynamically loaded */}
       <WhatsAppButton />
       <Chatbot />
       <CartDrawer />
       <ProductModal />
       <AbandonedCartPopup />
 
-      {/* Admin Dashboard */}
+      {/* Admin Dashboard — huge component, only loads on demand */}
       <AdminDashboard open={adminOpen} onOpenChange={setAdminOpen} />
     </div>
   );

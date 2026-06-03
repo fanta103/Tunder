@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: 'makerworld.bblmw.com' },
       { protocol: 'https', hostname: 'res.cloudinary.com' },
     ],
+    // Use modern image formats
+    formats: ['image/avif', 'image/webp'],
+    // Minimum cache TTL for optimized images
+    minimumCacheTTL: 60 * 60 * 24 * 365, // 1 year
   },
   async headers() {
     return [
@@ -36,6 +40,16 @@ const nextConfig: NextConfig = {
       {
         // Cache static assets aggressively
         source: '/(.*)\\.(ico|png|jpg|jpeg|gif|svg|webp|woff|woff2)',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      {
+        // Cache Cloudinary API responses
+        source: '/(.*)\\.(js|css)',
         headers: [
           {
             key: 'Cache-Control',

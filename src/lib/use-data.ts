@@ -102,35 +102,35 @@ export function useSiteData(): SiteData {
     queryKey: ['products'],
     queryFn: () => fetchJSON<ProductWithRelations[]>('/api/products'),
     staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
   });
 
   const categoriesQuery = useQuery({
     queryKey: ['categories'],
     queryFn: () => fetchJSON<CategoryDB[]>('/api/categories'),
     staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
   });
 
   const deliveryZonesQuery = useQuery({
     queryKey: ['delivery-zones'],
     queryFn: () => fetchJSON<DeliveryZoneDB[]>('/api/delivery-zones'),
     staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
   });
 
   const reelsQuery = useQuery({
     queryKey: ['reels'],
     queryFn: () => fetchJSON<ReelDB[]>('/api/reels'),
     staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
   });
 
   const settingsQuery = useQuery({
     queryKey: ['settings'],
     queryFn: () => fetchJSON<SiteSettingDB>('/api/settings'),
     staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
   });
 
   const isLoading = productsQuery.isLoading || categoriesQuery.isLoading || deliveryZonesQuery.isLoading || reelsQuery.isLoading || settingsQuery.isLoading;

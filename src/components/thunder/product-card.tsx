@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Product } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { useI18n, useTDb } from '@/lib/i18n';
+import { getProductCardUrl } from '@/lib/cloudinary';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 
@@ -70,7 +71,7 @@ export function ProductCard({ product }: ProductCardProps) {
         <div className="relative aspect-square overflow-hidden bg-thunder-surface">
           {product.img && (product.img.startsWith('http') || product.img.startsWith('/')) ? (
             <Image
-              src={product.img}
+              src={getProductCardUrl(product.img)}
               alt={tDb(product, 'name')}
               fill
               className="object-cover product-img-zoom"

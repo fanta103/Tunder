@@ -25,6 +25,7 @@ import { useSiteData } from '@/lib/use-data';
 import { trackInitiateCheckout, trackPurchase } from '@/lib/tracking';
 import { toast } from 'sonner';
 import { useI18n, useTDb } from '@/lib/i18n';
+import { getCartImageUrl } from '@/lib/cloudinary';
 
 interface BillingDetails {
   firstName: string;
@@ -251,9 +252,11 @@ export function CartDrawer() {
                     <div key={`${item.id}-${item.color}-${item.customization || ''}`} className="flex gap-3 rounded-lg bg-card border border-border p-3">
                       {item.img && item.img.length > 0 ? (
                         <img
-                          src={item.img}
+                          src={getCartImageUrl(item.img)}
                           alt={tDb(item, 'name')}
                           className="h-12 w-12 rounded-md object-cover shrink-0"
+                          loading="lazy"
+                          decoding="async"
                           onError={(e) => {
                             const target = e.target as HTMLImageElement;
                             target.style.display = 'none';
