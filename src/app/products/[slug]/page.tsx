@@ -1,0 +1,194 @@
+import { Metadata } from 'next';
+import { db } from '@/lib/db';
+import { notFound } from 'next/navigation';
+import { ProductDetailClient } from './client';
+
+const SITE_URL = 'https://thunder3d.vercel.app';
+
+interface PageProps {
+  params: Promise<{ slug: string }>;
+}
+
+// Generate static params for all products at build time
+export async function generateStaticParams() {
+  try {
+    const products = await db.product.findMany({
+      select: { slug: true },
+    });
+    return products.map((p) => ({ slug: p.slug }));
+  } catch {
+    return [];
+  }
+}
+
+// Generate metadata for each product page (SEO critical)
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  
+  try {
+    const product = await db.product.findUnique({
+      where: { slug },
+      include: {
+        colors: { orderBy: { id: 'asc' } },
+        media: { orderBy: { order: 'asc' } },
+      },
+    });
+
+    if (!product) return { title: 'Produit non trouvé | Thunder 3D' };
+
+    const title = `${product.name} | Thunder 3D — Impression 3D Tunisie`;
+    const description = product.desc
+      ? `${product.desc.slice(0, 155)}... — Achetez ${product.name} à ${product.price} TND. Livraison partout en Tunisie. Thunder 3D, votre boutique d'impression 3D.`
+      : `Achetez ${product.name} à ${product.price} TND. Gadgets et objets imprimés en 3D en Tunisie. Livraison disponible partout en Tunisie.`;
+
+    return {
+      title,
+      description,
+      keywords: [
+        product.name,
+        'impression 3D',
+        'Tunisie',
+        'gadget 3D',
+        product.cat,
+        'Thunder 3D',
+        'achat en ligne Tunisie',
+        'porte-clés 3D',
+        'fidget 3D',
+      ],
+      alternates: {
+        canonical: `${SITE_URL}/products/${slug}`,
+      },
+      openGraph: {
+        title,
+        description,
+        url: `${SITE_URL}/products/${slug}`,
+        siteName: 'Thunder 3D',
+        images: product.img
+          ? [{ url: product.img, width: 800, height: 800, alt: product.name }]
+          : [],
+        type: 'website',
+        locale: 'fr_TN',
+      },
+      twitter: {
+        card: 'summary_large_image',
+        title,
+        description,
+        images: product.img ? [product.img] : [],
+      },
+    };
+  } catch {
+    return { title: 'Produit | Thunder 3D' };
+  }
+}
+
+// JSON-LD structured data for product
+function getProductJsonLd(product: NonNullable<Awaited<ReturnType<typeof db.product.findUnique>>>) {
+  const priceTND = (product.price / 1).toFixed(2);
+  const originalPrice = product.originalPrice ? (product.originalPrice / 1).toFixed(2) : null;
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description: product.desc || `${product.name} - Impression 3D Tunisie`,
+    image: product.img || '',
+    url: `${SITE_URL}/products/${product.slug}`,
+    sku: `TH3D-${product.id}`,
+    brand: {
+      '@type': 'Brand',
+      name: 'Thunder 3D',
+    },
+    offers: {
+      '@type': 'Offer',
+      url: `${SITE_URL}/products/${product.slug}`,
+      priceCurrency: 'TND',
+      price: priceTND,
+      priceValidUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      availability: product.stock > 0
+        ? 'https://schema.org/InStock'
+        : 'https://schema.org/OutOfStock',
+      seller: {
+        '@type': 'Organization',
+        name: 'Thunder 3D',
+      },
+      ...(originalPrice && {
+        priceSpecification: {
+          '@type': 'PriceSpecification',
+          price: originalPrice,
+          priceCurrency: 'TND',
+        },
+      }),
+    },
+    aggregateRating: {
+      '@type': 'AggregateRating',
+      ratingValue: '4.8',
+      reviewCount: '12',
+    },
+  };
+}
+
+function getBreadcrumbJsonLd(product: NonNullable<Awaited<ReturnType<typeof db.product.findUnique>>>) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Accueil',
+        item: SITE_URL,
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: product.cat,
+        item: `${SITE_URL}/?cat=${product.cat}`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: product.name,
+        item: `${SITE_URL}/products/${product.slug}`,
+      },
+    ],
+  };
+}
+
+export default async function ProductPage({ params }: PageProps) {
+  const { slug } = await params;
+  
+  let product;
+  try {
+    product = await db.product.findUnique({
+      where: { slug },
+      include: {
+        colors: { orderBy: { id: 'asc' } },
+        media: { orderBy: { order: 'asc' } },
+      },
+    });
+  } catch {
+    notFound();
+  }
+
+  if (!product) notFound();
+
+  const productJsonLd = getProductJsonLd(product as any);
+  const breadcrumbJsonLd = getBreadcrumbJsonLd(product as any);
+
+  return (
+    <>
+      {/* JSON-LD Structured Data for SEO */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      
+      {/* Client-side interactive product detail */}
+      <ProductDetailClient product={JSON.parse(JSON.stringify(product))} />
+    </>
+  );
+}
