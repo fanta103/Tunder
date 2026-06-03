@@ -69,7 +69,7 @@ export const metadata: Metadata = {
   },
   metadataBase: new URL('https://thunder3d.vercel.app'),
   verification: {
-    google: 'THUNDER3D_GOOGLE_SITE_VERIFICATION', // Replace with your Google Search Console verification code
+    google: 'h8nxAh6dWGitV5kPnntVIHZ24VlRrCO9WmVfz63awjw',
   },
 };
 
