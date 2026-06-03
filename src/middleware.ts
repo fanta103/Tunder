@@ -55,15 +55,12 @@ export function middleware(request: NextRequest) {
     const authHeader = request.headers.get('Authorization');
     const token = authHeader?.replace('Bearer ', '');
 
-    // Also check for admin query param (for admin dashboard)
-    const urlToken = request.nextUrl.searchParams.get('admin_token');
-
     if (!adminSecret) {
       // If no ADMIN_SECRET is set, allow all (dev mode)
       return NextResponse.next();
     }
 
-    if (token === adminSecret || urlToken === adminSecret) {
+    if (token === adminSecret) {
       return NextResponse.next();
     }
 

@@ -210,17 +210,15 @@ export function ProductModal() {
     }
     const colorObj = product.colors?.find((c) => c.id === selectedColor);
     const cn = tDb(colorObj || { name: 'Standard', nameAr: null }, 'name');
-    for (let i = 0; i < quantity; i++) {
-      addToCart({
-        id: product.id,
-        name: product.name,
-        nameAr: product.nameAr,
-        color: cn,
-        price: product.price,
-        img: colorObj?.img ?? product.img,
-        customization: customization || undefined,
-      });
-    }
+    addToCart({
+      id: product.id,
+      name: product.name,
+      nameAr: product.nameAr,
+      color: cn,
+      price: product.price,
+      img: colorObj?.img ?? product.img,
+      customization: customization || undefined,
+    }, quantity);
     // Track add to cart event
     trackAddToCart({ id: product.id, name: product.name, price: product.price, quantity });
     toast.success(`${quantity}× "${tDb(product, 'name')}" (${cn})${customization ? ` — "${customization}"` : ''} ${t('productCard.added')}`);

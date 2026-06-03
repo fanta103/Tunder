@@ -1,9 +1,11 @@
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://thunder3d.vercel.app';
+
 export function OrganizationJsonLd() {
   const data = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: 'Thunder 3D',
-    url: 'https://thunder3d.vercel.app',
+    url: SITE_URL,
     logo: 'https://res.cloudinary.com/dqj4f5dkg/image/upload/v1748790394/FlexiTiger_10_mixandmatch_jpg.jpg',
     description: 'Impression 3D Tunisie — Thunder 3D, la boutique N°1 de gadgets imprimés en 3D en Tunisie. Porte-clés flexibles, décoration, fidgets et produits personnalisés.',
     address: {
@@ -42,7 +44,7 @@ export function LocalBusinessJsonLd() {
     '@type': 'Store',
     name: 'Thunder 3D — Impression 3D Tunisie',
     description: 'Boutique d\'impression 3D en Tunisie. Porte-clés flexibles, décoration 3D, fidgets, supports et produits personnalisés. Livraison partout en Tunisie.',
-    url: 'https://thunder3d.vercel.app',
+    url: SITE_URL,
     image: 'https://res.cloudinary.com/dqj4f5dkg/image/upload/v1748790394/FlexiTiger_10_mixandmatch_jpg.jpg',
     telephone: '+21650036264',
     address: {
@@ -94,12 +96,7 @@ export function WebSiteJsonLd() {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: 'Thunder 3D — Impression 3D Tunisie',
-    url: 'https://thunder3d.vercel.app',
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: 'https://thunder3d.vercel.app/?search={search_term_string}',
-      'query-input': 'required name=search_term_string',
-    },
+    url: SITE_URL,
   };
 
   return (
@@ -117,7 +114,7 @@ export function ProductJsonLd({ product }: { product: { id: number; name: string
     name: product.name,
     description: product.description,
     image: product.image,
-    url: `https://thunder3d.vercel.app/products/${product.slug}`,
+    url: `${SITE_URL}/products/${product.slug}`,
     brand: {
       '@type': 'Brand',
       name: 'Thunder 3D',

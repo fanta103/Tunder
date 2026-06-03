@@ -25,7 +25,9 @@ model Product {
   updatedAt    DateTime         @updatedAt
   colors       ProductColor[]
   media        ProductMedia[]
+  reviews      ProductReview[]
 
+  @@index([cat])
   @@map("products")
 }
 
@@ -121,8 +123,10 @@ model ProductReview {
   name      String
   rating    Int      // 1-5
   comment   String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
 
+  @@index([productId])
   @@map("product_reviews")
 }
 
@@ -138,5 +142,6 @@ model AbandonedCart {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
+  @@index([email])
   @@map("abandoned_carts")
 }

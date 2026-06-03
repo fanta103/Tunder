@@ -2,10 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 
 // Brevo API key for sending emails
-const _bk1 = 'xkeysib-99f1cb44c3611ee5906d32b7ae5561d6';
-const _bk2 = 'fff910af36e45176e2b1619468ba1a4d';
-const _bk3 = '-bPGkv6LRdJOHqhv6';
-const BREVO_API_KEY = process.env.BREVO_API_KEY || `${_bk1}${_bk2}${_bk3}`;
+const BREVO_API_KEY = process.env.BREVO_API_KEY || '';
 const GMAIL_USER = process.env.GMAIL_USER || 'zitounalab1997@gmail.com';
 
 // POST: Send recovery email for a specific abandoned cart

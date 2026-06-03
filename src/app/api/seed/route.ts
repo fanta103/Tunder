@@ -35,7 +35,6 @@ export async function POST() {
   try {
     // Seed categories
     const categories = [
-      { id: 'all', name: 'Tous les modèles', icon: 'LayoutGrid', order: 0 },
       { id: 'keychain', name: 'Porte-clés flexibles', icon: 'KeyRound', order: 1 },
       { id: 'cupholder', name: 'Supports de tasses', icon: 'Coffee', order: 2 },
       { id: 'clicker', name: 'Clickers', icon: 'MousePointerClick', order: 3 },
@@ -297,7 +296,7 @@ export async function POST() {
         instagramUrl: "https://instagram.com/thunder3d.tn",
         facebookUrl: "https://facebook.com/Thunder3Dtn",
         freeZones: "Nabeul Centre, Soliman, Grombalia",
-        deliveryFee: 7,
+        deliveryFee: 8,
       },
       create: {
         id: 1,
@@ -309,7 +308,7 @@ export async function POST() {
         instagramUrl: "https://instagram.com/thunder3d.tn",
         facebookUrl: "https://facebook.com/Thunder3Dtn",
         freeZones: "Nabeul Centre, Soliman, Grombalia",
-        deliveryFee: 7,
+        deliveryFee: 8,
       },
     });
 

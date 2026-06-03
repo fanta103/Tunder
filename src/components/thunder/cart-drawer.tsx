@@ -248,7 +248,7 @@ export function CartDrawer() {
               ) : (
                 <div className="space-y-3">
                   {cart.map((item) => (
-                    <div key={`${item.id}-${item.color}`} className="flex gap-3 rounded-lg bg-card border border-border p-3">
+                    <div key={`${item.id}-${item.color}-${item.customization || ''}`} className="flex gap-3 rounded-lg bg-card border border-border p-3">
                       {item.img && item.img.length > 0 ? (
                         <img
                           src={item.img}
@@ -281,7 +281,7 @@ export function CartDrawer() {
                               variant="outline"
                               size="icon"
                               className="h-6 w-6"
-                              onClick={() => updateQuantity(item.id, item.color, Math.max(0, item.quantity - 1))}
+                              onClick={() => updateQuantity(item.id, item.color, Math.max(0, item.quantity - 1), item.customization)}
                               disabled={item.quantity <= 1}
                             >
                               <span className="text-xs">−</span>
@@ -291,7 +291,7 @@ export function CartDrawer() {
                               variant="outline"
                               size="icon"
                               className="h-6 w-6"
-                              onClick={() => updateQuantity(item.id, item.color, item.quantity + 1)}
+                              onClick={() => updateQuantity(item.id, item.color, item.quantity + 1, item.customization)}
                             >
                               <span className="text-xs">+</span>
                             </Button>
@@ -305,7 +305,7 @@ export function CartDrawer() {
                             variant="ghost"
                             size="icon"
                             className="h-6 w-6 text-destructive hover:text-destructive"
-                            onClick={() => removeFromCart(item.id, item.color)}
+                            onClick={() => removeFromCart(item.id, item.color, item.customization)}
                           >
                             <Trash2 className="h-3 w-3" />
                           </Button>

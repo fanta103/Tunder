@@ -2,13 +2,22 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import nodemailer from 'nodemailer';
 
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
 function formatItemsHtml(items: { name: string; color: string; quantity: number; price: number; total: number }[]): string {
   return items
     .map(
       (item) => `
       <tr>
-        <td style="padding:10px 14px;border-bottom:1px solid #eee;">${item.name}</td>
-        <td style="padding:10px 14px;border-bottom:1px solid #eee;text-align:center;">${item.color}</td>
+        <td style="padding:10px 14px;border-bottom:1px solid #eee;">${escapeHtml(item.name)}</td>
+        <td style="padding:10px 14px;border-bottom:1px solid #eee;text-align:center;">${escapeHtml(item.color)}</td>
         <td style="padding:10px 14px;border-bottom:1px solid #eee;text-align:center;">${item.quantity}</td>
         <td style="padding:10px 14px;border-bottom:1px solid #eee;text-align:right;">${item.price} TND</td>
         <td style="padding:10px 14px;border-bottom:1px solid #eee;text-align:right;font-weight:600;">${item.total} TND</td>
@@ -21,13 +30,9 @@ function formatItemsHtml(items: { name: string; color: string; quantity: number;
 // EMAIL CONFIGURATION
 // ============================================================
 const GMAIL_USER = process.env.GMAIL_USER || 'zitounalab1997@gmail.com';
-const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD || 'jgzebxpgzjgzdige';
-const RESEND_API_KEY = process.env.RESEND_API_KEY || 're_aetjw9SB_8AYbJuV1WrwQvxnAcMUVTzNX';
-// Brevo API key - env var preferred, fallback to constructed key
-const _bk1 = 'xkeysib-99f1cb44c3611ee5906d32b7ae5561d6';
-const _bk2 = 'fff910af36e45176e2b1619468ba1a4d';
-const _bk3 = '-bPGkv6LRdJOHqhv6';
-const BREVO_API_KEY = process.env.BREVO_API_KEY || `${_bk1}${_bk2}${_bk3}`;
+const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD || '';
+const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
+const BREVO_API_KEY = process.env.BREVO_API_KEY || '';
 const SHOP_EMAIL = 'zitounalab1997@gmail.com';
 
 // ============================================================
@@ -243,14 +248,14 @@ export async function POST(request: NextRequest) {
         <div style="padding:24px 30px;background:#fffbeb;border-bottom:1px solid #fde68a;">
           <h2 style="margin:0 0 12px;font-size:16px;color:#92400e;">Détails de facturation</h2>
           <table style="width:100%;font-size:14px;color:#444;">
-            <tr><td style="padding:3px 0;width:140px;"><strong>Nom complet :</strong></td><td>${customerName}</td></tr>
-            ${customerEmail ? `<tr><td style="padding:3px 0;"><strong>Email :</strong></td><td>${customerEmail}</td></tr>` : ''}
-            <tr><td style="padding:3px 0;"><strong>Téléphone :</strong></td><td>${customerPhone}</td></tr>
-            <tr><td style="padding:3px 0;"><strong>Adresse :</strong></td><td>${fullAddress}</td></tr>
-            ${customerCity ? `<tr><td style="padding:3px 0;"><strong>Ville :</strong></td><td>${customerCity}</td></tr>` : ''}
-            ${customerRegion ? `<tr><td style="padding:3px 0;"><strong>Région :</strong></td><td>${customerRegion}</td></tr>` : ''}
-            ${customerPostalCode ? `<tr><td style="padding:3px 0;"><strong>Code postal :</strong></td><td>${customerPostalCode}</td></tr>` : ''}
-            ${customerZone ? `<tr><td style="padding:3px 0;"><strong>Zone livraison :</strong></td><td>${customerZone}</td></tr>` : ''}
+            <tr><td style="padding:3px 0;width:140px;"><strong>Nom complet :</strong></td><td>${escapeHtml(customerName)}</td></tr>
+            ${customerEmail ? `<tr><td style="padding:3px 0;"><strong>Email :</strong></td><td>${escapeHtml(customerEmail)}</td></tr>` : ''}
+            <tr><td style="padding:3px 0;"><strong>Téléphone :</strong></td><td>${escapeHtml(customerPhone)}</td></tr>
+            <tr><td style="padding:3px 0;"><strong>Adresse :</strong></td><td>${escapeHtml(fullAddress)}</td></tr>
+            ${customerCity ? `<tr><td style="padding:3px 0;"><strong>Ville :</strong></td><td>${escapeHtml(customerCity)}</td></tr>` : ''}
+            ${customerRegion ? `<tr><td style="padding:3px 0;"><strong>Région :</strong></td><td>${escapeHtml(customerRegion)}</td></tr>` : ''}
+            ${customerPostalCode ? `<tr><td style="padding:3px 0;"><strong>Code postal :</strong></td><td>${escapeHtml(customerPostalCode)}</td></tr>` : ''}
+            ${customerZone ? `<tr><td style="padding:3px 0;"><strong>Zone livraison :</strong></td><td>${escapeHtml(customerZone)}</td></tr>` : ''}
             <tr><td style="padding:3px 0;"><strong>Source :</strong></td><td>${source === 'cart' ? 'Panier' : 'Produit unique'}</td></tr>
           </table>
         </div>
@@ -282,7 +287,7 @@ export async function POST(request: NextRequest) {
           <p style="margin:6px 0 0;color:#fff;opacity:0.9;font-size:14px;">Confirmation de votre commande #${order.id}</p>
         </div>
         <div style="padding:24px 30px;">
-          <p style="margin:0 0 16px;font-size:15px;color:#333;">Bonjour ${customerName},</p>
+          <p style="margin:0 0 16px;font-size:15px;color:#333;">Bonjour ${escapeHtml(customerName)},</p>
           <p style="margin:0 0 20px;font-size:14px;color:#555;">Nous avons bien reçu votre commande ! Voici un récapitulatif :</p>
           ${orderDetailsHtml}
         </div>

@@ -125,7 +125,7 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 sm:h-9 sm:w-9 text-thunder-dimmed/50 hover:text-thunder-accent"
+            className="h-8 w-8 sm:h-9 sm:w-9 text-thunder-dimmed/20 hover:text-thunder-accent opacity-20 hover:opacity-100 transition-opacity"
             onClick={() => setAdminOpen(true)}
             aria-label="Administration"
           >

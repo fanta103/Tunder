@@ -7,6 +7,8 @@ import { OrganizationJsonLd, WebSiteJsonLd, LocalBusinessJsonLd } from "@/compon
 import { TrackingScripts } from "@/components/thunder/tracking-scripts";
 import "./globals.css";
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://thunder3d.vercel.app';
+
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
@@ -42,7 +44,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'fr_TN',
-    url: 'https://thunder3d.vercel.app',
+    url: SITE_URL,
     siteName: 'Thunder 3D',
     title: 'Impression 3D Tunisie — Porte-clés & Gadgets Personnalisés | Thunder 3D',
     description: 'Impression 3D Tunisie — Boutique N°1 de gadgets imprimés en 3D en Tunisie. Porte-clés flexibles, décoration, fidgets et produits personnalisés. Livraison rapide partout en Tunisie.',
@@ -62,12 +64,16 @@ export const metadata: Metadata = {
     images: ['https://res.cloudinary.com/dqj4f5dkg/image/upload/v1748790394/FlexiTiger_10_mixandmatch_jpg.jpg'],
   },
   alternates: {
-    canonical: 'https://thunder3d.vercel.app',
+    canonical: SITE_URL,
+    languages: {
+      'fr': SITE_URL,
+      'ar': `${SITE_URL}/?lang=ar`,
+    },
   },
   icons: {
     icon: "https://z-cdn.chatglm.cn/files/2f4b08d8-f9e2-4b32-a92d-5e66a7bfe80a.jpg?auth_key=1880012311-1109abbae46c413cb914025742f3a813-0-c122a24d81ecee3cd947d4bf318101d1",
   },
-  metadataBase: new URL('https://thunder3d.vercel.app'),
+  metadataBase: new URL(SITE_URL),
   verification: {
     google: 'h8nxAh6dWGitV5kPnntVIHZ24VlRrCO9WmVfz63awjw',
   },
@@ -90,8 +96,7 @@ export default function RootLayout({
         <meta name="geo.position" content="36.4513;10.7357" />
         <meta name="ICBM" content="36.4513, 10.7357" />
         <meta name="language" content="French, Arabic" />
-        <link rel="alternate" hrefLang="fr" href="https://thunder3d.vercel.app" />
-        <link rel="alternate" hrefLang="ar" href="https://thunder3d.vercel.app/?lang=ar" />
+
       </head>
       <body className={`${inter.variable} antialiased bg-background text-foreground font-sans`}>
         <Providers>

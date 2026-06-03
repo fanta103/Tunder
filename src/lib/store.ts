@@ -15,9 +15,9 @@ export interface CartItem {
 interface StoreState {
   // Cart
   cart: CartItem[];
-  addToCart: (item: Omit<CartItem, 'quantity'>) => void;
-  removeFromCart: (id: number, color: string) => void;
-  updateQuantity: (id: number, color: string, quantity: number) => void;
+  addToCart: (item: Omit<CartItem, 'quantity'>, quantity?: number) => void;
+  removeFromCart: (id: number, color: string, customization?: string) => void;
+  updateQuantity: (id: number, color: string, quantity: number, customization?: string) => void;
   clearCart: () => void;
   getCartTotal: () => number;
   getCartCount: () => number;
@@ -62,7 +62,7 @@ export const useStore = create<StoreState>()(
     (set, get) => ({
       // Cart
       cart: [],
-      addToCart: (item) => {
+      addToCart: (item, quantity = 1) => {
         const { cart, decreaseStock } = get();
         try {
           const itemKey = `${item.id}-${item.color}-${item.customization || ''}`;
@@ -71,24 +71,25 @@ export const useStore = create<StoreState>()(
             set({
               cart: cart.map((c) =>
                 `${c.id}-${c.color}-${c.customization || ''}` === itemKey
-                  ? { ...c, quantity: c.quantity + 1 }
+                  ? { ...c, quantity: c.quantity + quantity }
                   : c
               ),
             });
           } else {
-            set({ cart: [...cart, { ...item, quantity: 1 }] });
+            set({ cart: [...cart, { ...item, quantity }] });
           }
-          decreaseStock(item.id, 1);
+          decreaseStock(item.id, quantity);
         } catch (err) {
           console.error('Error adding to cart:', err);
         }
       },
-      removeFromCart: (id, color) => {
+      removeFromCart: (id, color, customization) => {
         const { cart, stock } = get();
-        const item = cart.find((c) => c.id === id && c.color === color);
+        const itemKey = `${id}-${color}-${customization || ''}`;
+        const item = cart.find((c) => `${c.id}-${c.color}-${c.customization || ''}` === itemKey);
         if (item) {
           set({
-            cart: cart.filter((c) => !(c.id === id && c.color === color && (c.customization || '') === (item.customization || ''))),
+            cart: cart.filter((c) => `${c.id}-${c.color}-${c.customization || ''}` !== itemKey),
             stock: {
               ...stock,
               [id]: (stock[id] ?? 10) + item.quantity,
@@ -96,14 +97,15 @@ export const useStore = create<StoreState>()(
           });
         }
       },
-      updateQuantity: (id, color, quantity) => {
+      updateQuantity: (id, color, quantity, customization) => {
         const { cart, stock } = get();
-        const item = cart.find((c) => c.id === id && c.color === color);
+        const itemKey = `${id}-${color}-${customization || ''}`;
+        const item = cart.find((c) => `${c.id}-${c.color}-${c.customization || ''}` === itemKey);
         if (!item) return;
         const diff = quantity - item.quantity;
         set({
           cart: cart.map((c) =>
-            c.id === id && c.color === color ? { ...c, quantity } : c
+            `${c.id}-${c.color}-${c.customization || ''}` === itemKey ? { ...c, quantity } : c
           ),
           stock: {
             ...stock,

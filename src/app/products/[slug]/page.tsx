@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { notFound } from 'next/navigation';
 import { ProductDetailClient } from './client';
 
-const SITE_URL = 'https://thunder3d.vercel.app';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://thunder3d.vercel.app';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -160,6 +160,8 @@ export default async function ProductPage({ params }: PageProps) {
       include: {
         colors: { orderBy: { id: 'asc' } },
         media: { orderBy: { order: 'asc' } },
+        reviews: true,
+        _count: { select: { reviews: true } },
       },
     });
   } catch {

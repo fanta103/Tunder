@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { useStore } from '@/lib/store';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
+import { useI18n, useTDb } from '@/lib/i18n';
 
 interface ProductColorDB {
   id: number;
@@ -24,9 +25,18 @@ interface ProductMediaDB {
   order: number;
 }
 
+interface ProductReviewDB {
+  id: number;
+  productId: number;
+  name: string;
+  rating: number;
+  comment: string;
+}
+
 interface ProductDB {
   id: number;
   name: string;
+  nameAr?: string;
   slug: string;
   cat: string;
   price: number;
@@ -37,6 +47,8 @@ interface ProductDB {
   stock: number;
   colors: ProductColorDB[];
   media: ProductMediaDB[];
+  reviews?: ProductReviewDB[];
+  _count?: { reviews?: number };
 }
 
 interface ProductDetailClientProps {
@@ -54,6 +66,8 @@ const badgeColors: Record<string, string> = {
 
 export function ProductDetailClient({ product }: ProductDetailClientProps) {
   const { addToCart } = useStore();
+  const { t } = useI18n();
+  const tDb = useTDb();
   const [selectedColor, setSelectedColor] = useState<ProductColorDB | null>(
     product.colors?.[0] || null
   );
@@ -86,16 +100,15 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
     const colorName = selectedColor?.name || 'Standard';
     const colorImg = selectedColor?.img || product.img;
     
-    for (let i = 0; i < quantity; i++) {
-      addToCart({
-        id: product.id,
-        name: product.name,
-        color: colorName,
-        price: product.price,
-        img: colorImg,
-      });
-    }
-    toast.success(`"${product.name}" (x${quantity}) ajouté au panier`);
+    addToCart({
+      id: product.id,
+      name: product.name,
+      nameAr: product.nameAr,
+      color: colorName,
+      price: product.price,
+      img: colorImg,
+    }, quantity);
+    toast.success(`"${tDb(product, 'name')}" (x${quantity}) ${t('productCard.added')}`);
   };
 
   const handleShare = async () => {
@@ -119,7 +132,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
       <div className="mx-auto max-w-7xl px-3 sm:px-4 pt-20 pb-12">
         {/* Breadcrumb */}
         <nav className="flex items-center gap-2 text-sm text-thunder-dimmed mb-4 sm:mb-6" aria-label="Breadcrumb">
-          <Link href="/" className="hover:text-thunder-accent transition-colors">Accueil</Link>
+          <Link href="/" className="hover:text-thunder-accent transition-colors">{t('nav.home')}</Link>
           <span>/</span>
           <Link href={`/?cat=${product.cat}`} className="hover:text-thunder-accent transition-colors">{product.cat}</Link>
           <span>/</span>
@@ -158,7 +171,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
               {isOutOfStock && (
                 <div className="absolute inset-0 bg-background/70 flex items-center justify-center">
                   <span className="text-sm font-bold text-destructive bg-destructive/20 px-4 py-2 rounded-full">
-                    Rupture de stock
+                    {t('product.outOfStock')}
                   </span>
                 </div>
               )}
@@ -195,14 +208,27 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
             </h1>
 
             {/* Rating */}
-            <div className="flex items-center gap-2">
-              <div className="flex gap-0.5">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <Star key={star} className={`h-4 w-4 ${star <= 4 ? 'text-amber-400 fill-amber-400' : 'text-amber-400/30'}`} />
-                ))}
-              </div>
-              <span className="text-sm text-thunder-dimmed">(4.8 - 12 avis)</span>
-            </div>
+            {(() => {
+              const reviewCount = product._count?.reviews ?? product.reviews?.length ?? 0;
+              if (reviewCount === 0) return null;
+              const reviews = product.reviews ?? [];
+              const avgRating = reviews.length > 0
+                ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
+                : 0;
+              const displayRating = Math.round(avgRating * 10) / 10;
+              return (
+                <div className="flex items-center gap-2">
+                  <div className="flex gap-0.5">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star key={star} className={`h-4 w-4 ${star <= Math.round(avgRating) ? 'text-amber-400 fill-amber-400' : 'text-amber-400/30'}`} />
+                    ))}
+                  </div>
+                  <span className="text-sm text-thunder-dimmed">
+                    {t('product.reviewCount').replace('{rating}', String(displayRating)).replace('{count}', String(reviewCount))}
+                  </span>
+                </div>
+              );
+            })()}
 
             {/* Price */}
             <div className="flex items-baseline gap-3">
@@ -231,7 +257,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
             {/* Color Selection */}
             {product.colors && product.colors.length > 1 && (
               <div className="space-y-2">
-                <h3 className="text-sm font-semibold">Couleur : <span className="text-thunder-accent">{selectedColor?.name || 'Choisir'}</span></h3>
+                <h3 className="text-sm font-semibold">{t('product.color')} : <span className="text-thunder-accent">{selectedColor?.name || t('product.chooseColor')}</span></h3>
                 <div className="flex gap-2 flex-wrap">
                   {product.colors.map((color) => (
                     <button
@@ -260,7 +286,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
 
             {/* Quantity */}
             <div className="flex items-center gap-3">
-              <span className="text-sm font-semibold">Quantité :</span>
+              <span className="text-sm font-semibold">{t('product.quantity')} :</span>
               <div className="flex items-center border border-border rounded-lg">
                 <button
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
@@ -279,7 +305,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                 </button>
               </div>
               {product.stock > 0 && product.stock <= 5 && (
-                <span className="text-xs text-amber-500 font-medium">Plus que {product.stock} en stock !</span>
+                <span className="text-xs text-amber-500 font-medium">{t('product.stockLeft').replace('{n}', String(product.stock))}</span>
               )}
             </div>
 
@@ -292,7 +318,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                 size="lg"
               >
                 <ShoppingCart className="h-5 w-5 mr-2" />
-                {isOutOfStock ? 'Rupture de stock' : 'Ajouter au panier'}
+                {isOutOfStock ? t('product.outOfStock') : t('product.addToCart')}
               </Button>
               <Button
                 variant="outline"
@@ -309,15 +335,15 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
             <div className="grid grid-cols-3 gap-3 pt-2">
               <div className="flex flex-col items-center gap-1 text-center p-3 rounded-lg bg-thunder-surface border border-border">
                 <Truck className="h-5 w-5 text-thunder-accent" />
-                <span className="text-[10px] sm:text-xs text-thunder-dimmed">Livraison Tunisie</span>
+                <span className="text-[10px] sm:text-xs text-thunder-dimmed">{t('product.delivery')}</span>
               </div>
               <div className="flex flex-col items-center gap-1 text-center p-3 rounded-lg bg-thunder-surface border border-border">
                 <Shield className="h-5 w-5 text-thunder-accent" />
-                <span className="text-[10px] sm:text-xs text-thunder-dimmed">Qualité garantie</span>
+                <span className="text-[10px] sm:text-xs text-thunder-dimmed">{t('product.quality')}</span>
               </div>
               <div className="flex flex-col items-center gap-1 text-center p-3 rounded-lg bg-thunder-surface border border-border">
                 <RotateCcw className="h-5 w-5 text-thunder-accent" />
-                <span className="text-[10px] sm:text-xs text-thunder-dimmed">Retour 7 jours</span>
+                <span className="text-[10px] sm:text-xs text-thunder-dimmed">{t('product.return7Days')}</span>
               </div>
             </div>
           </div>
