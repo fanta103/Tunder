@@ -3,7 +3,7 @@ import { Inter } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
 import { Providers } from "@/components/providers";
-import { OrganizationJsonLd, WebSiteJsonLd } from "@/components/thunder/json-ld";
+import { OrganizationJsonLd, WebSiteJsonLd, LocalBusinessJsonLd } from "@/components/thunder/json-ld";
 import { TrackingScripts } from "@/components/thunder/tracking-scripts";
 import "./globals.css";
 
@@ -14,15 +14,16 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "Thunder 3D — Porte-clés & Gadgets Impression 3D en Tunisie",
-    template: "%s | Thunder 3D Tunisie",
+    default: "Impression 3D Tunisie — Porte-clés & Gadgets Personnalisés | Thunder 3D",
+    template: "%s | Impression 3D Tunisie — Thunder 3D",
   },
-  description: "Thunder 3D — Boutique N°1 de gadgets d'impression 3D en Tunisie. Porte-clés flexibles, décoration 3D, fidgets, supports et produits personnalisés. Livraison partout en Tunisie.",
+  description: "Impression 3D Tunisie — Thunder 3D, la boutique N°1 de gadgets imprimés en 3D en Tunisie. Porte-clés flexibles, décoration 3D, fidgets, supports et produits personnalisés. Livraison rapide partout en Tunisie. Paiement à la livraison.",
   keywords: [
-    "Thunder 3D", "impression 3D Tunisie", "porte-clés 3D", "gadgets 3D Tunisie",
-    "porte-clés flexible", "décoration 3D", "fidget Tunisie", "cadeau original Tunisie",
-    "impression 3D Nabeul", "3D personnalisé Tunisie", "achat en ligne Tunisie",
-    "porte-clés personnalisé", "objet imprimé 3D", "clicker Tunisie",
+    "impression 3D Tunisie", "Thunder 3D", "porte-clés 3D Tunisie", "gadgets 3D Tunisie",
+    "impression 3D Nabeul", "porte-clés flexible Tunisie", "décoration 3D Tunisie",
+    "fidget Tunisie", "cadeau original Tunisie", "3D personnalisé Tunisie",
+    "achat en ligne Tunisie", "porte-clés personnalisé Tunisie", "objet imprimé 3D Tunisie",
+    "clicker Tunisie", "boutique impression 3D Tunisie", "impression 3D pas cher Tunisie",
   ],
   authors: [{ name: "Thunder 3D" }],
   creator: "Thunder 3D",
@@ -43,8 +44,8 @@ export const metadata: Metadata = {
     locale: 'fr_TN',
     url: 'https://thunder3d.vercel.app',
     siteName: 'Thunder 3D',
-    title: 'Thunder 3D — Porte-clés & Gadgets Impression 3D en Tunisie',
-    description: 'Boutique N°1 de gadgets impression 3D en Tunisie. Porte-clés flexibles, décoration, fidgets et produits personnalisés. Livraison partout.',
+    title: 'Impression 3D Tunisie — Porte-clés & Gadgets Personnalisés | Thunder 3D',
+    description: 'Impression 3D Tunisie — Boutique N°1 de gadgets imprimés en 3D en Tunisie. Porte-clés flexibles, décoration, fidgets et produits personnalisés. Livraison rapide partout en Tunisie.',
     images: [
       {
         url: 'https://res.cloudinary.com/dqj4f5dkg/image/upload/v1748790394/FlexiTiger_10_mixandmatch_jpg.jpg',
@@ -56,8 +57,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Thunder 3D — Porte-clés & Gadgets Impression 3D en Tunisie',
-    description: 'Boutique N°1 de gadgets impression 3D en Tunisie. Livraison partout.',
+    title: 'Impression 3D Tunisie — Porte-clés & Gadgets Personnalisés | Thunder 3D',
+    description: 'Impression 3D Tunisie — Boutique N°1 de gadgets imprimés en 3D. Livraison rapide partout en Tunisie.',
     images: ['https://res.cloudinary.com/dqj4f5dkg/image/upload/v1748790394/FlexiTiger_10_mixandmatch_jpg.jpg'],
   },
   alternates: {
@@ -67,6 +68,9 @@ export const metadata: Metadata = {
     icon: "https://z-cdn.chatglm.cn/files/2f4b08d8-f9e2-4b32-a92d-5e66a7bfe80a.jpg?auth_key=1880012311-1109abbae46c413cb914025742f3a813-0-c122a24d81ecee3cd947d4bf318101d1",
   },
   metadataBase: new URL('https://thunder3d.vercel.app'),
+  verification: {
+    google: 'THUNDER3D_GOOGLE_SITE_VERIFICATION', // Replace with your Google Search Console verification code
+  },
 };
 
 export default function RootLayout({
@@ -79,9 +83,12 @@ export default function RootLayout({
       <head>
         <OrganizationJsonLd />
         <WebSiteJsonLd />
+        <LocalBusinessJsonLd />
         <TrackingScripts />
         <meta name="geo.region" content="TN-16" />
         <meta name="geo.placename" content="Nabeul" />
+        <meta name="geo.position" content="36.4513;10.7357" />
+        <meta name="ICBM" content="36.4513, 10.7357" />
         <meta name="language" content="French, Arabic" />
         <link rel="alternate" hrefLang="fr" href="https://thunder3d.vercel.app" />
         <link rel="alternate" hrefLang="ar" href="https://thunder3d.vercel.app/?lang=ar" />

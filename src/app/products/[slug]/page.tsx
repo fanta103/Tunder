@@ -36,24 +36,25 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
     if (!product) return { title: 'Produit non trouvé | Thunder 3D' };
 
-    const title = `${product.name} | Thunder 3D — Impression 3D Tunisie`;
+    const title = `${product.name} — Impression 3D Tunisie | Thunder 3D`;
     const description = product.desc
-      ? `${product.desc.slice(0, 155)}... — Achetez ${product.name} à ${product.price} TND. Livraison partout en Tunisie. Thunder 3D, votre boutique d'impression 3D.`
-      : `Achetez ${product.name} à ${product.price} TND. Gadgets et objets imprimés en 3D en Tunisie. Livraison disponible partout en Tunisie.`;
+      ? `${product.desc.length > 155 ? product.desc.substring(0, product.desc.lastIndexOf(' ', 155)) : product.desc} — Achetez ${product.name} à ${product.price} TND. Impression 3D Tunisie. Livraison partout en Tunisie.`
+      : `Achetez ${product.name} à ${product.price} TND. Impression 3D Tunisie — Gadgets et objets imprimés en 3D en Tunisie. Livraison disponible partout en Tunisie.`;
 
     return {
       title,
       description,
       keywords: [
         product.name,
-        'impression 3D',
-        'Tunisie',
-        'gadget 3D',
+        `impression 3D Tunisie`,
+        `${product.name} Tunisie`,
+        'gadget 3D Tunisie',
         product.cat,
         'Thunder 3D',
         'achat en ligne Tunisie',
-        'porte-clés 3D',
-        'fidget 3D',
+        'porte-clés 3D Tunisie',
+        'fidget 3D Tunisie',
+        `impression 3D ${product.cat}`,
       ],
       alternates: {
         canonical: `${SITE_URL}/products/${slug}`,
@@ -118,11 +119,6 @@ function getProductJsonLd(product: NonNullable<Awaited<ReturnType<typeof db.prod
           priceCurrency: 'TND',
         },
       }),
-    },
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: '4.8',
-      reviewCount: '12',
     },
   };
 }

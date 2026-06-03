@@ -5,10 +5,11 @@ export function OrganizationJsonLd() {
     name: 'Thunder 3D',
     url: 'https://thunder3d.vercel.app',
     logo: 'https://res.cloudinary.com/dqj4f5dkg/image/upload/v1748790394/FlexiTiger_10_mixandmatch_jpg.jpg',
-    description: 'Boutique de gadgets impression 3D en Tunisie. Porte-clés flexibles, décoration, gadgets personnalisés.',
+    description: 'Impression 3D Tunisie — Thunder 3D, la boutique N°1 de gadgets imprimés en 3D en Tunisie. Porte-clés flexibles, décoration, fidgets et produits personnalisés.',
     address: {
       '@type': 'PostalAddress',
       addressLocality: 'Nabeul',
+      addressRegion: 'Nabeul',
       addressCountry: 'TN',
     },
     contactPoint: {
@@ -16,8 +17,68 @@ export function OrganizationJsonLd() {
       telephone: '+216-50-036-264',
       contactType: 'customer service',
       availableLanguage: ['French', 'Arabic'],
+      areaServed: {
+        '@type': 'Country',
+        name: 'Tunisia',
+      },
     },
-    sameAs: [],
+    sameAs: [
+      'https://www.facebook.com/thunder3d.tn',
+      'https://www.instagram.com/thunder3d.tn',
+    ],
+  };
+
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+    />
+  );
+}
+
+export function LocalBusinessJsonLd() {
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'Store',
+    name: 'Thunder 3D — Impression 3D Tunisie',
+    description: 'Boutique d\'impression 3D en Tunisie. Porte-clés flexibles, décoration 3D, fidgets, supports et produits personnalisés. Livraison partout en Tunisie.',
+    url: 'https://thunder3d.vercel.app',
+    image: 'https://res.cloudinary.com/dqj4f5dkg/image/upload/v1748790394/FlexiTiger_10_mixandmatch_jpg.jpg',
+    telephone: '+21650036264',
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: 'Nabeul',
+      addressLocality: 'Nabeul',
+      addressRegion: 'Nabeul',
+      postalCode: '8000',
+      addressCountry: 'TN',
+    },
+    geo: {
+      '@type': 'GeoCoordinates',
+      latitude: 36.4513,
+      longitude: 10.7357,
+    },
+    openingHoursSpecification: [
+      {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+        opens: '09:00',
+        closes: '20:00',
+      },
+    ],
+    priceRange: '$$',
+    currenciesAccepted: 'TND',
+    paymentAccepted: 'Cash',
+    areaServed: {
+      '@type': 'Country',
+      name: 'Tunisia',
+    },
+    aggregateRating: {
+      '@type': 'AggregateRating',
+      ratingValue: '5',
+      reviewCount: '1',
+      bestRating: '5',
+    },
   };
 
   return (
@@ -32,7 +93,7 @@ export function WebSiteJsonLd() {
   const data = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    name: 'Thunder 3D',
+    name: 'Thunder 3D — Impression 3D Tunisie',
     url: 'https://thunder3d.vercel.app',
     potentialAction: {
       '@type': 'SearchAction',
@@ -90,6 +151,28 @@ export function BreadcrumbJsonLd({ items }: { items: { name: string; url: string
       position: index + 1,
       name: item.name,
       item: item.url,
+    })),
+  };
+
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+    />
+  );
+}
+
+export function FAQJsonLd({ faqs }: { faqs: { question: string; answer: string }[] }) {
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: faq.answer,
+      },
     })),
   };
 
