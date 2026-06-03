@@ -1,46 +1,54 @@
 import { MetadataRoute } from 'next';
 import { db } from '@/lib/db';
 
+const SITE_URL = 'https://thunder3d.vercel.app';
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = 'https://thunder3d.vercel.app';
-
   try {
-    // Fetch products and categories
-    const products = await db.product.findMany({
-      select: { slug: true, updatedAt: true },
-    });
-    const categories = await db.category.findMany();
+    // Fetch all products and categories from database
+    const [products, categories] = await Promise.all([
+      db.product.findMany({
+        select: { slug: true, updatedAt: true },
+        orderBy: { updatedAt: 'desc' },
+      }),
+      db.category.findMany({
+        select: { id: true, name: true },
+      }),
+    ]);
 
-    const productUrls = products.map((p) => ({
-      url: `${baseUrl}/product/${p.slug}`,
-      lastModified: p.updatedAt,
-      changeFrequency: 'weekly' as const,
-      priority: 0.8,
-    }));
-
-    const categoryUrls = categories.map((c) => ({
-      url: `${baseUrl}/category/${c.id}`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly' as const,
-      priority: 0.7,
-    }));
-
-    return [
+    // Static pages
+    const staticPages: MetadataRoute.Sitemap = [
       {
-        url: baseUrl,
+        url: SITE_URL,
         lastModified: new Date(),
         changeFrequency: 'daily',
         priority: 1.0,
       },
-      ...productUrls,
-      ...categoryUrls,
     ];
+
+    // Category pages
+    const categoryPages: MetadataRoute.Sitemap = categories.map((cat) => ({
+      url: `${SITE_URL}/?cat=${encodeURIComponent(cat.id)}`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    }));
+
+    // Product pages - these are the most important for SEO
+    const productPages: MetadataRoute.Sitemap = products.map((product) => ({
+      url: `${SITE_URL}/products/${product.slug}`,
+      lastModified: product.updatedAt,
+      changeFrequency: 'weekly' as const,
+      priority: 0.9,
+    }));
+
+    return [...staticPages, ...categoryPages, ...productPages];
   } catch (error) {
-    // Fallback: return just the base URL if database is not available at build time
-    console.error('Sitemap generation error (will work at runtime):', error);
+    console.error('Error generating sitemap:', error);
+    // Return at least the homepage if DB fails
     return [
       {
-        url: baseUrl,
+        url: SITE_URL,
         lastModified: new Date(),
         changeFrequency: 'daily',
         priority: 1.0,

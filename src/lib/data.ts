@@ -55,6 +55,7 @@ export interface ProductMedia {
 export interface Product {
   id: number;
   name: string;
+  slug: string;
   nameAr?: string;
   cat: string;
   price: number;

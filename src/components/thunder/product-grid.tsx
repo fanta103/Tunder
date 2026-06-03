@@ -19,6 +19,7 @@ function toProduct(p: ProductWithRelations): Product {
   return {
     id: p.id,
     name: p.name,
+    slug: p.slug,
     nameAr: p.nameAr ?? undefined,
     cat: p.cat,
     price: p.price,

@@ -56,7 +56,7 @@ export function ProductJsonLd({ product }: { product: { id: number; name: string
     name: product.name,
     description: product.description,
     image: product.image,
-    url: `https://thunder3d.vercel.app/product/${product.slug}`,
+    url: `https://thunder3d.vercel.app/products/${product.slug}`,
     brand: {
       '@type': 'Brand',
       name: 'Thunder 3D',

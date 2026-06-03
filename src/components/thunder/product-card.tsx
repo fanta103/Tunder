@@ -1,13 +1,15 @@
 'use client';
 
 import { Plus, Tag } from 'lucide-react';
+import Link from 'next/link';
+import Image from 'next/image';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Product } from '@/lib/data';
 import { useStore } from '@/lib/store';
+import { useI18n, useTDb } from '@/lib/i18n';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
-import { useI18n, useTDb } from '@/lib/i18n';
 
 interface ProductCardProps {
   product: Product;
@@ -23,7 +25,7 @@ const badgeColors: Record<string, string> = {
 };
 
 export function ProductCard({ product }: ProductCardProps) {
-  const { setSelectedProductId, addToCart, getStock, setCartOpen } = useStore();
+  const { setSelectedProductId, addToCart, getStock } = useStore();
   const { t } = useI18n();
   const tDb = useTDb();
   const stock = getStock(product.id);
@@ -33,6 +35,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation();
+    e.preventDefault();
     if (isOutOfStock) return;
     // If product has colors, open modal for color selection
     if (product.colors && product.colors.length > 1) {
@@ -44,7 +47,7 @@ export function ProductCard({ product }: ProductCardProps) {
     addToCart({
       id: product.id,
       name: product.name,
-      nameAr: product.nameAr,
+      nameAr: (product as any).nameAr,
       color: defaultColor.name,
       price: product.price,
       img: defaultColor.img,
@@ -59,113 +62,110 @@ export function ProductCard({ product }: ProductCardProps) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
       transition={{ duration: 0.3 }}
-      className="group relative flex flex-col rounded-xl border border-border bg-card overflow-hidden hover:border-thunder-accent/40 hover:shadow-lg hover:shadow-thunder-accent/5 transition-all cursor-pointer"
-      onClick={() => setSelectedProductId(product.id)}
+      className="group relative flex flex-col rounded-xl border border-border bg-card overflow-hidden hover:border-thunder-accent/40 hover:shadow-lg hover:shadow-thunder-accent/5 transition-all"
     >
-      {/* Image */}
-      <div className="relative aspect-square overflow-hidden bg-thunder-surface">
-        {product.img && (product.img.startsWith('http') || product.img.startsWith('/')) ? (
-          <img
-            src={product.img}
-            alt={tDb(product, 'name')}
-            className="h-full w-full object-cover product-img-zoom"
-            loading="lazy"
-            onError={(e) => {
-              const target = e.target as HTMLImageElement;
-              target.style.display = 'none';
-              if (target.nextElementSibling) {
-                (target.nextElementSibling as HTMLElement).style.display = 'flex';
-              }
-            }}
-          />
-        ) : null}
-        <div
-          className={`h-full w-full items-center justify-center text-3xl sm:text-4xl ${product.img && (product.img.startsWith('http') || product.img.startsWith('/')) ? 'hidden' : 'flex'}`}
-        >
-          {product.img || '🖨️'}
-        </div>
-
-        {/* Promo discount badge */}
-        {hasPromo && (
-          <Badge
-            variant="outline"
-            className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 text-[9px] sm:text-[10px] font-bold bg-red-500/90 text-white border-0 px-1.5 sm:px-2"
+      {/* Link to product page for SEO and navigation */}
+      <Link href={`/products/${product.slug}`} className="flex flex-col flex-1" aria-label={`Voir ${tDb(product, 'name')}`}>
+        {/* Image */}
+        <div className="relative aspect-square overflow-hidden bg-thunder-surface">
+          {product.img && (product.img.startsWith('http') || product.img.startsWith('/')) ? (
+            <Image
+              src={product.img}
+              alt={tDb(product, 'name')}
+              fill
+              className="object-cover product-img-zoom"
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              loading="lazy"
+            />
+          ) : null}
+          <div
+            className={`h-full w-full items-center justify-center text-3xl sm:text-4xl ${product.img && (product.img.startsWith('http') || product.img.startsWith('/')) ? 'hidden' : 'flex'}`}
           >
-            -{discount}%
-          </Badge>
-        )}
-
-        {/* Badge */}
-        {product.badge && (
-          <Badge
-            variant="outline"
-            className={`absolute top-1.5 left-1.5 sm:top-2 sm:left-2 text-[9px] sm:text-[10px] font-semibold ${badgeColors[product.badge] || 'bg-thunder-accent/20 text-thunder-accent-light'}`}
-          >
-            {tDb(product, 'badge')}
-          </Badge>
-        )}
-
-        {/* Color indicator */}
-        {product.colors && product.colors.length > 1 && (
-          <div className="absolute bottom-1.5 left-1.5 sm:bottom-2 sm:left-2 flex gap-1">
-            <Badge className="text-[8px] sm:text-[9px] font-medium bg-black/50 text-white border-0 backdrop-blur-sm px-1 sm:px-1.5 py-0" variant="outline">
-              🎨 {product.colors.length}
-            </Badge>
+            🖨️
           </div>
-        )}
 
-        {/* Out of stock overlay */}
-        {isOutOfStock && (
-          <div className="absolute inset-0 bg-background/70 flex items-center justify-center">
-            <span className="text-xs sm:text-sm font-bold text-destructive bg-destructive/20 px-2 sm:px-3 py-1 rounded-full">
-              {t('productCard.outOfStock')}
-            </span>
-          </div>
-        )}
-
-        {/* Quick add button - visible on mobile, hover on desktop */}
-        {!isOutOfStock && (
-          <Button
-            size="icon"
-            className="absolute bottom-1.5 right-1.5 sm:bottom-2 sm:right-2 h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-thunder-accent hover:bg-thunder-accent-light text-white opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
-            onClick={handleAddToCart}
-            aria-label={`${t('product.addToCart')} ${tDb(product, 'name')}`}
-          >
-            <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-          </Button>
-        )}
-      </div>
-
-      {/* Info */}
-      <div className="flex flex-col gap-0.5 sm:gap-1 p-2 sm:p-3">
-        <h3 className="text-xs sm:text-sm font-semibold text-foreground line-clamp-2 leading-tight">
-          {tDb(product, 'name')}
-        </h3>
-        <div className="flex items-center gap-1.5 sm:gap-2 mt-0.5 sm:mt-1">
-          <span className="text-sm sm:text-base font-bold text-thunder-accent">
-            {product.price} {t('general.tnd')}
-          </span>
+          {/* Promo discount badge */}
           {hasPromo && (
-            <span className="text-[10px] sm:text-xs text-thunder-dimmed line-through">
-              {product.originalPrice} {t('general.tnd')}
-            </span>
+            <Badge
+              variant="outline"
+              className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 text-[9px] sm:text-[10px] font-bold bg-red-500/90 text-white border-0 px-1.5 sm:px-2"
+            >
+              -{discount}%
+            </Badge>
           )}
-          {stock > 0 && stock <= 3 && (
-            <span className="text-[9px] sm:text-[10px] text-amber-500 font-medium ml-auto">
-              +{stock}
-            </span>
+
+          {/* Badge */}
+          {product.badge && (
+            <Badge
+              variant="outline"
+              className={`absolute top-1.5 left-1.5 sm:top-2 sm:left-2 text-[9px] sm:text-[10px] font-semibold ${badgeColors[product.badge] || 'bg-thunder-accent/20 text-thunder-accent-light'}`}
+            >
+              {tDb(product, 'badge')}
+            </Badge>
+          )}
+
+          {/* Color indicator */}
+          {product.colors && product.colors.length > 1 && (
+            <div className="absolute bottom-1.5 left-1.5 sm:bottom-2 sm:left-2 flex gap-1">
+              <Badge className="text-[8px] sm:text-[9px] font-medium bg-black/50 text-white border-0 backdrop-blur-sm px-1 sm:px-1.5 py-0" variant="outline">
+                🎨 {product.colors.length}
+              </Badge>
+            </div>
+          )}
+
+          {/* Out of stock overlay */}
+          {isOutOfStock && (
+            <div className="absolute inset-0 bg-background/70 flex items-center justify-center">
+              <span className="text-xs sm:text-sm font-bold text-destructive bg-destructive/20 px-2 sm:px-3 py-1 rounded-full">
+                {t('productCard.outOfStock')}
+              </span>
+            </div>
+          )}
+
+          {/* Quick add button - visible on mobile, hover on desktop */}
+          {!isOutOfStock && (
+            <Button
+              size="icon"
+              className="absolute bottom-1.5 right-1.5 sm:bottom-2 sm:right-2 h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-thunder-accent hover:bg-thunder-accent-light text-white opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+              onClick={handleAddToCart}
+              aria-label={`${t('product.addToCart')} ${tDb(product, 'name')}`}
+            >
+              <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </Button>
           )}
         </div>
-        {/* Promo tag */}
-        {hasPromo && (
-          <div className="flex items-center gap-1 mt-0.5">
-            <Tag className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-red-400" />
-            <span className="text-[9px] sm:text-[10px] font-medium text-red-400">
-              -{product.originalPrice! - product.price} {t('general.tnd')}
+
+        {/* Info */}
+        <div className="flex flex-col gap-0.5 sm:gap-1 p-2 sm:p-3">
+          <h3 className="text-xs sm:text-sm font-semibold text-foreground line-clamp-2 leading-tight">
+            {tDb(product, 'name')}
+          </h3>
+          <div className="flex items-center gap-1.5 sm:gap-2 mt-0.5 sm:mt-1">
+            <span className="text-sm sm:text-base font-bold text-thunder-accent">
+              {product.price} {t('general.tnd')}
             </span>
+            {hasPromo && (
+              <span className="text-[10px] sm:text-xs text-thunder-dimmed line-through">
+                {product.originalPrice} {t('general.tnd')}
+              </span>
+            )}
+            {stock > 0 && stock <= 3 && (
+              <span className="text-[9px] sm:text-[10px] text-amber-500 font-medium ml-auto">
+                +{stock}
+              </span>
+            )}
           </div>
-        )}
-      </div>
+          {/* Promo tag */}
+          {hasPromo && (
+            <div className="flex items-center gap-1 mt-0.5">
+              <Tag className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-red-400" />
+              <span className="text-[9px] sm:text-[10px] font-medium text-red-400">
+                -{product.originalPrice! - product.price} {t('general.tnd')}
+              </span>
+            </div>
+          )}
+        </div>
+      </Link>
     </motion.div>
   );
 }
