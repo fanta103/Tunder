@@ -16,7 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }),
     ]);
 
-    // Static pages — important for SEO
+    // Static pages — only pages that actually exist
     const staticPages: MetadataRoute.Sitemap = [
       {
         url: SITE_URL,
@@ -24,16 +24,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         changeFrequency: 'daily',
         priority: 1.0,
       },
-      {
-        url: `${SITE_URL}/contact`,
-        lastModified: new Date('2025-01-01'),
-        changeFrequency: 'monthly',
-        priority: 0.6,
-      },
     ];
 
-    // Category pages — use query params since categories don't have dedicated routes yet
-    // Include keyword-rich URLs by adding category name hint
+    // Category pages
     const categoryPages: MetadataRoute.Sitemap = categories.map((cat) => ({
       url: `${SITE_URL}/?cat=${encodeURIComponent(cat.id)}`,
       lastModified: new Date('2025-01-01'),
