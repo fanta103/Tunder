@@ -5,9 +5,37 @@ import { db } from '@/lib/db';
 const BREVO_API_KEY = process.env.BREVO_API_KEY || '';
 const GMAIL_USER = process.env.GMAIL_USER || 'zitounalab1997@gmail.com';
 
+function sanitizeHtml(input: string): string {
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;')
+    .replace(/\//g, '&#x2F;');
+}
+
+function escapeHtml(input: string): string {
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
 // POST: Send recovery email for a specific abandoned cart
 export async function POST(request: NextRequest) {
   try {
+    // Admin authentication
+    const adminSecret = process.env.ADMIN_SECRET;
+    const authHeader = request.headers.get('authorization');
+    const token = authHeader?.replace('Bearer ', '');
+
+    if (!adminSecret || token !== adminSecret) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const body = await request.json();
     const { cartId, discountCode } = body;
 
@@ -29,8 +57,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Recovery email already sent' }, { status: 400 });
     }
 
-    // Generate discount code if not provided
-    const code = discountCode || `THUNDER10`;
+    // Generate discount code if not provided, sanitize if provided
+    const code = discountCode ? sanitizeHtml(String(discountCode)) : `THUNDER10`;
 
     // Parse cart items
     let itemsHtml = '';
@@ -39,9 +67,9 @@ export async function POST(request: NextRequest) {
       if (Array.isArray(items)) {
         itemsHtml = items.map((item: any) =>
           `<tr>
-            <td style="padding:8px 12px;border-bottom:1px solid #eee;">${item.name || 'Produit'}</td>
-            <td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:center;">${item.quantity || 1}</td>
-            <td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right;">${item.price || 0} TND</td>
+            <td style="padding:8px 12px;border-bottom:1px solid #eee;">${escapeHtml(item.name || 'Produit')}</td>
+            <td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:center;">${escapeHtml(String(item.quantity || 1))}</td>
+            <td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right;">${escapeHtml(String(item.price || 0))} TND</td>
           </tr>`
         ).join('');
       }
@@ -60,11 +88,11 @@ export async function POST(request: NextRequest) {
           <p style="margin:6px 0 0;color:#fff;opacity:0.9;font-size:14px;">Votre panier vous attend !</p>
         </div>
         <div style="padding:24px 30px;">
-          <p style="margin:0 0 16px;font-size:15px;color:#333;">Bonjour${cart.name ? ` ${cart.name}` : ''},</p>
+          <p style="margin:0 0 16px;font-size:15px;color:#333;">Bonjour${cart.name ? ` ${escapeHtml(cart.name)}` : ''},</p>
           <p style="margin:0 0 20px;font-size:14px;color:#555;">Vous avez des articles dans votre panier. Utilisez le code ci-dessous pour obtenir <strong>-10% sur votre commande</strong> :</p>
           <div style="background:#fffbeb;border:2px dashed #f59e0b;border-radius:8px;padding:16px;text-align:center;margin:0 0 20px;">
             <p style="margin:0 0 4px;font-size:12px;color:#92400e;">Votre code de réduction</p>
-            <p style="margin:0;font-size:24px;font-weight:800;color:#d97706;letter-spacing:2px;">${code}</p>
+            <p style="margin:0;font-size:24px;font-weight:800;color:#d97706;letter-spacing:2px;">${escapeHtml(code)}</p>
           </div>
           <table style="width:100%;border-collapse:collapse;font-size:13px;color:#444;">
             <thead>
@@ -77,7 +105,7 @@ export async function POST(request: NextRequest) {
             <tbody>${itemsHtml}</tbody>
           </table>
           <div style="text-align:right;margin-top:12px;font-size:16px;font-weight:700;color:#d97706;">
-            Total : ${cart.total} TND
+            Total : ${escapeHtml(String(cart.total))} TND
           </div>
           <div style="text-align:center;margin:24px 0 0;">
             <a href="https://thunder3d.vercel.app" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;padding:12px 32px;border-radius:8px;text-decoration:none;font-weight:600;font-size:15px;display:inline-block;">Retrouver mon panier</a>
@@ -134,6 +162,6 @@ export async function POST(request: NextRequest) {
     });
   } catch (error: any) {
     console.error('Error sending recovery email:', error);
-    return NextResponse.json({ error: 'Failed to send recovery email', details: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to send recovery email', details: 'Internal error' }, { status: 500 });
   }
 }

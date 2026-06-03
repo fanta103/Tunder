@@ -180,6 +180,19 @@ export async function POST(request: Request) {
 
     const lastMessage = messages[messages.length - 1]?.content || '';
 
+    // Validate message exists and is not empty
+    if (!lastMessage || typeof lastMessage !== 'string' || lastMessage.trim().length === 0) {
+      return NextResponse.json({ error: 'Message is required and cannot be empty' }, { status: 400 });
+    }
+
+    // Limit message length to 500 characters
+    if (lastMessage.length > 500) {
+      return NextResponse.json({ error: 'Message is too long (max 500 characters)' }, { status: 400 });
+    }
+
+    // Strip any <script> or HTML tags from the message
+    const sanitizedLastMessage = lastMessage.replace(/<[^>]*>/g, '').replace(/<script[^>]*>.*?<\/script>/gi, '');
+
     // 1. Try Groq AI API first (intelligent responses)
     const aiResponse = await callGroqAPI(messages);
     if (aiResponse) {
@@ -187,7 +200,7 @@ export async function POST(request: Request) {
     }
 
     // 2. Fall back to rule-based responses
-    const ruleResponse = findRuleResponse(lastMessage);
+    const ruleResponse = findRuleResponse(sanitizedLastMessage);
     if (ruleResponse) {
       return NextResponse.json({ message: ruleResponse });
     }

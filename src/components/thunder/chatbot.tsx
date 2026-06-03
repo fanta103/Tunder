@@ -175,6 +175,7 @@ export function Chatbot() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={t('chat.placeholder')}
+                maxLength={500}
                 className="flex-1 h-9 px-3 rounded-full bg-background border border-border text-sm focus:outline-none focus:border-thunder-accent transition-colors"
                 disabled={isLoading}
               />

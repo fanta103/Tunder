@@ -56,7 +56,11 @@ export function middleware(request: NextRequest) {
     const token = authHeader?.replace('Bearer ', '');
 
     if (!adminSecret) {
-      // If no ADMIN_SECRET is set, allow all (dev mode)
+      // In production, deny all write operations if ADMIN_SECRET is not set
+      if (process.env.NODE_ENV === 'production') {
+        return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
+      }
+      // In development, allow all
       return NextResponse.next();
     }
 

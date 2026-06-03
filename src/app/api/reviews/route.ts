@@ -1,6 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 
+function sanitizeHtml(input: string): string {
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;')
+    .replace(/\//g, '&#x2F;');
+}
+
 // GET /api/reviews?productId=1
 export async function GET(request: NextRequest) {
   try {
@@ -28,20 +38,35 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { productId, name, rating, comment } = body;
 
-    if (!productId || !name || !rating || !comment) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    // Input validation
+    if (!name || typeof name !== 'string' || name.trim().length === 0) {
+      return NextResponse.json({ error: 'name is required' }, { status: 400 });
+    }
+    if (name.length > 100) {
+      return NextResponse.json({ error: 'name must be 100 characters or less' }, { status: 400 });
     }
 
-    if (rating < 1 || rating > 5) {
-      return NextResponse.json({ error: 'Rating must be between 1 and 5' }, { status: 400 });
+    if (!comment || typeof comment !== 'string' || comment.trim().length === 0) {
+      return NextResponse.json({ error: 'comment is required' }, { status: 400 });
+    }
+    if (comment.length > 500) {
+      return NextResponse.json({ error: 'comment must be 500 characters or less' }, { status: 400 });
+    }
+
+    if (rating === undefined || rating === null || typeof rating !== 'number' || rating < 1 || rating > 5 || !Number.isInteger(rating)) {
+      return NextResponse.json({ error: 'rating is required and must be an integer between 1 and 5' }, { status: 400 });
+    }
+
+    if (!productId || isNaN(parseInt(productId)) || parseInt(productId) < 1) {
+      return NextResponse.json({ error: 'productId is required and must be a valid positive integer' }, { status: 400 });
     }
 
     const review = await db.productReview.create({
       data: {
         productId: parseInt(productId),
-        name: name.trim(),
-        rating: parseInt(rating),
-        comment: comment.trim(),
+        name: sanitizeHtml(name.trim()),
+        rating,
+        comment: sanitizeHtml(comment.trim()),
       },
     });
 

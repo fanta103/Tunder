@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 
 const IMAGES: Record<string, string> = {
@@ -31,8 +31,16 @@ const IMAGES: Record<string, string> = {
   boatP: "https://z-cdn-media.chatglm.cn/files/adcc339d-037e-4d8c-a4cd-14374c102026.jpg?auth_key=1880059392-7ba33d94a3d441f1923c01bfd8c0807a-0-ceba087b165a4ce6bf5934e933a7c2da",
 };
 
-export async function POST() {
+export async function POST(request: NextRequest) {
   try {
+    // Admin authentication
+    const adminSecret = process.env.ADMIN_SECRET;
+    const authHeader = request.headers.get('authorization');
+    const token = authHeader?.replace('Bearer ', '');
+
+    if (!adminSecret || token !== adminSecret) {
+      return NextResponse.json({ error: 'Unauthorized. Admin access required.' }, { status: 401 });
+    }
     // Seed categories
     const categories = [
       { id: 'keychain', name: 'Porte-clés flexibles', icon: 'KeyRound', order: 1 },

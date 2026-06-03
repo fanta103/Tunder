@@ -13,7 +13,13 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     const body = await request.json();
     const reel = await db.reel.update({
       where: { id: parseInt(id) },
-      data: body,
+      data: {
+        title: body.title,
+        url: body.url,
+        type: body.type,
+        poster: body.poster,
+        order: body.order,
+      },
     });
     return NextResponse.json(reel);
   } catch (error) {

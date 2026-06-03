@@ -48,13 +48,22 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, abandonedCart });
   } catch (error: any) {
     console.error('Error saving abandoned cart:', error);
-    return NextResponse.json({ error: 'Failed to save abandoned cart', details: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to save abandoned cart', details: 'Internal error' }, { status: 500 });
   }
 }
 
 // GET: List abandoned carts (admin only)
 export async function GET(request: NextRequest) {
   try {
+    // Admin authentication
+    const adminSecret = process.env.ADMIN_SECRET;
+    const authHeader = request.headers.get('authorization');
+    const token = authHeader?.replace('Bearer ', '');
+
+    if (!adminSecret || token !== adminSecret) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { searchParams } = new URL(request.url);
     const recovered = searchParams.get('recovered');
     const limit = parseInt(searchParams.get('limit') || '50');
@@ -79,6 +88,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ carts, total });
   } catch (error: any) {
     console.error('Error listing abandoned carts:', error);
-    return NextResponse.json({ error: 'Failed to list abandoned carts', details: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to list abandoned carts', details: 'Internal error' }, { status: 500 });
   }
 }

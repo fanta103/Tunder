@@ -13,6 +13,15 @@ export async function GET() {
 
 export async function PUT(request: Request) {
   try {
+    // Admin authentication
+    const adminSecret = process.env.ADMIN_SECRET;
+    const authHeader = request.headers.get('authorization');
+    const token = authHeader?.replace('Bearer ', '');
+
+    if (!adminSecret || token !== adminSecret) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const body = await request.json();
     const settings = await db.siteSetting.upsert({
       where: { id: 1 },
