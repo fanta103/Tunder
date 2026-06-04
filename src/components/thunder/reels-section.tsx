@@ -17,10 +17,9 @@ function isValidUrl(url: string): boolean {
   return url.startsWith('http://') || url.startsWith('https://') || url.startsWith('/');
 }
 
-// Fallback: auto-generate reels from product media
+// Fallback: auto-generate reels from product media — VIDEOS ONLY
 function generateReelsFromProducts(products: { name: string; img: string; media: { type: string; url: string }[] }[]): Reel[] {
   const videoReels: Reel[] = [];
-  const imageReels: Reel[] = [];
 
   products.forEach((product) => {
     product.media.forEach((m) => {
@@ -34,38 +33,23 @@ function generateReelsFromProducts(products: { name: string; img: string; media:
           img: posterImg,
           title: product.name,
         });
-      } else if (m.type === 'image') {
-        imageReels.push({
-          type: 'image',
-          url: m.url,
-          title: product.name,
-        });
       }
     });
-
-    if (product.media.length === 0 && isValidUrl(product.img)) {
-      imageReels.push({
-        type: 'image',
-        url: product.img,
-        title: product.name,
-      });
-    }
   });
 
-  if (videoReels.length > 0) {
-    return videoReels;
-  }
-  return imageReels;
+  return videoReels;
 }
 
-// Map admin ReelDB records to component Reel format
+// Map admin ReelDB records to component Reel format — VIDEOS ONLY
 function mapReelsFromDB(reelsDB: ReelDB[]): Reel[] {
-  return reelsDB.map((r) => ({
-    type: (r.type === 'image' ? 'image' : 'video') as 'video' | 'image',
-    url: r.url,
-    img: r.poster || undefined,
-    title: r.title,
-  }));
+  return reelsDB
+    .filter((r) => r.type === 'video')
+    .map((r) => ({
+      type: 'video' as const,
+      url: r.url,
+      img: r.poster || undefined,
+      title: r.title,
+    }));
 }
 
 export function ReelsSection() {
@@ -239,62 +223,32 @@ export function ReelsSection() {
                 }
               }}
             >
-              {reel.type === 'video' ? (
-                <video
-                  src={playingReel === i ? reel.url : undefined}
-                  className="h-full w-full object-contain bg-black"
-                  muted
-                  loop
-                  playsInline
-                  poster={getReelPosterUrl(reel.img || reel.url)}
-                  autoPlay={playingReel === i}
-                  controls={playingReel === i}
-                  preload="none"
-                  onError={() => handleVideoError(i)}
-                />
-              ) : (
-                <img
-                  src={getReelPosterUrl(reel.url)}
-                  alt={reel.title}
-                  className="h-full w-full object-contain bg-thunder-surface"
-                  loading="lazy"
-                  decoding="async"
-                  onError={(e) => {
-                    const target = e.target as HTMLImageElement;
-                    target.style.display = 'none';
-                    const parent = target.parentElement;
-                    if (parent && !parent.classList.contains('fallback-applied')) {
-                      parent.classList.add('bg-gradient-to-br', 'from-thunder-accent/20', 'to-purple-500/20', 'fallback-applied');
-                      const fallback = document.createElement('div');
-                      fallback.className = 'absolute inset-0 flex items-center justify-center text-4xl';
-                      fallback.textContent = '🎬';
-                      parent.appendChild(fallback);
-                    }
-                  }}
-                />
-              )}
+              {/* Video — only type supported now */}
+              <video
+                src={playingReel === i ? reel.url : undefined}
+                className="h-full w-full object-contain bg-black"
+                muted
+                loop
+                playsInline
+                poster={getReelPosterUrl(reel.img || reel.url)}
+                autoPlay={playingReel === i}
+                controls={playingReel === i}
+                preload="none"
+                onError={() => handleVideoError(i)}
+              />
               {/* Overlay gradient */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
 
               {/* Play/Pause overlay */}
-              {reel.type === 'video' && (
-                <div className="absolute inset-0 flex items-center justify-center opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity pointer-events-none">
-                  <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-thunder-accent/80 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/20">
-                    {playingReel === i ? (
-                      <Pause className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
-                    ) : (
-                      <Play className="h-4 w-4 sm:h-5 sm:w-5 text-white ml-0.5" />
-                    )}
-                  </div>
-                </div>
-              )}
-              {reel.type === 'image' && (
-                <div className="absolute inset-0 flex items-center justify-center opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity pointer-events-none">
-                  <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-thunder-accent/80 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/20">
+              <div className="absolute inset-0 flex items-center justify-center opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity pointer-events-none">
+                <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-thunder-accent/80 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/20">
+                  {playingReel === i ? (
+                    <Pause className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
+                  ) : (
                     <Play className="h-4 w-4 sm:h-5 sm:w-5 text-white ml-0.5" />
-                  </div>
+                  )}
                 </div>
-              )}
+              </div>
 
               {/* Title at bottom */}
               <div className="absolute bottom-0 left-0 right-0 p-2.5 sm:p-3 pointer-events-none">

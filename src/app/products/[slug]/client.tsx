@@ -1,14 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowLeft, ShoppingCart, Minus, Plus, Check, Star, Truck, Shield, RotateCcw, Share2 } from 'lucide-react';
+import { ArrowLeft, ShoppingCart, Minus, Plus, Check, Star, Truck, Shield, RotateCcw, Share2, Film, MessageCircle, Send, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import { useStore } from '@/lib/store';
 import { toast } from 'sonner';
-
 import { useI18n, useTDb } from '@/lib/i18n';
 import { getProductModalUrl, getThumbnailUrl, isCloudinaryUrl } from '@/lib/cloudinary';
 
@@ -32,6 +32,7 @@ interface ProductReviewDB {
   name: string;
   rating: number;
   comment: string;
+  createdAt: string;
 }
 
 interface ProductDB {
@@ -75,26 +76,41 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
 
+  // Reviews state
+  const [reviews, setReviews] = useState<ProductReviewDB[]>(product.reviews ?? []);
+  const [showReviewForm, setShowReviewForm] = useState(false);
+  const [reviewName, setReviewName] = useState('');
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+
   const isOutOfStock = product.stock <= 0;
   const hasPromo = product.originalPrice && product.originalPrice > product.price;
   const discount = hasPromo
     ? Math.round(((product.originalPrice! - product.price) / product.originalPrice!) * 100)
     : 0;
 
-  // Build image gallery
-  const images: { url: string; type: string }[] = [];
+  // Build media gallery (images + videos)
+  const mediaItems: { url: string; type: string }[] = [];
   if (selectedColor?.img) {
-    images.push({ url: selectedColor.img, type: 'image' });
+    mediaItems.push({ url: selectedColor.img, type: 'image' });
   } else if (product.img) {
-    images.push({ url: product.img, type: 'image' });
+    mediaItems.push({ url: product.img, type: 'image' });
   }
   if (product.media) {
     for (const m of product.media) {
-      if (m.type === 'image' && !images.find(i => i.url === m.url)) {
-        images.push({ url: m.url, type: m.type });
+      if (!mediaItems.find(i => i.url === m.url)) {
+        mediaItems.push({ url: m.url, type: m.type });
       }
     }
   }
+
+  // Review stats
+  const reviewCount = reviews.length;
+  const avgRating = reviewCount > 0
+    ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviewCount
+    : 0;
+  const displayRating = Math.round(avgRating * 10) / 10;
 
   const handleAddToCart = () => {
     if (isOutOfStock) return;
@@ -128,6 +144,38 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
     }
   };
 
+  const handleSubmitReview = async () => {
+    if (!reviewName.trim() || !reviewComment.trim()) {
+      toast.error(t('product.fillNameComment'));
+      return;
+    }
+    setReviewSubmitting(true);
+    try {
+      const res = await fetch('/api/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          productId: product.id,
+          name: reviewName.trim(),
+          rating: reviewRating,
+          comment: reviewComment.trim(),
+        }),
+      });
+      if (!res.ok) throw new Error('Erreur');
+      const newReview = await res.json();
+      setReviews([newReview, ...reviews]);
+      setReviewName('');
+      setReviewComment('');
+      setReviewRating(5);
+      setShowReviewForm(false);
+      toast.success(t('product.thanksReview'));
+    } catch {
+      toast.error(t('product.reviewError'));
+    } finally {
+      setReviewSubmitting(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-7xl px-3 sm:px-4 pt-20 pb-12">
@@ -143,17 +191,24 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-10">
           {/* Image Gallery */}
           <div className="space-y-3">
-            {/* Main Image */}
+            {/* Main Image / Video */}
             <div className="relative aspect-square rounded-xl overflow-hidden bg-thunder-surface border border-border">
-              {images[activeImage]?.url ? (
+              {mediaItems[activeImage]?.type === 'video' ? (
+                <video
+                  src={mediaItems[activeImage].url}
+                  controls
+                  className="h-full w-full object-contain bg-black"
+                  autoPlay={false}
+                />
+              ) : mediaItems[activeImage]?.url ? (
                 <Image
-                  src={getProductModalUrl(images[activeImage].url)}
+                  src={getProductModalUrl(mediaItems[activeImage].url)}
                   alt={product.name}
                   fill
                   className="object-cover"
                   priority
                   sizes="(max-width: 1024px) 100vw, 50vw"
-                  unoptimized={isCloudinaryUrl(images[activeImage].url)}
+                  unoptimized={isCloudinaryUrl(mediaItems[activeImage].url)}
                 />
               ) : (
                 <div className="flex items-center justify-center h-full text-5xl">🖨️</div>
@@ -180,9 +235,9 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
             </div>
 
             {/* Thumbnail Gallery */}
-            {images.length > 1 && (
+            {mediaItems.length > 1 && (
               <div className="flex gap-2 overflow-x-auto pb-1">
-                {images.map((img, idx) => (
+                {mediaItems.map((item, idx) => (
                   <button
                     key={idx}
                     onClick={() => setActiveImage(idx)}
@@ -190,7 +245,13 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                       activeImage === idx ? 'border-thunder-accent' : 'border-border hover:border-thunder-accent/40'
                     }`}
                   >
-                    <Image src={getThumbnailUrl(img.url)} alt="" fill className="object-cover" sizes="80px" unoptimized={isCloudinaryUrl(img.url)} />
+                    {item.type === 'video' ? (
+                      <div className="h-full w-full bg-black/80 flex items-center justify-center">
+                        <Film className="h-5 w-5 text-white/70" />
+                      </div>
+                    ) : (
+                      <Image src={getThumbnailUrl(item.url)} alt="" fill className="object-cover" sizes="80px" unoptimized={isCloudinaryUrl(item.url)} />
+                    )}
                   </button>
                 ))}
               </div>
@@ -210,27 +271,18 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
             </h1>
 
             {/* Rating */}
-            {(() => {
-              const reviewCount = product._count?.reviews ?? product.reviews?.length ?? 0;
-              if (reviewCount === 0) return null;
-              const reviews = product.reviews ?? [];
-              const avgRating = reviews.length > 0
-                ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
-                : 0;
-              const displayRating = Math.round(avgRating * 10) / 10;
-              return (
-                <div className="flex items-center gap-2">
-                  <div className="flex gap-0.5">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <Star key={star} className={`h-4 w-4 ${star <= Math.round(avgRating) ? 'text-amber-400 fill-amber-400' : 'text-amber-400/30'}`} />
-                    ))}
-                  </div>
-                  <span className="text-sm text-thunder-dimmed">
-                    {t('product.reviewCount').replace('{rating}', String(displayRating)).replace('{count}', String(reviewCount))}
-                  </span>
+            {reviewCount > 0 && (
+              <div className="flex items-center gap-2">
+                <div className="flex gap-0.5">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star key={star} className={`h-4 w-4 ${star <= Math.round(avgRating) ? 'text-amber-400 fill-amber-400' : 'text-amber-400/30'}`} />
+                  ))}
                 </div>
-              );
-            })()}
+                <span className="text-sm text-thunder-dimmed">
+                  {displayRating}/5 ({reviewCount} {reviewCount > 1 ? 'avis' : 'avis'})
+                </span>
+              </div>
+            )}
 
             {/* Price */}
             <div className="flex items-baseline gap-3">
@@ -349,6 +401,166 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* ========== REVIEWS SECTION ========== */}
+        <div className="mt-10 sm:mt-14 border-t border-border pt-8">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-3">
+              <MessageCircle className="h-6 w-6 text-thunder-accent" />
+              <h2 className="text-xl sm:text-2xl font-bold text-foreground">
+                Avis clients
+              </h2>
+              {reviewCount > 0 && (
+                <span className="text-xs text-thunder-accent bg-thunder-accent/10 px-2 py-0.5 rounded-full">
+                  {reviewCount}
+                </span>
+              )}
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowReviewForm(!showReviewForm)}
+              className="gap-1.5 border-thunder-accent/30 text-thunder-accent hover:bg-thunder-accent/10"
+            >
+              <Star className="h-3.5 w-3.5" />
+              {t('product.leaveReview')}
+            </Button>
+          </div>
+
+          {/* Review summary */}
+          {reviewCount > 0 && (
+            <div className="flex items-center gap-4 mb-6 p-4 rounded-xl bg-thunder-surface/50 border border-border">
+              <div className="text-center">
+                <div className="text-3xl font-bold text-thunder-accent">{displayRating}</div>
+                <div className="flex gap-0.5 mt-1 justify-center">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star key={star} className={`h-3.5 w-3.5 ${star <= Math.round(avgRating) ? 'text-amber-400 fill-amber-400' : 'text-amber-400/30'}`} />
+                  ))}
+                </div>
+                <div className="text-xs text-thunder-dimmed mt-1">{reviewCount} avis</div>
+              </div>
+              {/* Rating distribution */}
+              <div className="flex-1 space-y-1">
+                {[5, 4, 3, 2, 1].map((stars) => {
+                  const count = reviews.filter(r => r.rating === stars).length;
+                  const pct = reviewCount > 0 ? (count / reviewCount) * 100 : 0;
+                  return (
+                    <div key={stars} className="flex items-center gap-2 text-xs">
+                      <span className="w-3 text-thunder-dimmed">{stars}</span>
+                      <Star className="h-3 w-3 text-amber-400 fill-amber-400" />
+                      <div className="flex-1 h-2 rounded-full bg-thunder-surface overflow-hidden">
+                        <div className="h-full rounded-full bg-amber-400 transition-all" style={{ width: `${pct}%` }} />
+                      </div>
+                      <span className="w-6 text-right text-thunder-dimmed">{count}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Review form */}
+          {showReviewForm && (
+            <div className="rounded-xl border border-thunder-accent/30 bg-thunder-accent/5 p-4 sm:p-5 space-y-3 mb-6">
+              <h3 className="text-sm font-semibold text-thunder-accent flex items-center gap-1.5">
+                <Star className="h-4 w-4" />
+                Laisser votre avis
+              </h3>
+              <Input
+                placeholder={t('product.yourName')}
+                value={reviewName}
+                onChange={(e) => setReviewName(e.target.value)}
+                className="h-9 text-sm bg-card border-thunder-accent/20 focus:border-thunder-accent"
+              />
+              <div className="flex items-center gap-1">
+                <span className="text-xs text-thunder-dimmed mr-1">{t('product.rating')}</span>
+                {[1, 2, 3, 4, 5].map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => setReviewRating(s)}
+                    className="focus:outline-none"
+                  >
+                    <Star
+                      className={`h-5 w-5 transition-colors ${s <= reviewRating ? 'text-amber-400 fill-amber-400' : 'text-muted-foreground/30'}`}
+                    />
+                  </button>
+                ))}
+              </div>
+              <Input
+                placeholder={t('product.yourComment')}
+                value={reviewComment}
+                onChange={(e) => setReviewComment(e.target.value)}
+                className="h-9 text-sm bg-card border-thunder-accent/20 focus:border-thunder-accent"
+              />
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  className="h-8 text-xs bg-thunder-accent hover:bg-thunder-accent-light text-white gap-1"
+                  onClick={handleSubmitReview}
+                  disabled={reviewSubmitting}
+                >
+                  {reviewSubmitting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
+                  {t('product.sendReview')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 text-xs text-thunder-dimmed"
+                  onClick={() => setShowReviewForm(false)}
+                >
+                  {t('product.cancel')}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Reviews list */}
+          {reviewCount > 0 ? (
+            <div className="space-y-3">
+              {reviews.map((r) => (
+                <div key={r.id} className="rounded-xl border border-border bg-card/50 p-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <div className="h-8 w-8 rounded-full bg-thunder-accent/20 flex items-center justify-center text-xs font-bold text-thunder-accent">
+                        {r.name.charAt(0).toUpperCase()}
+                      </div>
+                      <span className="text-sm font-medium text-foreground">{r.name}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="flex gap-0.5">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star
+                            key={s}
+                            className={`h-3 w-3 ${s <= r.rating ? 'text-amber-400 fill-amber-400' : 'text-muted-foreground/20'}`}
+                          />
+                        ))}
+                      </div>
+                      <span className="text-[10px] text-thunder-dimmed">
+                        {new Date(r.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-sm text-thunder-dimmed leading-relaxed">{r.comment}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-10 rounded-xl border border-dashed border-border bg-thunder-surface/30">
+              <MessageCircle className="h-10 w-10 text-thunder-dimmed/30 mx-auto mb-3" />
+              <p className="text-sm text-thunder-dimmed mb-2">Aucun avis pour le moment</p>
+              <p className="text-xs text-thunder-dimmed/70">Soyez le premier à donner votre avis sur ce produit !</p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowReviewForm(true)}
+                className="mt-3 gap-1.5 border-thunder-accent/30 text-thunder-accent hover:bg-thunder-accent/10"
+              >
+                <Star className="h-3.5 w-3.5" />
+                Laisser un avis
+              </Button>
+            </div>
+          )}
         </div>
 
         {/* Back to shop */}

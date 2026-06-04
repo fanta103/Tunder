@@ -345,12 +345,12 @@ export function ProductModal() {
             <div className="relative aspect-square rounded-lg overflow-hidden bg-card mb-3">
               {(() => {
                 const currentMedia = product.media[mediaIndex];
-                const isVideo = currentMedia?.type === 'video' || (currentColor ? false : currentMedia?.url?.match(/\.(mp4|webm|ogg|mov)(\?|$)/i));
+                const isVideo = currentMedia?.type === 'video' || currentMedia?.url?.match(/\.(mp4|webm|ogg|mov)(\?|$)/i);
                 const displayImg = currentImg || product.img || '';
-                if (isVideo && !currentColor) {
+                if (isVideo) {
                   return (
                     <video
-                      src={currentMedia?.url || displayImg}
+                      src={currentMedia?.url}
                       controls
                       className="h-full w-full object-contain bg-black"
                       autoPlay={false}
@@ -378,7 +378,7 @@ export function ProductModal() {
                 </div>
               )}
               {/* Navigation arrows for media */}
-              {product.media.length > 1 && !currentColor && (
+              {product.media.length > 1 && (
                 <>
                   <Button
                     variant="ghost"
@@ -402,12 +402,12 @@ export function ProductModal() {
               )}
             </div>
             {/* Thumbnails */}
-            {product.media.length > 1 && !currentColor && (
+            {product.media.length > 1 && (
               <div className="flex gap-1.5 overflow-x-auto pb-1">
                 {product.media.map((m, i) => (
                   <button
                     key={i}
-                    onClick={() => setMediaIndex(i)}
+                    onClick={() => { setMediaIndex(i); setIsZoomed(false); }}
                     className={`shrink-0 h-8 w-8 rounded-md overflow-hidden border-2 transition-all ${
                       i === mediaIndex ? 'border-thunder-accent' : 'border-transparent opacity-60 hover:opacity-100'
                     }`}
