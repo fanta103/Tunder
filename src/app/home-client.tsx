@@ -2,6 +2,7 @@
 
 import { useRef, useCallback } from 'react';
 import dynamic from 'next/dynamic';
+import { HydrationBoundary, DehydratedState } from '@tanstack/react-query';
 import { Navbar } from '@/components/thunder/navbar';
 import { HeroCarousel } from '@/components/thunder/hero-carousel';
 import { PackSpeciale } from '@/components/thunder/pack-speciale';
@@ -46,7 +47,12 @@ const AbandonedCartPopup = dynamic(
   { ssr: false }
 );
 
-export function HomeClient() {
+interface HomeClientProps {
+  /** Dehydrated React Query state from server — pre-populates cache to eliminate loading states */
+  dehydratedState?: DehydratedState;
+}
+
+export function HomeClient({ dehydratedState }: HomeClientProps) {
   const topRef = useRef<HTMLDivElement>(null);
   const contactRef = useRef<HTMLDivElement>(null);
   const { adminOpen, setAdminOpen } = useStore();
@@ -59,7 +65,7 @@ export function HomeClient() {
     contactRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
-  return (
+  const content = (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
       {/* Anchor for scroll to top */}
       <div ref={topRef} />
@@ -100,8 +106,8 @@ export function HomeClient() {
           <PackSpeciale />
         </div>
 
-        {/* Product section — reserved min-height prevents CLS when data loads async */}
-        <div id="explorer" className="mx-auto max-w-7xl px-3 sm:px-4 py-4 sm:py-6" style={{ minHeight: '600px' }}>
+        {/* Product section — with server-hydrated data, content renders immediately (no CLS) */}
+        <div id="explorer" className="mx-auto max-w-7xl px-3 sm:px-4 py-4 sm:py-6">
           <div className="flex gap-4">
             <Sidebar />
             <ProductGrid />
@@ -138,4 +144,15 @@ export function HomeClient() {
       <AdminDashboard open={adminOpen} onOpenChange={setAdminOpen} />
     </div>
   );
+
+  // Wrap with HydrationBoundary if server provided pre-fetched data
+  if (dehydratedState) {
+    return (
+      <HydrationBoundary state={dehydratedState}>
+        {content}
+      </HydrationBoundary>
+    );
+  }
+
+  return content;
 }

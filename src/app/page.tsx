@@ -4,6 +4,7 @@ import { HomeClient } from './home-client';
 import Link from 'next/link';
 import { FAQJsonLd } from '@/components/thunder/json-ld';
 import { getCategorySEOById } from '@/lib/category-seo';
+import { QueryClient, dehydrate } from '@tanstack/react-query';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://thunder3d.vercel.app';
 
@@ -69,37 +70,73 @@ const faqData = [
 ];
 
 export default async function Home() {
-  // Fetch products and categories server-side for SEO crawlability
-  let products: { id: number; name: string; slug: string; cat: string; price: number; img: string; badge: string | null }[] = [];
-  let categories: { id: string; name: string; nameAr: string | null; icon: string }[] = [];
+  // Prefetch critical data server-side and hydrate React Query cache
+  // This eliminates client-side API roundtrip for products/categories → no skeleton → no CLS
+  const queryClient = new QueryClient();
 
   try {
-    const [productsDB, categoriesDB] = await Promise.all([
+    // Fetch products (slim format matching /api/products?slim=1) with colors
+    const [productsDB, categoriesDB, settingsDB] = await Promise.all([
       db.product.findMany({
-        select: { id: true, name: true, slug: true, cat: true, price: true, img: true, badge: true },
+        select: {
+          id: true, name: true, nameAr: true, slug: true, cat: true,
+          price: true, originalPrice: true, img: true, badge: true, badgeAr: true, stock: true,
+          colors: { orderBy: { id: 'asc' } },
+        },
         orderBy: { id: 'asc' },
       }),
       db.category.findMany({
-        select: { id: true, name: true, nameAr: true, icon: true },
+        select: { id: true, name: true, nameAr: true, icon: true, order: true },
         orderBy: { order: 'asc' },
       }),
+      db.siteSetting.findFirst(),
     ]);
-    products = productsDB;
-    categories = categoriesDB;
+
+    // Transform to match slim API response format exactly
+    const slimProducts = productsDB.map((p) => ({
+      id: p.id,
+      name: p.name,
+      nameAr: p.nameAr,
+      slug: p.slug,
+      cat: p.cat,
+      price: p.price,
+      originalPrice: p.originalPrice,
+      img: p.img,
+      badge: p.badge,
+      badgeAr: p.badgeAr,
+      stock: p.stock,
+      colors: p.colors.map((c) => ({
+        colorId: c.colorId,
+        name: c.name,
+        nameAr: c.nameAr,
+        img: c.img,
+      })),
+    }));
+
+    // Pre-populate React Query cache — client will find data immediately
+    queryClient.setQueryData(['products'], slimProducts);
+    queryClient.setQueryData(['categories'], categoriesDB);
+    if (settingsDB) queryClient.setQueryData(['settings'], settingsDB);
   } catch {
-    // If DB fails, still render the client page (it fetches its own data)
+    // If DB fails, client will fall back to API fetching (existing behavior)
   }
 
-  // Group products by category for structured SEO content
-  const productsByCategory = categories.map(cat => ({
+  // Dehydrate the cache to pass to client
+  const dehydratedState = dehydrate(queryClient);
+
+  // SEO: Group products by category for structured content
+  const seoProducts = queryClient.getQueryData<Array<{ id: number; name: string; slug: string; cat: string; price: number; img: string; badge: string | null }>>(['products']) || [];
+  const seoCategories = queryClient.getQueryData<Array<{ id: string; name: string }>>(['categories']) || [];
+
+  const productsByCategory = seoCategories.map(cat => ({
     ...cat,
-    products: products.filter(p => p.cat === cat.id),
+    products: seoProducts.filter(p => p.cat === cat.id),
   }));
 
   return (
     <>
-      {/* Client-side interactive UI */}
-      <HomeClient />
+      {/* Client-side interactive UI with pre-populated data */}
+      <HomeClient dehydratedState={dehydratedState} />
 
       {/* SEO: Server-rendered crawlable content — hidden visually but readable by Google */}
       <div className="sr-only">

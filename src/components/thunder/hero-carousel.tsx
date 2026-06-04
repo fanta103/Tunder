@@ -31,7 +31,7 @@ const CAROUSEL_CUSTOM_IMAGES: Record<string, string> = {
 };
 
 export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
-  const { categories, products, settings, isLoading } = useSiteData();
+  const { categories, products, settings, isProductsLoading } = useSiteData();
   const [current, setCurrent] = useState(0);
   const { setSelectedCategory } = useStore();
   const { t } = useI18n();
@@ -89,7 +89,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
     onCategoryClick();
   };
 
-  if (isLoading) {
+  if (isProductsLoading) {
     return (
       <div className="relative w-full overflow-hidden rounded-xl aspect-[16/7] sm:aspect-[16/6] lg:aspect-[16/5]">
         <Skeleton className="absolute inset-0" />

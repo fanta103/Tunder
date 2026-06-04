@@ -18,7 +18,7 @@ const GIFT_OPTIONS = [
 ];
 
 export function PackSpeciale() {
-  const { products: rawProducts, categories, isLoading } = useSiteData();
+  const { products: rawProducts, categories, isProductsLoading } = useSiteData();
   const { addToCart, getStock, setCartOpen } = useStore();
   const { t } = useI18n();
   const tDb = useTDb();
@@ -95,7 +95,7 @@ export function PackSpeciale() {
     }, 1500);
   };
 
-  if (isLoading || keychainProducts.length < 3) return null;
+  if (isProductsLoading || keychainProducts.length < 3) return null;
 
   return (
     <section className="py-6 sm:py-8">

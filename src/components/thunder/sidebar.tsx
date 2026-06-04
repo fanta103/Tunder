@@ -22,7 +22,7 @@ const iconMap: Record<string, React.ElementType> = {
 };
 
 export function Sidebar() {
-  const { categories, products, settings, isLoading } = useSiteData();
+  const { categories, products, settings, isProductsLoading } = useSiteData();
   const { selectedCategory, setSelectedCategory } = useStore();
   const { t } = useI18n();
   const tDb = useTDb();
@@ -32,7 +32,7 @@ export function Sidebar() {
     return products.filter((p) => p.cat === catId).length;
   };
 
-  if (isLoading) {
+  if (isProductsLoading) {
     return (
       <aside className="hidden lg:flex flex-col w-56 shrink-0 border-r border-border bg-card/30 p-4 gap-1 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
         <h3 className="text-xs font-semibold text-thunder-dimmed uppercase tracking-wider mb-2 px-3">

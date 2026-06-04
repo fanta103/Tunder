@@ -37,7 +37,7 @@ function toProduct(p: ProductWithRelations): Product {
 }
 
 export function ProductGrid() {
-  const { products: rawProducts, categories, isLoading } = useSiteData();
+  const { products: rawProducts, categories, isProductsLoading } = useSiteData();
   const { selectedCategory, searchQuery, sortOrder, initStock } = useStore();
   const setSelectedCategory = useStore((s) => s.setSelectedCategory);
   const setSortOrder = useStore((s) => s.setSortOrder);
@@ -122,7 +122,7 @@ export function ProductGrid() {
     ];
   }, [categories]);
 
-  if (isLoading) {
+  if (isProductsLoading) {
     return (
       <div className="flex-1 min-w-0">
         {/* Mobile category pills skeleton */}

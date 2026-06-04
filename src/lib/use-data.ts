@@ -85,7 +85,10 @@ export interface SiteData {
   deliveryZones: DeliveryZoneDB[];
   reels: ReelDB[];
   settings: SiteSettingDB | null;
+  /** Global loading: true while ANY query is still pending */
   isLoading: boolean;
+  /** Products + Categories loading only — use this for ProductGrid/Sidebar to avoid waiting for unrelated queries */
+  isProductsLoading: boolean;
   refetch: () => void;
 }
 
@@ -133,7 +136,12 @@ export function useSiteData(): SiteData {
     refetchOnWindowFocus: false,
   });
 
+  // Global loading — true while ANY query is pending
   const isLoading = productsQuery.isLoading || categoriesQuery.isLoading || deliveryZonesQuery.isLoading || reelsQuery.isLoading || settingsQuery.isLoading;
+
+  // Products + Categories loading only — use for ProductGrid/Sidebar
+  // With server hydration, this will be false immediately (data pre-populated from server)
+  const isProductsLoading = productsQuery.isLoading || categoriesQuery.isLoading;
 
   const refetch = () => {
     queryClient.invalidateQueries({ queryKey: ['products'] });
@@ -150,6 +158,7 @@ export function useSiteData(): SiteData {
     reels: reelsQuery.data ?? [],
     settings: settingsQuery.data ?? null,
     isLoading,
+    isProductsLoading,
     refetch,
   };
 }
