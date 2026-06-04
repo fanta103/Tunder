@@ -1,14 +1,35 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 
+// Email validation helper
+function isValidEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254;
+}
+
 // POST: Save a new abandoned cart
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { email, phone, name, items, total } = body;
 
-    if (!email || !items || total === undefined) {
-      return NextResponse.json({ error: 'Missing required fields: email, items, total' }, { status: 400 });
+    if (!email || typeof email !== 'string' || !isValidEmail(email)) {
+      return NextResponse.json({ error: 'Valid email is required' }, { status: 400 });
+    }
+
+    if (!items || !Array.isArray(items) || items.length === 0) {
+      return NextResponse.json({ error: 'items must be a non-empty array' }, { status: 400 });
+    }
+
+    if (total === undefined || isNaN(parseInt(String(total)))) {
+      return NextResponse.json({ error: 'total is required' }, { status: 400 });
+    }
+
+    if (phone && typeof phone === 'string' && !/^[0-9+\-\s()]{0,20}$/.test(phone)) {
+      return NextResponse.json({ error: 'Invalid phone number format' }, { status: 400 });
+    }
+
+    if (name && typeof name === 'string' && name.length > 100) {
+      return NextResponse.json({ error: 'name must be 100 characters or less' }, { status: 400 });
     }
 
     // Check if there's already an abandoned cart with this email that hasn't been recovered
@@ -48,7 +69,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, abandonedCart });
   } catch (error: any) {
     console.error('Error saving abandoned cart:', error);
-    return NextResponse.json({ error: 'Failed to save abandoned cart', details: 'Internal error' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to save abandoned cart' }, { status: 500 });
   }
 }
 
@@ -66,7 +87,7 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url);
     const recovered = searchParams.get('recovered');
-    const limit = parseInt(searchParams.get('limit') || '50');
+    const limit = Math.min(parseInt(searchParams.get('limit') || '50'), 200);
     const offset = parseInt(searchParams.get('offset') || '0');
 
     const where: any = {};
@@ -88,6 +109,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ carts, total });
   } catch (error: any) {
     console.error('Error listing abandoned carts:', error);
-    return NextResponse.json({ error: 'Failed to list abandoned carts', details: 'Internal error' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to list abandoned carts' }, { status: 500 });
   }
 }

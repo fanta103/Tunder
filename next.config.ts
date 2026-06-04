@@ -43,6 +43,23 @@ const nextConfig: NextConfig = {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()',
           },
+          {
+            key: 'Content-Security-Policy',
+            value: [
+              "default-src 'self'",
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net",
+              "style-src 'self' 'unsafe-inline'",
+              "img-src 'self' data: blob: https://res.cloudinary.com https://z-cdn-media.chatglm.cn https://makerworld.bblmw.com https://www.google-analytics.com https://www.facebook.com https://cdn.jsdelivr.net",
+              "font-src 'self' https://fonts.gstatic.com",
+              "connect-src 'self' https://api.groq.com https://api.resend.com https://api.brevo.com https://www.google-analytics.com https://vitals.vercel-insights.com",
+              "frame-src https://www.facebook.com https://web.facebook.com",
+              "object-src 'none'",
+              "base-uri 'self'",
+              "form-action 'self'",
+              "frame-ancestors 'none'",
+              "upgrade-insecure-requests",
+            ].join('; '),
+          },
         ],
       },
       {

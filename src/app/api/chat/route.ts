@@ -14,7 +14,6 @@ const SYSTEM_PROMPT = `Tu es ThunderBot, l'assistant virtuel de Thunder 3D, une 
 - Délais : 1-2 jours Grand Tunis/Nabeul, 2-4 jours autres villes
 - Paiement à la livraison uniquement (cash)
 - Contact WhatsApp : disponible sur le site (bouton vert)
-- Email : zitounalab1997@gmail.com
 - Personnalisation possible : gravure nom, objet sur mesure, message spécial
 
 **Ton rôle :**
@@ -129,6 +128,24 @@ function findRuleResponse(message: string): string | null {
   return bestMatch;
 }
 
+/**
+ * Sanitize AI response to prevent XSS when rendered on client.
+ * Remove any HTML tags and script content from the response.
+ */
+function sanitizeAIResponse(text: string): string {
+  return text
+    // Remove script tags and their content
+    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
+    // Remove all HTML tags
+    .replace(/<[^>]*>/g, '')
+    // Remove javascript: URLs
+    .replace(/javascript\s*:/gi, '')
+    // Remove on* event handlers (e.g., onclick, onerror)
+    .replace(/\bon\w+\s*=\s*["'][^"']*["']/gi, '')
+    // Limit response length
+    .slice(0, 2000);
+}
+
 async function callGroqAPI(messages: { role: string; content: string }[]): Promise<string | null> {
   try {
     if (!GROQ_API_KEY) return null;
@@ -172,13 +189,17 @@ async function callGroqAPI(messages: { role: string; content: string }[]): Promi
 
 export async function POST(request: Request) {
   try {
-    const { messages } = await request.json();
+    const body = await request.json();
+    const { messages } = body;
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
       return NextResponse.json({ error: 'Messages are required' }, { status: 400 });
     }
 
-    const lastMessage = messages[messages.length - 1]?.content || '';
+    // Limit conversation history to prevent abuse
+    const trimmedMessages = messages.slice(-10);
+
+    const lastMessage = trimmedMessages[trimmedMessages.length - 1]?.content || '';
 
     // Validate message exists and is not empty
     if (!lastMessage || typeof lastMessage !== 'string' || lastMessage.trim().length === 0) {
@@ -190,13 +211,19 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Message is too long (max 500 characters)' }, { status: 400 });
     }
 
-    // Strip any <script> or HTML tags from the message
-    const sanitizedLastMessage = lastMessage.replace(/<[^>]*>/g, '').replace(/<script[^>]*>.*?<\/script>/gi, '');
+    // Sanitize user input — strip HTML tags
+    const sanitizedLastMessage = lastMessage.replace(/<[^>]*>/g, '');
 
     // 1. Try Groq AI API first (intelligent responses)
-    const aiResponse = await callGroqAPI(messages);
+    const aiResponse = await callGroqAPI(trimmedMessages.map((m: { role: string; content: string }) => ({
+      role: m.role,
+      content: typeof m.content === 'string' ? m.content.replace(/<[^>]*>/g, '') : '',
+    })));
+
     if (aiResponse) {
-      return NextResponse.json({ message: aiResponse });
+      // Sanitize AI response to prevent XSS
+      const sanitizedResponse = sanitizeAIResponse(aiResponse);
+      return NextResponse.json({ message: sanitizedResponse });
     }
 
     // 2. Fall back to rule-based responses

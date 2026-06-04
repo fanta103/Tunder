@@ -1,14 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 
+function validateNumericId(id: string): number | null {
+  const num = parseInt(id);
+  return isNaN(num) || num < 1 ? null : num;
+}
+
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
+    const numericId = validateNumericId(id);
+    if (!numericId) {
+      return NextResponse.json({ error: 'Invalid product ID' }, { status: 400 });
+    }
+
     const product = await db.product.findUnique({
-      where: { id: parseInt(id) },
+      where: { id: numericId },
       include: {
         colors: { orderBy: { id: 'asc' } },
         media: { orderBy: { order: 'asc' } },
@@ -41,16 +51,21 @@ export async function PUT(
     }
 
     const { id } = await params;
+    const numericId = validateNumericId(id);
+    if (!numericId) {
+      return NextResponse.json({ error: 'Invalid product ID' }, { status: 400 });
+    }
+
     const body = await request.json();
     const { name, nameAr, slug, cat, price, originalPrice, img, badge, badgeAr, desc, descAr, stock, colors, media } = body;
 
     // First delete existing colors and media
-    await db.productColor.deleteMany({ where: { productId: parseInt(id) } });
-    await db.productMedia.deleteMany({ where: { productId: parseInt(id) } });
+    await db.productColor.deleteMany({ where: { productId: numericId } });
+    await db.productMedia.deleteMany({ where: { productId: numericId } });
 
     // Update product with new data
     const product = await db.product.update({
-      where: { id: parseInt(id) },
+      where: { id: numericId },
       data: {
         name,
         nameAr: nameAr || null,
@@ -95,8 +110,13 @@ export async function DELETE(
     }
 
     const { id } = await params;
+    const numericId = validateNumericId(id);
+    if (!numericId) {
+      return NextResponse.json({ error: 'Invalid product ID' }, { status: 400 });
+    }
+
     await db.product.delete({
-      where: { id: parseInt(id) },
+      where: { id: numericId },
     });
     return NextResponse.json({ success: true });
   } catch (error) {

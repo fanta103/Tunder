@@ -18,6 +18,11 @@ export async function PUT(
     }
 
     const { id } = await params;
+    const numericId = parseInt(id);
+    if (isNaN(numericId) || numericId < 1) {
+      return NextResponse.json({ error: 'Invalid order ID' }, { status: 400 });
+    }
+
     const body = await request.json();
     const { status } = body;
 
@@ -30,7 +35,7 @@ export async function PUT(
     }
 
     const order = await db.order.update({
-      where: { id: parseInt(id) },
+      where: { id: numericId },
       data: { status },
     });
 

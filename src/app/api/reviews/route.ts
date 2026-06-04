@@ -1,16 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 
-function sanitizeHtml(input: string): string {
-  return input
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#x27;')
-    .replace(/\//g, '&#x2F;');
-}
-
 // GET /api/reviews?productId=1
 export async function GET(request: NextRequest) {
   try {
@@ -20,8 +10,13 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'productId is required' }, { status: 400 });
     }
 
+    const numericProductId = parseInt(productId);
+    if (isNaN(numericProductId) || numericProductId < 1) {
+      return NextResponse.json({ error: 'productId must be a valid positive integer' }, { status: 400 });
+    }
+
     const reviews = await db.productReview.findMany({
-      where: { productId: parseInt(productId) },
+      where: { productId: numericProductId },
       orderBy: { createdAt: 'desc' },
     });
 
@@ -61,12 +56,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'productId is required and must be a valid positive integer' }, { status: 400 });
     }
 
+    // Store raw data — HTML encoding should happen at display time, not storage time
     const review = await db.productReview.create({
       data: {
         productId: parseInt(productId),
-        name: sanitizeHtml(name.trim()),
+        name: name.trim(),
         rating,
-        comment: sanitizeHtml(comment.trim()),
+        comment: comment.trim(),
       },
     });
 

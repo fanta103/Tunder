@@ -15,7 +15,6 @@ export async function GET(request: NextRequest) {
     });
 
     // Slim mode: return only fields needed for product grid/cards
-    // This reduces response from ~68KB to ~18KB (no desc, descAr, media, timestamps)
     if (slim === '1') {
       const slimProducts = products.map((p) => ({
         id: p.id,
@@ -64,6 +63,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing required fields: name, cat, price' }, { status: 400 });
     }
 
+    // Validate field lengths
+    if (typeof name !== 'string' || name.length > 200) {
+      return NextResponse.json({ error: 'name must be 200 characters or less' }, { status: 400 });
+    }
+    if (typeof cat !== 'string' || cat.length > 50) {
+      return NextResponse.json({ error: 'cat must be 50 characters or less' }, { status: 400 });
+    }
+    const priceNum = parseInt(String(price));
+    if (isNaN(priceNum) || priceNum < 0 || priceNum > 100000) {
+      return NextResponse.json({ error: 'price must be between 0 and 100000' }, { status: 400 });
+    }
+
     // Generate a unique slug
     let baseSlug = slug || name.toLowerCase()
       .replace(/[àáâãäå]/g, 'a')
@@ -90,7 +101,7 @@ export async function POST(request: NextRequest) {
         nameAr: nameAr || null,
         slug: finalSlug,
         cat,
-        price: parseInt(String(price)) || 0,
+        price: priceNum,
         originalPrice: originalPrice ? parseInt(String(originalPrice)) : null,
         img: img || '',
         badge: badge || null,
@@ -110,7 +121,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(product, { status: 201 });
   } catch (error: unknown) {
     console.error('Error creating product:', error);
-    const message = error instanceof Error ? error.message : 'Failed to create product';
-    return NextResponse.json({ error: message }, { status: 400 });
+    // Don't leak internal error messages
+    return NextResponse.json({ error: 'Failed to create product' }, { status: 400 });
   }
 }

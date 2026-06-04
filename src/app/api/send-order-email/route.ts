@@ -168,6 +168,44 @@ async function sendViaGmailSmtp(to: string, subject: string, html: string, reply
 }
 
 // ============================================================
+// INPUT VALIDATION HELPERS
+// ============================================================
+function validateString(value: unknown, fieldName: string, maxLength: number): string {
+  if (!value || typeof value !== 'string' || value.trim().length === 0) {
+    throw new Error(`${fieldName} est requis`);
+  }
+  if (value.length > maxLength) {
+    throw new Error(`${fieldName} doit contenir ${maxLength} caractères ou moins`);
+  }
+  return value.trim();
+}
+
+function validatePhone(value: unknown): string {
+  if (!value || typeof value !== 'string' || !/^[0-9+\-\s()]{6,20}$/.test(value)) {
+    throw new Error('Numéro de téléphone invalide');
+  }
+  return value.trim();
+}
+
+function validateEmail(value: unknown): string | null {
+  if (!value || typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (trimmed.length === 0) return null;
+  if (trimmed.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+    throw new Error('Adresse email invalide');
+  }
+  return trimmed;
+}
+
+function validatePositiveInt(value: unknown, fieldName: string): number {
+  const num = parseInt(String(value));
+  if (isNaN(num) || num < 0) {
+    throw new Error(`${fieldName} doit être un nombre positif`);
+  }
+  return num;
+}
+
+// ============================================================
 // MAIN HANDLER
 // ============================================================
 
@@ -180,8 +218,42 @@ export async function POST(request: NextRequest) {
       customerZone, items, subtotal, deliveryFee, total, source
     } = body;
 
-    if (!customerName || !customerPhone || !items || items.length === 0) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    // Validate required fields
+    const name = validateString(customerName, 'Nom du client', 100);
+    const phone = validatePhone(customerPhone);
+    const email = validateEmail(customerEmail);
+
+    if (!items || !Array.isArray(items) || items.length === 0) {
+      return NextResponse.json({ error: 'La commande doit contenir au moins un article' }, { status: 400 });
+    }
+
+    if (items.length > 50) {
+      return NextResponse.json({ error: 'La commande ne peut pas contenir plus de 50 articles' }, { status: 400 });
+    }
+
+    // Validate each item
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      if (!item.name || typeof item.name !== 'string' || item.name.trim().length === 0) {
+        return NextResponse.json({ error: `Article ${i + 1}: nom requis` }, { status: 400 });
+      }
+      if (item.name.length > 200) {
+        return NextResponse.json({ error: `Article ${i + 1}: nom trop long` }, { status: 400 });
+      }
+      if (!item.quantity || typeof item.quantity !== 'number' || item.quantity < 1 || item.quantity > 100) {
+        return NextResponse.json({ error: `Article ${i + 1}: quantité invalide (1-100)` }, { status: 400 });
+      }
+      if (typeof item.price !== 'number' || item.price < 0 || item.price > 10000) {
+        return NextResponse.json({ error: `Article ${i + 1}: prix invalide` }, { status: 400 });
+      }
+    }
+
+    const subtotalNum = validatePositiveInt(subtotal, 'Sous-total');
+    const deliveryFeeNum = validatePositiveInt(deliveryFee, 'Frais de livraison');
+    const totalNum = validatePositiveInt(total, 'Total');
+
+    if (totalNum < subtotalNum) {
+      return NextResponse.json({ error: 'Le total ne peut pas être inférieur au sous-total' }, { status: 400 });
     }
 
     const settings = await db.siteSetting.findUnique({ where: { id: 1 } });
@@ -190,13 +262,13 @@ export async function POST(request: NextRequest) {
     // Save order in database first
     const order = await db.order.create({
       data: {
-        customerName,
-        customerPhone,
-        customerZone: customerZone || customerAddress || 'Non précisée',
+        customerName: name,
+        customerPhone: phone,
+        customerZone: (customerZone || customerAddress || 'Non précisée').slice(0, 200),
         items: JSON.stringify(items),
-        subtotal: parseInt(String(subtotal)) || 0,
-        deliveryFee: parseInt(String(deliveryFee)) || 0,
-        total: parseInt(String(total)) || 0,
+        subtotal: subtotalNum,
+        deliveryFee: deliveryFeeNum,
+        total: totalNum,
         status: 'pending',
       },
     });
@@ -248,14 +320,14 @@ export async function POST(request: NextRequest) {
         <div style="padding:24px 30px;background:#fffbeb;border-bottom:1px solid #fde68a;">
           <h2 style="margin:0 0 12px;font-size:16px;color:#92400e;">Détails de facturation</h2>
           <table style="width:100%;font-size:14px;color:#444;">
-            <tr><td style="padding:3px 0;width:140px;"><strong>Nom complet :</strong></td><td>${escapeHtml(customerName)}</td></tr>
-            ${customerEmail ? `<tr><td style="padding:3px 0;"><strong>Email :</strong></td><td>${escapeHtml(customerEmail)}</td></tr>` : ''}
-            <tr><td style="padding:3px 0;"><strong>Téléphone :</strong></td><td>${escapeHtml(customerPhone)}</td></tr>
+            <tr><td style="padding:3px 0;width:140px;"><strong>Nom complet :</strong></td><td>${escapeHtml(name)}</td></tr>
+            ${email ? `<tr><td style="padding:3px 0;"><strong>Email :</strong></td><td>${escapeHtml(email)}</td></tr>` : ''}
+            <tr><td style="padding:3px 0;"><strong>Téléphone :</strong></td><td>${escapeHtml(phone)}</td></tr>
             <tr><td style="padding:3px 0;"><strong>Adresse :</strong></td><td>${escapeHtml(fullAddress)}</td></tr>
-            ${customerCity ? `<tr><td style="padding:3px 0;"><strong>Ville :</strong></td><td>${escapeHtml(customerCity)}</td></tr>` : ''}
-            ${customerRegion ? `<tr><td style="padding:3px 0;"><strong>Région :</strong></td><td>${escapeHtml(customerRegion)}</td></tr>` : ''}
-            ${customerPostalCode ? `<tr><td style="padding:3px 0;"><strong>Code postal :</strong></td><td>${escapeHtml(customerPostalCode)}</td></tr>` : ''}
-            ${customerZone ? `<tr><td style="padding:3px 0;"><strong>Zone livraison :</strong></td><td>${escapeHtml(customerZone)}</td></tr>` : ''}
+            ${customerCity ? `<tr><td style="padding:3px 0;"><strong>Ville :</strong></td><td>${escapeHtml(String(customerCity).slice(0, 100))}</td></tr>` : ''}
+            ${customerRegion ? `<tr><td style="padding:3px 0;"><strong>Région :</strong></td><td>${escapeHtml(String(customerRegion).slice(0, 100))}</td></tr>` : ''}
+            ${customerPostalCode ? `<tr><td style="padding:3px 0;"><strong>Code postal :</strong></td><td>${escapeHtml(String(customerPostalCode).slice(0, 20))}</td></tr>` : ''}
+            ${customerZone ? `<tr><td style="padding:3px 0;"><strong>Zone livraison :</strong></td><td>${escapeHtml(String(customerZone).slice(0, 200))}</td></tr>` : ''}
             <tr><td style="padding:3px 0;"><strong>Source :</strong></td><td>${source === 'cart' ? 'Panier' : 'Produit unique'}</td></tr>
           </table>
         </div>
@@ -287,7 +359,7 @@ export async function POST(request: NextRequest) {
           <p style="margin:6px 0 0;color:#fff;opacity:0.9;font-size:14px;">Confirmation de votre commande #${order.id}</p>
         </div>
         <div style="padding:24px 30px;">
-          <p style="margin:0 0 16px;font-size:15px;color:#333;">Bonjour ${escapeHtml(customerName)},</p>
+          <p style="margin:0 0 16px;font-size:15px;color:#333;">Bonjour ${escapeHtml(name)},</p>
           <p style="margin:0 0 20px;font-size:14px;color:#555;">Nous avons bien reçu votre commande ! Voici un récapitulatif :</p>
           ${orderDetailsHtml}
         </div>
@@ -307,18 +379,14 @@ export async function POST(request: NextRequest) {
 
     // ==========================================
     // SEND EMAILS
-    // Strategy:
-    // - Shop email: Resend API (HTTPS, always works)
-    // - Customer email: Brevo API (HTTPS, sends to ANY email)
-    //   Fallback: Gmail SMTP (if Railway allows it)
     // ==========================================
 
     // 1. Shop notification - Resend API (HTTPS, always works for verified email)
     const shopSent = await sendViaResend(
       shopEmail,
-      `Nouvelle commande #${order.id} — ${customerName}`,
+      `Nouvelle commande #${order.id} — ${name}`,
       shopEmailHtml,
-      customerEmail || undefined
+      email || undefined
     );
 
     // 2. Customer confirmation - Brevo API first (HTTPS, sends to ANY email)
@@ -326,10 +394,10 @@ export async function POST(request: NextRequest) {
     let customerSent = false;
     let customerMethod = 'none';
 
-    if (customerEmail) {
+    if (email) {
       // Try Brevo API first (HTTPS - works on Railway, sends to ANY email)
       const brevoSent = await sendViaBrevo(
-        customerEmail,
+        email,
         `Confirmation de commande #${order.id} — Thunder 3D`,
         customerConfirmHtml,
         shopEmail
@@ -341,7 +409,7 @@ export async function POST(request: NextRequest) {
       } else {
         // Brevo failed or not configured - try Gmail SMTP
         const smtpSent = await sendViaGmailSmtp(
-          customerEmail,
+          email,
           `Confirmation de commande #${order.id} — Thunder 3D`,
           customerConfirmHtml,
           shopEmail
@@ -366,7 +434,16 @@ export async function POST(request: NextRequest) {
       }
     });
   } catch (error: any) {
+    // Return validation errors as-is, but hide internal errors
+    if (error.message && (
+      error.message.includes('est requis') ||
+      error.message.includes('invalide') ||
+      error.message.includes('doit contenir') ||
+      error.message.includes('ne peut pas')
+    )) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     console.error('Error processing order:', error);
-    return NextResponse.json({ error: 'Failed to process order', details: 'Internal error' }, { status: 500 });
+    return NextResponse.json({ error: 'Erreur lors du traitement de la commande' }, { status: 500 });
   }
 }

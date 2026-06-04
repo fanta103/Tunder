@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 
 // Map of ?cat= values to their SEO-friendly /categories/[slug] URLs
 const catRedirectMap: Record<string, string> = {
@@ -9,6 +10,22 @@ const catRedirectMap: Record<string, string> = {
   Speciale: '/categories/editions-speciales',
   Anime: '/categories/figurines-anime-manga',
 };
+
+function getClientIp(request: NextRequest): string {
+  return request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+    || request.headers.get('x-real-ip')
+    || 'unknown';
+}
+
+function rateLimitResponse(message: string, resetAt: number): NextResponse {
+  const retryAfter = Math.ceil((resetAt - Date.now()) / 1000);
+  const response = NextResponse.json(
+    { error: message },
+    { status: 429 }
+  );
+  response.headers.set('Retry-After', String(Math.max(1, retryAfter)));
+  return response;
+}
 
 export function middleware(request: NextRequest) {
   // SEO: Redirect /?cat= to /categories/[slug] (301 permanent redirect)
@@ -23,49 +40,32 @@ export function middleware(request: NextRequest) {
   // Only protect write operations on API routes
   if (request.nextUrl.pathname.startsWith('/api/')) {
     const method = request.method;
+    const pathname = request.nextUrl.pathname;
+    const ip = getClientIp(request);
 
     // Allow GET requests (public read)
     if (method === 'GET') {
       return NextResponse.next();
     }
 
-    // Allow POST to /api/orders (customers placing orders)
-    if (method === 'POST' && request.nextUrl.pathname === '/api/orders') {
-      return NextResponse.next();
-    }
+    // Rate-limited public POST endpoints
+    const rateLimitedPaths: Record<string, string> = {
+      '/api/orders': 'Trop de requêtes. Veuillez réessayer plus tard.',
+      '/api/send-order-email': 'Trop de requêtes. Veuillez réessayer plus tard.',
+      '/api/auth/verify': 'Trop de tentatives. Veuillez réessayer plus tard.',
+      '/api/chat': 'Trop de messages. Veuillez patienter avant de réessayer.',
+      '/api/reviews': 'Trop d\'avis. Veuillez patienter avant de réessayer.',
+      '/api/abandoned-carts': 'Trop de requêtes. Veuillez réessayer plus tard.',
+    };
 
-    // Allow POST to /api/send-order-email (email ordering)
-    if (method === 'POST' && request.nextUrl.pathname === '/api/send-order-email') {
-      return NextResponse.next();
-    }
-
-    // Allow POST to /api/auth/verify (admin login verification)
-    if (method === 'POST' && request.nextUrl.pathname === '/api/auth/verify') {
-      return NextResponse.next();
-    }
-
-    // Allow POST to /api/upload (admin upload - auth checked in route handler)
-    if (method === 'POST' && request.nextUrl.pathname === '/api/upload') {
-      return NextResponse.next();
-    }
-
-    // Allow POST to /api/chat (chatbot for customers)
-    if (method === 'POST' && request.nextUrl.pathname === '/api/chat') {
-      return NextResponse.next();
-    }
-
-    // Allow POST to /api/reviews (customers posting reviews)
-    if (method === 'POST' && request.nextUrl.pathname === '/api/reviews') {
-      return NextResponse.next();
-    }
-
-    // Allow POST to /api/abandoned-carts (customers saving cart email)
-    if (method === 'POST' && request.nextUrl.pathname === '/api/abandoned-carts') {
-      return NextResponse.next();
-    }
-
-    // Allow GET to /api/reviews (public read)
-    if (method === 'GET' && request.nextUrl.pathname === '/api/reviews') {
+    if (method === 'POST' && rateLimitedPaths[pathname]) {
+      const config = RATE_LIMITS[pathname];
+      if (config) {
+        const rl = checkRateLimit(ip, pathname, config.limit, config.windowMs);
+        if (rl.limited) {
+          return rateLimitResponse(rateLimitedPaths[pathname], rl.resetAt);
+        }
+      }
       return NextResponse.next();
     }
 
