@@ -67,95 +67,70 @@ export default async function Home() {
       {/* Client-side interactive UI */}
       <HomeClient />
 
-      {/* SEO: Server-rendered crawlable content — visible to Google, below the fold for users */}
-      <section className="mx-auto max-w-7xl px-3 sm:px-4 py-8 sm:py-12 bg-card/30" aria-label="Nos produits en impression 3D">
-        <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-6">
-          Impression 3D Tunisie — Nos Produits
-        </h2>
-        <p className="text-sm text-thunder-dimmed mb-6 max-w-3xl">
-          Découvrez notre collection de produits imprimés en 3D en Tunisie. Porte-clés flexibles, décoration 3D,
-          gadgets, fidgets et pièces personnalisées. Livraison rapide partout en Tunisie avec paiement à la livraison.
-        </p>
+      {/* SEO: Server-rendered crawlable content — hidden visually but readable by Google */}
+      <div className="sr-only">
+        <section aria-label="Nos produits en impression 3D">
+          <h2>Impression 3D Tunisie — Nos Produits</h2>
+          <p>
+            Découvrez notre collection de produits imprimés en 3D en Tunisie. Porte-clés flexibles, décoration 3D,
+            gadgets, fidgets et pièces personnalisées. Livraison rapide partout en Tunisie avec paiement à la livraison.
+          </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {productsByCategory.map(cat => (
-            <div key={cat.id}>
-              <h3 className="text-base font-semibold text-thunder-accent mb-3">
-                {cat.name}
-              </h3>
-              <ul className="space-y-1.5">
-                {cat.products.slice(0, 10).map(product => (
-                  <li key={product.id}>
-                    <Link
-                      href={`/products/${product.slug}`}
-                      className="text-sm text-thunder-dimmed hover:text-thunder-accent transition-colors"
-                    >
-                      {product.name} — {product.price} TND
-                      {product.badge ? ` (${product.badge})` : ''}
-                    </Link>
-                  </li>
-                ))}
-                {cat.products.length > 10 && (
-                  <li>
-                    <Link href={`/categories/${getCategorySEOById(cat.id)?.slug || cat.id}`} className="text-xs text-thunder-accent hover:underline">
-                      Voir les {cat.products.length} produits →
-                    </Link>
-                  </li>
-                )}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </section>
+          <div>
+            {productsByCategory.map(cat => (
+              <div key={cat.id}>
+                <h3>{cat.name}</h3>
+                <ul>
+                  {cat.products.slice(0, 10).map(product => (
+                    <li key={product.id}>
+                      <Link href={`/products/${product.slug}`}>
+                        {product.name} — {product.price} TND
+                        {product.badge ? ` (${product.badge})` : ''}
+                      </Link>
+                    </li>
+                  ))}
+                  {cat.products.length > 10 && (
+                    <li>
+                      <Link href={`/categories/${getCategorySEOById(cat.id)?.slug || cat.id}`}>
+                        Voir les {cat.products.length} produits
+                      </Link>
+                    </li>
+                  )}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
 
-      {/* FAQ Section — targets long-tail search queries */}
-      <section className="mx-auto max-w-7xl px-3 sm:px-4 py-8 sm:py-12" aria-label="Questions fréquentes">
-        <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-6">
-          Questions fréquentes — Impression 3D Tunisie
-        </h2>
-        <div className="space-y-4">
-          {faqData.map((faq, i) => (
-            <div key={i} className="rounded-lg border border-border bg-card/50 p-4">
-              <h3 className="text-sm sm:text-base font-semibold text-foreground mb-2">{faq.question}</h3>
-              <p className="text-xs sm:text-sm text-thunder-dimmed leading-relaxed">{faq.answer}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+        {/* FAQ Section — targets long-tail search queries */}
+        <section aria-label="Questions fréquentes">
+          <h2>Questions fréquentes — Impression 3D Tunisie</h2>
+          <div>
+            {faqData.map((faq, i) => (
+              <div key={i}>
+                <h3>{faq.question}</h3>
+                <p>{faq.answer}</p>
+              </div>
+            ))}
+          </div>
+        </section>
 
-      {/* SEO: Internal links for crawlability */}
-      <nav className="mx-auto max-w-7xl px-3 sm:px-4 py-6 border-t border-border" aria-label="Liens internes">
-        <h2 className="text-lg font-bold text-foreground mb-3">Explorer Thunder 3D</h2>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/categories/porte-cles-flexible" className="text-xs px-3 py-1.5 rounded-full bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20 transition-colors">
-            Porte-clés flexibles
-          </Link>
-          <Link href="/categories/decoration-3d" className="text-xs px-3 py-1.5 rounded-full bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20 transition-colors">
-            Décoration 3D
-          </Link>
-          <Link href="/categories/gadgets-fidgets" className="text-xs px-3 py-1.5 rounded-full bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20 transition-colors">
-            Gadgets & Fidgets
-          </Link>
-          <Link href="/categories/piece-personnalisee" className="text-xs px-3 py-1.5 rounded-full bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20 transition-colors">
-            Pièces personnalisées
-          </Link>
-          <Link href="/categories/editions-speciales" className="text-xs px-3 py-1.5 rounded-full bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20 transition-colors">
-            Éditions spéciales
-          </Link>
-          <Link href="/categories/figurines-anime-manga" className="text-xs px-3 py-1.5 rounded-full bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20 transition-colors">
-            Anime & Manga
-          </Link>
-          <Link href="/impression-3d-tunisie" className="text-xs px-3 py-1.5 rounded-full bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20 transition-colors">
-            Impression 3D Tunisie
-          </Link>
-          <Link href="/privacy" className="text-xs px-3 py-1.5 rounded-full bg-card border border-border text-thunder-dimmed hover:text-thunder-accent transition-colors">
-            Politique de confidentialité
-          </Link>
-          <Link href="/terms" className="text-xs px-3 py-1.5 rounded-full bg-card border border-border text-thunder-dimmed hover:text-thunder-accent transition-colors">
-            Conditions générales
-          </Link>
-        </div>
-      </nav>
+        {/* SEO: Internal links for crawlability */}
+        <nav aria-label="Liens internes">
+          <h2>Explorer Thunder 3D</h2>
+          <ul>
+            <li><Link href="/categories/porte-cles-flexible">Porte-clés flexibles</Link></li>
+            <li><Link href="/categories/decoration-3d">Décoration 3D</Link></li>
+            <li><Link href="/categories/gadgets-fidgets">Gadgets & Fidgets</Link></li>
+            <li><Link href="/categories/piece-personnalisee">Pièces personnalisées</Link></li>
+            <li><Link href="/categories/editions-speciales">Éditions spéciales</Link></li>
+            <li><Link href="/categories/figurines-anime-manga">Anime & Manga</Link></li>
+            <li><Link href="/impression-3d-tunisie">Impression 3D Tunisie</Link></li>
+            <li><Link href="/privacy">Politique de confidentialité</Link></li>
+            <li><Link href="/terms">Conditions générales</Link></li>
+          </ul>
+        </nav>
+      </div>
 
       {/* FAQ JSON-LD for rich results in Google */}
       <FAQJsonLd faqs={faqData} />
