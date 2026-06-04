@@ -2,7 +2,6 @@
 
 import { useRef, useCallback } from 'react';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
 import { Navbar } from '@/components/thunder/navbar';
 import { HeroCarousel } from '@/components/thunder/hero-carousel';
 import { PackSpeciale } from '@/components/thunder/pack-speciale';
@@ -47,12 +46,7 @@ const AbandonedCartPopup = dynamic(
   { ssr: false }
 );
 
-interface HomeClientProps {
-  products: any[];
-  categories: any[];
-}
-
-export function HomeClient({ products, categories }: HomeClientProps) {
+export function HomeClient() {
   const topRef = useRef<HTMLDivElement>(null);
   const contactRef = useRef<HTMLDivElement>(null);
   const { adminOpen, setAdminOpen } = useStore();
@@ -85,44 +79,6 @@ export function HomeClient({ products, categories }: HomeClientProps) {
           Boutique N°1 de gadgets imprimés en 3D en Tunisie. Porte-clés flexibles, décoration, fidgets et produits personnalisés.
         </p>
       </div>
-
-      {/* SEO: Structured content for search engines (visually hidden but accessible) */}
-      <section className="sr-only">
-        <h2>Nos produits d'impression 3D en Tunisie</h2>
-        <ul>
-          {products.map((product) => (
-            <li key={product.id}>
-              <Link href={`/products/${product.slug}`}>
-                {product.name} — Impression 3D Tunisie — {product.price} TND
-                {product.originalPrice && product.originalPrice > product.price ? ` (was ${product.originalPrice} TND)` : ''}
-                {product.badge ? ` [${product.badge}]` : ''}
-              </Link>
-              {product.desc && <p>{product.desc}</p>}
-            </li>
-          ))}
-        </ul>
-        <h2>Nos catégories d'impression 3D</h2>
-        <ul>
-          {categories.map((cat: any) => (
-            <li key={cat.id}>
-              <Link href={`/?cat=${cat.id}`}>{cat.name} — Thunder 3D Tunisie</Link>
-            </li>
-          ))}
-        </ul>
-        <h2>Livraison impression 3D en Tunisie</h2>
-        <p>
-          Thunder 3D livre partout en Tunisie. Livraison gratuite dans certaines zones, 
-          livraison payante à 8 TND dans les autres régions. Paiement à la livraison disponible.
-        </p>
-        <h2>Pourquoi choisir Thunder 3D pour votre impression 3D en Tunisie ?</h2>
-        <ul>
-          <li>Impression 3D de haute qualité en Tunisie</li>
-          <li>Designs uniques et personnalisés</li>
-          <li>Livraison rapide partout en Tunisie</li>
-          <li>Paiement à la livraison</li>
-          <li>Service client réactif via WhatsApp</li>
-        </ul>
-      </section>
 
       {/* Main content */}
       <main className="flex-1 pt-16">

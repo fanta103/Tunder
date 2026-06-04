@@ -32,11 +32,11 @@ function toProduct(p: ProductWithRelations): Product {
     img: p.img,
     badge: p.badge || '',
     badgeAr: p.badgeAr ?? undefined,
-    desc: p.desc,
+    desc: p.desc || '',
     descAr: p.descAr ?? undefined,
     stock: p.stock,
     colors: p.colors.map((c) => ({ id: c.colorId, name: c.name, nameAr: c.nameAr ?? undefined, img: c.img })),
-    media: p.media.map((m) => ({ type: m.type as 'image' | 'video', url: m.url })),
+    media: (p.media || []).map((m) => ({ type: m.type as 'image' | 'video', url: m.url })),
   };
 }
 
@@ -68,10 +68,38 @@ export function ProductModal() {
   const { t } = useI18n();
   const tDb = useTDb();
 
+  // Fetch full product details (with media, desc) on demand when modal opens
+  const [fullProduct, setFullProduct] = useState<ProductWithRelations | null>(null);
+  const [fullProductLoading, setFullProductLoading] = useState(false);
+
+  useEffect(() => {
+    if (selectedProductId === null) {
+      setFullProduct(null);
+      return;
+    }
+    // Find the slim product from the list first
+    const slimProduct = rawProducts.find((p) => p.id === selectedProductId);
+    if (!slimProduct) return;
+
+    // If slim product already has media (full data), use it directly
+    if (slimProduct.media && slimProduct.media.length > 0) {
+      setFullProduct(slimProduct);
+      return;
+    }
+
+    // Otherwise fetch full product details on demand
+    setFullProductLoading(true);
+    fetch(`/api/products/${selectedProductId}`)
+      .then((res) => res.json())
+      .then((data) => setFullProduct(data))
+      .catch(() => setFullProduct(slimProduct)) // fallback to slim data
+      .finally(() => setFullProductLoading(false));
+  }, [selectedProductId, rawProducts]);
+
   const product: Product | undefined = useMemo(() => {
-    const raw = rawProducts.find((p) => p.id === selectedProductId);
+    const raw = fullProduct || rawProducts.find((p) => p.id === selectedProductId);
     return raw ? toProduct(raw) : undefined;
-  }, [rawProducts, selectedProductId]);
+  }, [fullProduct, rawProducts, selectedProductId]);
 
   const [selectedColor, setSelectedColor] = useState<string>('');
   const [quantity, setQuantity] = useState(1);

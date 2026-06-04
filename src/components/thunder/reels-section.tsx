@@ -101,7 +101,11 @@ export function ReelsSection() {
       return mapReelsFromDB(reels);
     }
     // Fallback: auto-generate from product media
-    return generateReelsFromProducts(products);
+    return generateReelsFromProducts(products.map(p => ({
+      name: p.name,
+      img: p.img,
+      media: (p.media || []).map(m => ({ type: m.type, url: m.url })),
+    })));
   }, [reels, products]);
 
   // Check scroll position for arrow visibility

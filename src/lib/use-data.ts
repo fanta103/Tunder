@@ -31,13 +31,13 @@ export interface ProductWithRelations {
   img: string;
   badge: string | null;
   badgeAr: string | null;
-  desc: string;
-  descAr: string | null;
+  desc?: string;       // Optional: not included in slim mode
+  descAr?: string | null;  // Optional: not included in slim mode
   stock: number;
-  createdAt: string;
-  updatedAt: string;
+  createdAt?: string;  // Optional: not included in slim mode
+  updatedAt?: string;  // Optional: not included in slim mode
   colors: ProductColorDB[];
-  media: ProductMediaDB[];
+  media?: ProductMediaDB[];  // Optional: not included in slim mode
 }
 
 export interface CategoryDB {
@@ -100,7 +100,7 @@ export function useSiteData(): SiteData {
 
   const productsQuery = useQuery({
     queryKey: ['products'],
-    queryFn: () => fetchJSON<ProductWithRelations[]>('/api/products'),
+    queryFn: () => fetchJSON<ProductWithRelations[]>('/api/products?slim=1'),
     staleTime: 1000 * 60 * 5,
     refetchOnWindowFocus: false,
   });

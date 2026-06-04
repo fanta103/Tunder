@@ -26,11 +26,11 @@ function toProduct(p: ProductWithRelations): Product {
     img: p.img,
     badge: p.badge || '',
     badgeAr: p.badgeAr ?? undefined,
-    desc: p.desc,
+    desc: p.desc || '',
     descAr: p.descAr ?? undefined,
     stock: p.stock,
     colors: p.colors.map((c) => ({ id: c.colorId, name: c.name, nameAr: c.nameAr ?? undefined, img: c.img })),
-    media: p.media.map((m) => ({ type: m.type as 'image' | 'video', url: m.url })),
+    media: (p.media || []).map((m) => ({ type: m.type as 'image' | 'video', url: m.url })),
   };
 }
 

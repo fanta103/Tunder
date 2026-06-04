@@ -442,11 +442,11 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
       img: product.img,
       badge: product.badge || '',
       badgeAr: product.badgeAr || '',
-      desc: product.desc,
+      desc: product.desc || '',
       descAr: product.descAr || '',
       stock: product.stock,
       colors: product.colors.map((c) => ({ colorId: c.colorId, name: c.name, nameAr: c.nameAr || '', img: c.img })),
-      media: product.media.map((m) => ({ type: m.type, url: m.url, order: m.order })),
+      media: (product.media || []).map((m) => ({ type: m.type, url: m.url, order: m.order })),
     });
     setProductDialogOpen(true);
   };
@@ -544,10 +544,9 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
           desc: product.desc,
           stock: newStock,
           colors: product.colors.map((c) => ({ colorId: c.colorId, name: c.name, img: c.img })),
-          media: product.media.map((m) => ({ type: m.type, url: m.url, order: m.order })),
+          media: (product.media || []).map((m) => ({ type: m.type, url: m.url, order: m.order })),
         }),
       });
-      checkAuthResponse(res);
       if (!res.ok) throw new Error();
       queryClient.invalidateQueries({ queryKey: ['products'] });
       toast.success(`Stock mis à jour : ${newStock}`);
