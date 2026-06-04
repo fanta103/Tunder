@@ -83,7 +83,7 @@ export function ContactSection() {
           <div className="space-y-1.5 sm:space-y-2">
             <Label htmlFor="governorate" className="text-xs sm:text-sm">{t('contact.governorate')}</Label>
             <Select value={governorate} onValueChange={setGovernorate}>
-              <SelectTrigger className="w-full bg-thunder-surface border-border h-9 sm:h-10 text-sm">
+              <SelectTrigger className="w-full bg-thunder-surface border-border h-9 sm:h-10 text-sm" aria-label={t('contact.governorate')}>
                 <SelectValue placeholder={t('contact.selectGovernorate')} />
               </SelectTrigger>
               <SelectContent>

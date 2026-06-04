@@ -163,7 +163,7 @@ export function ProductGrid() {
           </span>
         </div>
         <Select value={sortOrder} onValueChange={setSortOrder}>
-          <SelectTrigger className="w-32 sm:w-44 h-7 sm:h-8 text-[10px] sm:text-xs bg-card">
+          <SelectTrigger className="w-32 sm:w-44 h-7 sm:h-8 text-[10px] sm:text-xs bg-card" aria-label={locale === 'ar' ? 'ترتيب المنتجات' : 'Trier les produits'}>
             <ArrowUpDown className="h-3 w-3 mr-1" />
             <SelectValue placeholder="Trier par" />
           </SelectTrigger>

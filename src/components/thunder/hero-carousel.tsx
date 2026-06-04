@@ -169,11 +169,15 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
           <button
             key={i}
             onClick={(e) => { e.stopPropagation(); goTo(i); }}
-            className={`h-3 rounded-full transition-all duration-300 min-w-[12px] min-h-[12px] ${
-              i === current ? 'w-8 bg-thunder-accent' : 'w-3 bg-white/40 hover:bg-white/60'
+            className={`h-5 w-5 rounded-full transition-all duration-300 flex items-center justify-center ${
+              i === current ? 'bg-thunder-accent' : 'bg-white/40 hover:bg-white/60'
             }`}
             aria-label={`Diapositive ${i + 1}`}
-          />
+          >
+            <span className={`rounded-full transition-all duration-300 ${
+              i === current ? 'w-4 h-2 bg-white' : 'w-2 h-2 bg-white/80'
+            }`} />
+          </button>
         ))}
       </div>
     </div>

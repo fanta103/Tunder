@@ -122,11 +122,11 @@ export function Footer() {
               </div>
             </div>
             {/* Legal links — trust signals for SEO */}
-            <div className="pt-2 space-y-1">
-              <Link href="/privacy" className="block text-xs text-thunder-dimmed hover:text-thunder-accent transition-colors">
+            <div className="pt-2 space-y-1.5">
+              <Link href="/privacy" className="block text-xs text-thunder-dimmed hover:text-thunder-accent transition-colors py-1 min-h-[44px] flex items-center">
                 Politique de confidentialité
               </Link>
-              <Link href="/terms" className="block text-xs text-thunder-dimmed hover:text-thunder-accent transition-colors">
+              <Link href="/terms" className="block text-xs text-thunder-dimmed hover:text-thunder-accent transition-colors py-1 min-h-[44px] flex items-center">
                 Conditions générales de vente
               </Link>
             </div>
