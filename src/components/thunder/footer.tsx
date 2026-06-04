@@ -134,7 +134,7 @@ export function Footer() {
         </div>
 
         <div className="mt-6 sm:mt-8 border-t border-border pt-3 sm:pt-4 text-center text-[10px] sm:text-xs text-thunder-dimmed">
-          © {new Date().getFullYear()} Thunder 3D — Impression 3D Tunisie — {t('footer.rights')}
+          © {new Date().getFullYear()} Thunder 3D — {t('footer.rights')}
         </div>
       </div>
     </footer>
