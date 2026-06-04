@@ -16,7 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }),
     ]);
 
-    // Static pages — only pages that actually exist
+    // Static pages
     const staticPages: MetadataRoute.Sitemap = [
       {
         url: SITE_URL,
@@ -24,9 +24,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         changeFrequency: 'daily',
         priority: 1.0,
       },
+      {
+        url: `${SITE_URL}/privacy`,
+        lastModified: new Date(),
+        changeFrequency: 'monthly',
+        priority: 0.3,
+      },
+      {
+        url: `${SITE_URL}/terms`,
+        lastModified: new Date(),
+        changeFrequency: 'monthly',
+        priority: 0.3,
+      },
     ];
 
-    // Category pages (using query params — these are the only URLs that exist)
+    // Category pages
     const categoryPages: MetadataRoute.Sitemap = categories.map((cat) => ({
       url: `${SITE_URL}/?cat=${encodeURIComponent(cat.id)}`,
       lastModified: new Date(),

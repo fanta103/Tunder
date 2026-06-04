@@ -117,6 +117,15 @@ export function Footer() {
                 <span>{t('footer.otherDelivery')}: +{deliveryFee} {t('general.tnd')}</span>
               </div>
             </div>
+            {/* Legal links — trust signals for SEO */}
+            <div className="pt-2 space-y-1">
+              <Link href="/privacy" className="block text-xs text-thunder-dimmed hover:text-thunder-accent transition-colors">
+                Politique de confidentialité
+              </Link>
+              <Link href="/terms" className="block text-xs text-thunder-dimmed hover:text-thunder-accent transition-colors">
+                Conditions générales de vente
+              </Link>
+            </div>
           </div>
         </div>
 

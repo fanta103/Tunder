@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { Zap, Search, ShoppingCart, Menu, X, Settings, Home, KeyRound, Gift, Paintbrush, Cpu, PenTool, Phone, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,14 +17,14 @@ interface NavbarProps {
 }
 
 const navItemConfig = [
-  { id: 'home', labelKey: 'nav.home', icon: Home },
-  { id: 'keychain', labelKey: 'nav.keychain', icon: KeyRound },
-  { id: 'homedecor', labelKey: 'nav.homedecor', icon: Paintbrush },
-  { id: 'gadgets', labelKey: 'nav.gadgets', icon: Cpu },
-  { id: 'custom3d', labelKey: 'nav.custom3d', icon: PenTool },
-  { id: 'Speciale', labelKey: 'nav.speciale', icon: Gift },
-  { id: 'Anime', labelKey: 'nav.anime', icon: Star },
-  { id: 'contact', labelKey: 'nav.contact', icon: Phone },
+  { id: 'home', labelKey: 'nav.home', icon: Home, href: '/' },
+  { id: 'keychain', labelKey: 'nav.keychain', icon: KeyRound, href: '/?cat=keychain' },
+  { id: 'homedecor', labelKey: 'nav.homedecor', icon: Paintbrush, href: '/?cat=homedecor' },
+  { id: 'gadgets', labelKey: 'nav.gadgets', icon: Cpu, href: '/?cat=gadgets' },
+  { id: 'custom3d', labelKey: 'nav.custom3d', icon: PenTool, href: '/?cat=custom3d' },
+  { id: 'Speciale', labelKey: 'nav.speciale', icon: Gift, href: '/?cat=Speciale' },
+  { id: 'Anime', labelKey: 'nav.anime', icon: Star, href: '/?cat=Anime' },
+  { id: 'contact', labelKey: 'nav.contact', icon: Phone, href: '#contact' },
 ];
 
 export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
@@ -48,12 +49,15 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
   }, [mobileSidebarOpen, setMobileSidebarOpen]);
 
   const handleNavClick = (id: string) => {
+    // Set the selected category for client-side filtering
+    if (id !== 'home' && id !== 'contact') {
+      setSelectedCategory(id);
+    }
     if (id === 'home') {
       onHomeClick();
     } else if (id === 'contact') {
       onContactClick();
     } else {
-      setSelectedCategory(id);
       // Scroll to products section
       const el = document.getElementById('explorer');
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -75,7 +79,7 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
         </Button>
 
         {/* Logo */}
-        <div className="flex items-center gap-1.5 sm:gap-2 mr-1 sm:mr-2 shrink-0">
+        <Link href="/" className="flex items-center gap-1.5 sm:gap-2 mr-1 sm:mr-2 shrink-0" onClick={onHomeClick}>
           <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-thunder-accent">
             <Zap className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
           </div>
@@ -83,23 +87,39 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
             <span className="text-thunder-accent">Thunder</span>
             <span className="text-foreground">3D</span>
           </span>
-        </div>
+        </Link>
 
-        {/* Nav links - desktop */}
+        {/* Nav links - desktop — Using <Link> for SEO crawlability */}
         <nav className="hidden md:flex items-center gap-0.5">
           {navItems.map((item) => {
             const Icon = item.icon;
+            // Use real <Link> for crawlability, with onClick for client-side behavior
             return (
-              <Button
+              <Link
                 key={item.id}
-                variant="ghost"
-                size="sm"
-                onClick={() => handleNavClick(item.id)}
-                className="text-xs gap-1 text-thunder-dimmed hover:text-thunder-accent px-2"
+                href={item.href}
+                onClick={(e) => {
+                  // For homepage, prevent default and scroll to top
+                  if (item.id === 'home' && window.location.pathname === '/') {
+                    e.preventDefault();
+                    onHomeClick();
+                  }
+                  // For category links on homepage, prevent navigation and scroll to products
+                  if (item.id !== 'home' && item.id !== 'contact' && window.location.pathname === '/') {
+                    e.preventDefault();
+                    handleNavClick(item.id);
+                  }
+                  // For contact on homepage
+                  if (item.id === 'contact' && window.location.pathname === '/') {
+                    e.preventDefault();
+                    onContactClick();
+                  }
+                }}
+                className="flex items-center gap-1 text-xs text-thunder-dimmed hover:text-thunder-accent px-2 py-1.5 rounded-md hover:bg-thunder-accent/5 transition-colors"
               >
                 <Icon className="h-3.5 w-3.5" />
                 {item.label}
-              </Button>
+              </Link>
             );
           })}
         </nav>
@@ -160,26 +180,36 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
         </div>
       </div>
 
-      {/* Mobile nav menu */}
+      {/* Mobile nav menu — Using <Link> for crawlability */}
       {mobileSidebarOpen && (
         <div className="md:hidden border-t border-border bg-background/95 backdrop-blur-xl">
           <div className="flex flex-col py-2 px-3 sm:px-4 gap-0.5">
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
-                <Button
+                <Link
                   key={item.id}
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    handleNavClick(item.id);
+                  href={item.href}
+                  onClick={(e) => {
+                    if (item.id === 'home' && window.location.pathname === '/') {
+                      e.preventDefault();
+                      onHomeClick();
+                    }
+                    if (item.id !== 'home' && item.id !== 'contact' && window.location.pathname === '/') {
+                      e.preventDefault();
+                      handleNavClick(item.id);
+                    }
+                    if (item.id === 'contact' && window.location.pathname === '/') {
+                      e.preventDefault();
+                      onContactClick();
+                    }
                     setMobileSidebarOpen(false);
                   }}
-                  className="justify-start text-xs sm:text-sm gap-2 text-thunder-dimmed hover:text-thunder-accent h-9"
+                  className="flex items-center gap-2 text-xs sm:text-sm text-thunder-dimmed hover:text-thunder-accent h-9 px-3 py-2 rounded-md hover:bg-thunder-accent/5 transition-colors"
                 >
                   <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   {item.label}
-                </Button>
+                </Link>
               );
             })}
           </div>

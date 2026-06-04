@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { LayoutGrid, KeyRound, Gift, Paintbrush, Cpu, PenTool, Truck, Home, Sparkles, Star } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
@@ -53,9 +54,16 @@ export function Sidebar() {
         const isActive = selectedCategory === cat.id;
         const count = getCategoryCount(cat.id);
         return (
-          <button
+          <Link
             key={cat.id}
-            onClick={() => setSelectedCategory(cat.id)}
+            href={`/?cat=${cat.id}`}
+            onClick={(e) => {
+              // If we're already on the homepage, prevent navigation and just filter
+              if (window.location.pathname === '/') {
+                e.preventDefault();
+                setSelectedCategory(cat.id);
+              }
+            }}
             className={cn(
               'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-all w-full text-left hover:translate-x-0.5 active:scale-[0.98]',
               isActive
@@ -71,7 +79,7 @@ export function Sidebar() {
             )}>
               {count}
             </span>
-          </button>
+          </Link>
         );
       })}
 
