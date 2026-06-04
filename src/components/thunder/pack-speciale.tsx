@@ -11,6 +11,7 @@ import { useStore } from '@/lib/store';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { useI18n, useTDb } from '@/lib/i18n';
+import { getProductCardUrl } from '@/lib/cloudinary';
 
 const GIFT_OPTIONS = [
   { id: 'porte-cles-nom', nameKey: 'pack.giftPersonalized', emoji: '🔑' },
@@ -180,10 +181,11 @@ export function PackSpeciale() {
                   <div className="w-full aspect-square rounded-lg overflow-hidden bg-thunder-surface">
                     {product.img && (product.img.startsWith('http') || product.img.startsWith('/')) ? (
                       <img
-                        src={product.img}
+                        src={getProductCardUrl(product.img)}
                         alt={tDb(product, 'name')}
                         className="h-full w-full object-cover"
                         loading="lazy"
+                        decoding="async"
                       />
                     ) : (
                       <div className="h-full w-full flex items-center justify-center text-2xl">🔑</div>

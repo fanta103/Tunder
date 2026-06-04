@@ -1,8 +1,11 @@
 /**
  * Cloudinary URL optimization utilities
  * Transforms Cloudinary URLs to use WebP/AVIF format and responsive sizes
+ * Also handles external URLs (chatglm.cn etc.) via Cloudinary fetch
  * This is the #1 performance fix — saves ~8.6 MB on initial page load
  */
+
+const CLOUDINARY_CLOUD = 'dlphlsof9';
 
 /**
  * Transform a Cloudinary URL to use optimized format and size
@@ -21,7 +24,7 @@ export function optimizeCloudinaryUrl(
     gravity?: 'auto' | 'center' | 'face' | 'faces';
   } = {}
 ): string {
-  if (!url || !url.includes('res.cloudinary.com')) return url;
+  if (!url) return url;
 
   const {
     format = 'auto',
@@ -49,13 +52,21 @@ export function optimizeCloudinaryUrl(
 
   const transformStr = transforms.join(',');
 
-  // Insert transformations into the URL
-  // Cloudinary URL format: https://res.cloudinary.com/{cloud}/image/upload/{transforms}/{version}/{public_id}
-  // We insert transforms after /image/upload/ or /video/upload/
-  return url.replace(
-    /(res\.cloudinary\.com\/[^/]+\/(?:image|video)\/upload\/)(?:[^/]*\/)?(v\d+\/|.+)/,
-    `$1${transformStr}/$2`
-  );
+  // If already a Cloudinary URL, insert transforms
+  if (url.includes('res.cloudinary.com')) {
+    return url.replace(
+      /(res\.cloudinary\.com\/[^/]+\/(?:image|video)\/upload\/)(?:[^/]*\/)?(v\d+\/|.+)/,
+      `$1${transformStr}/$2`
+    );
+  }
+
+  // For external URLs (chatglm.cn, etc.), use Cloudinary fetch to proxy & optimize
+  if (url.startsWith('http://') || url.startsWith('https://')) {
+    return `https://res.cloudinary.com/${CLOUDINARY_CLOUD}/image/fetch/${transformStr}/${encodeURIComponent(url)}`;
+  }
+
+  // Local paths or non-HTTP URLs — return as-is
+  return url;
 }
 
 /**
@@ -101,13 +112,20 @@ export function getCartImageUrl(url: string): string {
 }
 
 /**
+ * Check if a URL is a Cloudinary URL (for unoptimized prop)
+ */
+export function isCloudinaryUrl(url: string): boolean {
+  return url?.includes('res.cloudinary.com') || false;
+}
+
+/**
  * Generate srcSet for responsive images using Cloudinary
  */
 export function getCloudinarySrcSet(
   url: string,
   widths: number[] = [200, 400, 600, 800]
 ): string {
-  if (!url || !url.includes('res.cloudinary.com')) return '';
+  if (!url) return '';
 
   return widths
     .map((w) => {

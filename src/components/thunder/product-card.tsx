@@ -8,8 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Product } from '@/lib/data';
 import { useStore } from '@/lib/store';
 import { useI18n, useTDb } from '@/lib/i18n';
-import { getProductCardUrl } from '@/lib/cloudinary';
-import { motion } from 'framer-motion';
+import { getProductCardUrl, isCloudinaryUrl } from '@/lib/cloudinary';
 import { toast } from 'sonner';
 
 interface ProductCardProps {
@@ -56,31 +55,32 @@ export function ProductCard({ product }: ProductCardProps) {
     toast.success(`"${tDb(product, 'name')}" ${t('productCard.added')}`);
   };
 
+  // Use optimized Cloudinary URL — skip Next.js image proxy since Cloudinary already optimizes
+  const optimizedImgUrl = product.img ? getProductCardUrl(product.img) : '';
+  const shouldUnoptimize = isCloudinaryUrl(optimizedImgUrl);
+
   return (
-    <motion.div
-      layout
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -20 }}
-      transition={{ duration: 0.3 }}
-      className="group relative flex flex-col rounded-xl border border-border bg-card overflow-hidden hover:border-thunder-accent/40 hover:shadow-lg hover:shadow-thunder-accent/5 transition-all"
+    <div
+      className="group relative flex flex-col rounded-xl border border-border bg-card overflow-hidden hover:border-thunder-accent/40 hover:shadow-lg hover:shadow-thunder-accent/5 transition-all animate-fadeIn"
     >
       {/* Link to product page for SEO and navigation */}
       <Link href={`/products/${product.slug}`} className="flex flex-col flex-1" aria-label={`Voir ${tDb(product, 'name')}`}>
         {/* Image */}
         <div className="relative aspect-square overflow-hidden bg-thunder-surface">
-          {product.img && (product.img.startsWith('http') || product.img.startsWith('/')) ? (
+          {optimizedImgUrl && (optimizedImgUrl.startsWith('http') || optimizedImgUrl.startsWith('/')) ? (
             <Image
-              src={getProductCardUrl(product.img)}
+              src={optimizedImgUrl}
               alt={tDb(product, 'name')}
               fill
               className="object-cover product-img-zoom"
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
               loading="lazy"
+              // Skip Next.js proxy for Cloudinary images — they're already optimized
+              unoptimized={shouldUnoptimize}
             />
           ) : null}
           <div
-            className={`h-full w-full items-center justify-center text-3xl sm:text-4xl ${product.img && (product.img.startsWith('http') || product.img.startsWith('/')) ? 'hidden' : 'flex'}`}
+            className={`h-full w-full items-center justify-center text-3xl sm:text-4xl ${optimizedImgUrl && (optimizedImgUrl.startsWith('http') || optimizedImgUrl.startsWith('/')) ? 'hidden' : 'flex'}`}
           >
             🖨️
           </div>
@@ -167,6 +167,6 @@ export function ProductCard({ product }: ProductCardProps) {
           )}
         </div>
       </Link>
-    </motion.div>
+    </div>
   );
 }

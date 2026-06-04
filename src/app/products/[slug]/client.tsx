@@ -10,6 +10,7 @@ import { useStore } from '@/lib/store';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { useI18n, useTDb } from '@/lib/i18n';
+import { getProductModalUrl, getThumbnailUrl, isCloudinaryUrl } from '@/lib/cloudinary';
 
 interface ProductColorDB {
   id: number;
@@ -146,12 +147,13 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
             <div className="relative aspect-square rounded-xl overflow-hidden bg-thunder-surface border border-border">
               {images[activeImage]?.url ? (
                 <Image
-                  src={images[activeImage].url}
+                  src={getProductModalUrl(images[activeImage].url)}
                   alt={product.name}
                   fill
                   className="object-cover"
                   priority
                   sizes="(max-width: 1024px) 100vw, 50vw"
+                  unoptimized={isCloudinaryUrl(images[activeImage].url)}
                 />
               ) : (
                 <div className="flex items-center justify-center h-full text-5xl">🖨️</div>
@@ -188,7 +190,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                       activeImage === idx ? 'border-thunder-accent' : 'border-border hover:border-thunder-accent/40'
                     }`}
                   >
-                    <Image src={img.url} alt="" fill className="object-cover" sizes="80px" />
+                    <Image src={getThumbnailUrl(img.url)} alt="" fill className="object-cover" sizes="80px" unoptimized={isCloudinaryUrl(img.url)} />
                   </button>
                 ))}
               </div>
@@ -272,7 +274,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                           : 'border-border hover:border-thunder-accent/40'
                       }`}
                     >
-                      <Image src={color.img} alt={color.name} fill className="object-cover" sizes="64px" />
+                      <Image src={getThumbnailUrl(color.img)} alt={color.name} fill className="object-cover" sizes="64px" unoptimized={isCloudinaryUrl(color.img)} />
                       {selectedColor?.id === color.id && (
                         <div className="absolute inset-0 bg-thunder-accent/20 flex items-center justify-center">
                           <Check className="h-4 w-4 text-white" />
