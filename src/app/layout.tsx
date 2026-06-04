@@ -87,6 +87,13 @@ export default function RootLayout({
   return (
     <html lang="fr" dir="ltr" suppressHydrationWarning>
       <head>
+        {/* Server-side preload for LCP hero image — the carousel is client-rendered so its Image/priority won't preload in SSR */}
+        <link
+          rel="preload"
+          as="image"
+          href="https://res.cloudinary.com/dlphlsof9/image/upload/w_1200,q_auto:good,f_auto,c_fill,g_auto,ar_16:7/v1780361629/thunder3d/carousel/vwnaez8mzfzxdiwfx5iq.png"
+          fetchPriority="high"
+        />
         <OrganizationJsonLd />
         <WebSiteJsonLd />
         <LocalBusinessJsonLd />
@@ -96,7 +103,6 @@ export default function RootLayout({
         <meta name="geo.position" content="36.4513;10.7357" />
         <meta name="ICBM" content="36.4513, 10.7357" />
         <meta name="language" content="French, Arabic" />
-
       </head>
       <body className={`${inter.variable} antialiased bg-background text-foreground font-sans`}>
         <Providers>

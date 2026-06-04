@@ -53,3 +53,27 @@ Stage Summary:
 - Order validation: rejects invalid phone, empty name, negative prices
 - Seed route: returns 401 without admin auth
 - All 27 vulnerabilities patched and verified on production
+---
+Task ID: perf-fix-v2
+Agent: Super Z (main)
+Task: Fix PageSpeed performance regression (desktop 97→87, mobile stuck at ~56)
+
+Work Log:
+- Audited entire codebase to find what previous "optimizations" actually changed
+- Found critical bug: framer-motion dead import in products/[slug]/client.tsx still pulling 189KB into bundle
+- Found Cloudinary regex bug: version number (v1780180665) was being stripped from URLs
+- Found hero image preload was client-side only (useless - added after JS hydration)
+- Found hero carousel using native <img> instead of Next.js <Image>
+- Removed dead framer-motion import from [slug]/client.tsx
+- Fixed Cloudinary regex to preserve version numbers in URLs
+- Replaced hero carousel native <img> with Next.js <Image>
+- Added server-side <link rel="preload"> for LCP hero image in layout.tsx
+- Removed duplicate preload (layout + Image priority both adding preload)
+- Deployed to Vercel: thunder3d.vercel.app
+
+Stage Summary:
+- Cloudinary optimization works: 1.2MB PNG → 47KB WebP for hero, 770KB → 13.7KB for product cards
+- Server-side hero preload now in SSR HTML (not after JS hydration)
+- framer-motion removed from [slug]/client.tsx (still in admin-dashboard via dynamic import, OK)
+- Regex fix preserves Cloudinary version numbers for proper cache invalidation
+- Key remaining issue: 820KB initial JS + 5 client-side API calls limit mobile performance

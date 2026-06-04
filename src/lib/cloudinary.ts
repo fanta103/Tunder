@@ -2,16 +2,12 @@
  * Cloudinary URL optimization utilities
  * Transforms Cloudinary URLs to use WebP/AVIF format and responsive sizes
  * Also handles external URLs (chatglm.cn etc.) via Cloudinary fetch
- * This is the #1 performance fix — saves ~8.6 MB on initial page load
  */
 
 const CLOUDINARY_CLOUD = 'dlphlsof9';
 
 /**
  * Transform a Cloudinary URL to use optimized format and size
- * @param url Original Cloudinary URL
- * @param width Target display width (will be 2x for retina)
- * @param options Additional transformation options
  */
 export function optimizeCloudinaryUrl(
   url: string,
@@ -34,7 +30,7 @@ export function optimizeCloudinaryUrl(
     gravity = 'auto',
   } = options;
 
-  // Use 2x width for retina displays
+  // Use 2x width for retina displays, capped at 1200
   const deliveryWidth = Math.min(width * 2, 1200);
 
   // Build transformation string
@@ -52,11 +48,13 @@ export function optimizeCloudinaryUrl(
 
   const transformStr = transforms.join(',');
 
-  // If already a Cloudinary URL, insert transforms
+  // If already a Cloudinary URL, insert transforms preserving version number
   if (url.includes('res.cloudinary.com')) {
+    // Match: /upload/[optional-existing-transforms/][v123456/]rest
+    // We need to replace existing transforms or insert new ones, keeping the version number
     return url.replace(
-      /(res\.cloudinary\.com\/[^/]+\/(?:image|video)\/upload\/)(?:[^/]*\/)?(v\d+\/|.+)/,
-      `$1${transformStr}/$2`
+      /(res\.cloudinary\.com\/[^/]+\/(?:image|video)\/upload\/)(?:((?:[a-z_]+_[^,/]+,?)+)\/)?(v\d+\/.+)/,
+      `$1${transformStr}/$3`
     );
   }
 

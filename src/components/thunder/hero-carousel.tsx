@@ -1,13 +1,14 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import Image from 'next/image';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSiteData } from '@/lib/use-data';
 import { useStore } from '@/lib/store';
 import { useI18n, useTDb } from '@/lib/i18n';
-import { getHeroImageUrl } from '@/lib/cloudinary';
+import { getHeroImageUrl, isCloudinaryUrl } from '@/lib/cloudinary';
 
 interface CarouselSlide {
   img: string;
@@ -30,7 +31,6 @@ const CAROUSEL_CUSTOM_IMAGES: Record<string, string> = {
 export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   const { categories, products, settings, isLoading } = useSiteData();
   const [current, setCurrent] = useState(0);
-  const [loaded, setLoaded] = useState(false);
   const { setSelectedCategory } = useStore();
   const { t } = useI18n();
   const tDb = useTDb();
@@ -51,7 +51,6 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
       .map((cat) => {
         const catProds = categoryProducts.get(cat.id) || [];
         const firstProduct = catProds[0];
-        // Use custom image if defined, otherwise fall back to first product image
         const img = CAROUSEL_CUSTOM_IMAGES[cat.id] || firstProduct?.img || '';
         return {
           img,
@@ -92,33 +91,22 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
 
   if (total === 0) return null;
 
-  // Precompute optimized image URLs for all slides
-  const optimizedUrls = carouselSlides.map((slide) => getHeroImageUrl(slide.img));
-
   return (
     <div className="relative w-full overflow-hidden rounded-xl aspect-[16/7] sm:aspect-[16/6] lg:aspect-[16/5]">
-      {/* Preload the first hero image for LCP */}
-      <link
-        rel="preload"
-        as="image"
-        href={optimizedUrls[0]}
-        fetchPriority="high"
-      />
-
-      {/* Current slide — CSS transition instead of framer-motion */}
+      {/* Current slide — CSS transition */}
       <div
         key={current}
         className="absolute inset-0 cursor-pointer animate-fadeIn"
         onClick={() => handleSlideClick(carouselSlides[current].cat)}
       >
-        <img
-          src={optimizedUrls[current]}
+        <Image
+          src={getHeroImageUrl(carouselSlides[current].img)}
           alt={`Impression 3D Tunisie — ${carouselSlides[current].title}`}
-          className="absolute inset-0 w-full h-full object-cover"
+          fill
+          className="object-cover"
+          sizes="100vw"
           loading={current === 0 ? 'eager' : 'lazy'}
-          fetchPriority={current === 0 ? 'high' : 'auto'}
-          decoding={current === 0 ? 'sync' : 'async'}
-          onLoad={() => setLoaded(true)}
+          unoptimized={isCloudinaryUrl(carouselSlides[current].img)}
         />
         {/* Gradient overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/20" />
