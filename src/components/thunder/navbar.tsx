@@ -18,12 +18,12 @@ interface NavbarProps {
 
 const navItemConfig = [
   { id: 'home', labelKey: 'nav.home', icon: Home, href: '/' },
-  { id: 'keychain', labelKey: 'nav.keychain', icon: KeyRound, href: '/?cat=keychain' },
-  { id: 'homedecor', labelKey: 'nav.homedecor', icon: Paintbrush, href: '/?cat=homedecor' },
-  { id: 'gadgets', labelKey: 'nav.gadgets', icon: Cpu, href: '/?cat=gadgets' },
-  { id: 'custom3d', labelKey: 'nav.custom3d', icon: PenTool, href: '/?cat=custom3d' },
-  { id: 'Speciale', labelKey: 'nav.speciale', icon: Gift, href: '/?cat=Speciale' },
-  { id: 'Anime', labelKey: 'nav.anime', icon: Star, href: '/?cat=Anime' },
+  { id: 'keychain', labelKey: 'nav.keychain', icon: KeyRound, href: '/categories/porte-cles-flexible' },
+  { id: 'homedecor', labelKey: 'nav.homedecor', icon: Paintbrush, href: '/categories/decoration-3d' },
+  { id: 'gadgets', labelKey: 'nav.gadgets', icon: Cpu, href: '/categories/gadgets-fidgets' },
+  { id: 'custom3d', labelKey: 'nav.custom3d', icon: PenTool, href: '/categories/piece-personnalisee' },
+  { id: 'Speciale', labelKey: 'nav.speciale', icon: Gift, href: '/categories/editions-speciales' },
+  { id: 'Anime', labelKey: 'nav.anime', icon: Star, href: '/categories/figurines-anime-manga' },
   { id: 'contact', labelKey: 'nav.contact', icon: Phone, href: '#contact' },
 ];
 
@@ -49,19 +49,13 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
   }, [mobileSidebarOpen, setMobileSidebarOpen]);
 
   const handleNavClick = (id: string) => {
-    // Set the selected category for client-side filtering
-    if (id !== 'home' && id !== 'contact') {
-      setSelectedCategory(id);
-    }
     if (id === 'home') {
       onHomeClick();
     } else if (id === 'contact') {
       onContactClick();
-    } else {
-      // Scroll to products section
-      const el = document.getElementById('explorer');
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+    // For category links, let the <Link> handle navigation naturally
+    setMobileSidebarOpen(false);
   };
 
   return (
@@ -99,17 +93,10 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
                 key={item.id}
                 href={item.href}
                 onClick={(e) => {
-                  // For homepage, prevent default and scroll to top
                   if (item.id === 'home' && window.location.pathname === '/') {
                     e.preventDefault();
                     onHomeClick();
                   }
-                  // For category links on homepage, prevent navigation and scroll to products
-                  if (item.id !== 'home' && item.id !== 'contact' && window.location.pathname === '/') {
-                    e.preventDefault();
-                    handleNavClick(item.id);
-                  }
-                  // For contact on homepage
                   if (item.id === 'contact' && window.location.pathname === '/') {
                     e.preventDefault();
                     onContactClick();
@@ -194,10 +181,6 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
                     if (item.id === 'home' && window.location.pathname === '/') {
                       e.preventDefault();
                       onHomeClick();
-                    }
-                    if (item.id !== 'home' && item.id !== 'contact' && window.location.pathname === '/') {
-                      e.preventDefault();
-                      handleNavClick(item.id);
                     }
                     if (item.id === 'contact' && window.location.pathname === '/') {
                       e.preventDefault();

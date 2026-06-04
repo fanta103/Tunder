@@ -4,6 +4,7 @@ import { Zap, Mail, Phone, Truck, Facebook, Instagram } from 'lucide-react';
 import Link from 'next/link';
 import { useSiteData } from '@/lib/use-data';
 import { useI18n } from '@/lib/i18n';
+import { getCategorySEOById } from '@/lib/category-seo';
 
 export function Footer() {
   const { settings, categories } = useSiteData();
@@ -69,17 +70,20 @@ export function Footer() {
           <div className="space-y-2 sm:space-y-3">
             <h3 className="text-sm sm:text-base font-semibold text-foreground">Nos Catégories</h3>
             <ul className="space-y-1.5 text-xs sm:text-sm text-thunder-dimmed">
-              {categories && categories.length > 0 ? categories.slice(0, 6).map((cat: any) => (
-                <li key={cat.id}>
-                  <Link href={`/?cat=${cat.id}`} className="hover:text-thunder-accent transition-colors">
-                    {cat.name}
-                  </Link>
-                </li>
-              )) : (
+              {categories && categories.length > 0 ? categories.slice(0, 6).map((cat: any) => {
+                const seo = getCategorySEOById(cat.id);
+                return (
+                  <li key={cat.id}>
+                    <Link href={seo ? `/categories/${seo.slug}` : `/?cat=${cat.id}`} className="hover:text-thunder-accent transition-colors">
+                      {cat.name}
+                    </Link>
+                  </li>
+                );
+              }) : (
                 <>
-                  <li><Link href="/?cat=keychain" className="hover:text-thunder-accent transition-colors">Porte-clés 3D</Link></li>
-                  <li><Link href="/?cat=homedecor" className="hover:text-thunder-accent transition-colors">Décoration 3D</Link></li>
-                  <li><Link href="/?cat=Speciale" className="hover:text-thunder-accent transition-colors">Spéciale</Link></li>
+                  <li><Link href="/categories/porte-cles-flexible" className="hover:text-thunder-accent transition-colors">Porte-clés 3D</Link></li>
+                  <li><Link href="/categories/decoration-3d" className="hover:text-thunder-accent transition-colors">Décoration 3D</Link></li>
+                  <li><Link href="/categories/editions-speciales" className="hover:text-thunder-accent transition-colors">Spéciale</Link></li>
                 </>
               )}
             </ul>

@@ -2,6 +2,7 @@ import { db } from '@/lib/db';
 import { HomeClient } from './home-client';
 import Link from 'next/link';
 import { FAQJsonLd } from '@/components/thunder/json-ld';
+import { getCategorySEOById } from '@/lib/category-seo';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://thunder3d.vercel.app';
 
@@ -96,7 +97,7 @@ export default async function Home() {
                 ))}
                 {cat.products.length > 10 && (
                   <li>
-                    <Link href={`/?cat=${cat.id}`} className="text-xs text-thunder-accent hover:underline">
+                    <Link href={`/categories/${getCategorySEOById(cat.id)?.slug || cat.id}`} className="text-xs text-thunder-accent hover:underline">
                       Voir les {cat.products.length} produits →
                     </Link>
                   </li>
@@ -126,23 +127,26 @@ export default async function Home() {
       <nav className="mx-auto max-w-7xl px-3 sm:px-4 py-6 border-t border-border" aria-label="Liens internes">
         <h2 className="text-lg font-bold text-foreground mb-3">Explorer Thunder 3D</h2>
         <div className="flex flex-wrap gap-2">
-          <Link href="/?cat=keychain" className="text-xs px-3 py-1.5 rounded-full bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20 transition-colors">
+          <Link href="/categories/porte-cles-flexible" className="text-xs px-3 py-1.5 rounded-full bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20 transition-colors">
             Porte-clés flexibles
           </Link>
-          <Link href="/?cat=homedecor" className="text-xs px-3 py-1.5 rounded-full bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20 transition-colors">
+          <Link href="/categories/decoration-3d" className="text-xs px-3 py-1.5 rounded-full bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20 transition-colors">
             Décoration 3D
           </Link>
-          <Link href="/?cat=gadgets" className="text-xs px-3 py-1.5 rounded-full bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20 transition-colors">
+          <Link href="/categories/gadgets-fidgets" className="text-xs px-3 py-1.5 rounded-full bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20 transition-colors">
             Gadgets & Fidgets
           </Link>
-          <Link href="/?cat=custom3d" className="text-xs px-3 py-1.5 rounded-full bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20 transition-colors">
+          <Link href="/categories/piece-personnalisee" className="text-xs px-3 py-1.5 rounded-full bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20 transition-colors">
             Pièces personnalisées
           </Link>
-          <Link href="/?cat=Speciale" className="text-xs px-3 py-1.5 rounded-full bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20 transition-colors">
+          <Link href="/categories/editions-speciales" className="text-xs px-3 py-1.5 rounded-full bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20 transition-colors">
             Éditions spéciales
           </Link>
-          <Link href="/?cat=Anime" className="text-xs px-3 py-1.5 rounded-full bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20 transition-colors">
+          <Link href="/categories/figurines-anime-manga" className="text-xs px-3 py-1.5 rounded-full bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20 transition-colors">
             Anime & Manga
+          </Link>
+          <Link href="/impression-3d-tunisie" className="text-xs px-3 py-1.5 rounded-full bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20 transition-colors">
+            Impression 3D Tunisie
           </Link>
           <Link href="/privacy" className="text-xs px-3 py-1.5 rounded-full bg-card border border-border text-thunder-dimmed hover:text-thunder-accent transition-colors">
             Politique de confidentialité

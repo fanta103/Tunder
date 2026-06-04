@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import { db } from '@/lib/db';
 import { notFound } from 'next/navigation';
 import { ProductDetailClient } from './client';
+import { getCategorySEOById } from '@/lib/category-seo';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://thunder3d.vercel.app';
 
@@ -137,6 +138,10 @@ function getProductJsonLd(
 }
 
 function getBreadcrumbJsonLd(product: NonNullable<Awaited<ReturnType<typeof db.product.findUnique>>>) {
+  const catSEO = getCategorySEOById(product.cat);
+  const catUrl = catSEO ? `${SITE_URL}/categories/${catSEO.slug}` : `${SITE_URL}/?cat=${product.cat}`;
+  const catName = catSEO?.name || product.cat;
+
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -150,8 +155,8 @@ function getBreadcrumbJsonLd(product: NonNullable<Awaited<ReturnType<typeof db.p
       {
         '@type': 'ListItem',
         position: 2,
-        name: product.cat,
-        item: `${SITE_URL}/?cat=${product.cat}`,
+        name: catName,
+        item: catUrl,
       },
       {
         '@type': 'ListItem',

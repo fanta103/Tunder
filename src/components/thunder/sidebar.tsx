@@ -7,6 +7,7 @@ import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useI18n, useTDb } from '@/lib/i18n';
+import { getCategorySEOById } from '@/lib/category-seo';
 
 const iconMap: Record<string, React.ElementType> = {
   LayoutGrid,
@@ -56,9 +57,9 @@ export function Sidebar() {
         return (
           <Link
             key={cat.id}
-            href={`/?cat=${cat.id}`}
+            href={getCategorySEOById(cat.id) ? `/categories/${getCategorySEOById(cat.id)!.slug}` : `/?cat=${cat.id}`}
             onClick={(e) => {
-              // If we're already on the homepage, prevent navigation and just filter
+              // If we're on the homepage, still allow client-side filtering
               if (window.location.pathname === '/') {
                 e.preventDefault();
                 setSelectedCategory(cat.id);

@@ -1,18 +1,15 @@
 import { MetadataRoute } from 'next';
 import { db } from '@/lib/db';
+import { categorySEOMap } from '@/lib/category-seo';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://thunder3d.vercel.app';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
-    // Fetch all products and categories from database
-    const [products, categories] = await Promise.all([
+    const [products] = await Promise.all([
       db.product.findMany({
         select: { slug: true, updatedAt: true },
         orderBy: { updatedAt: 'desc' },
-      }),
-      db.category.findMany({
-        select: { id: true, name: true },
       }),
     ]);
 
@@ -23,6 +20,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         lastModified: new Date(),
         changeFrequency: 'daily',
         priority: 1.0,
+      },
+      {
+        url: `${SITE_URL}/impression-3d-tunisie`,
+        lastModified: new Date(),
+        changeFrequency: 'weekly',
+        priority: 0.9,
       },
       {
         url: `${SITE_URL}/privacy`,
@@ -38,15 +41,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       },
     ];
 
-    // Category pages
-    const categoryPages: MetadataRoute.Sitemap = categories.map((cat) => ({
-      url: `${SITE_URL}/?cat=${encodeURIComponent(cat.id)}`,
+    // Category pages — now using /categories/[slug] for SEO
+    const categoryPages: MetadataRoute.Sitemap = Object.values(categorySEOMap).map((cat) => ({
+      url: `${SITE_URL}/categories/${cat.slug}`,
       lastModified: new Date(),
       changeFrequency: 'weekly' as const,
       priority: 0.8,
     }));
 
-    // Product pages - these are the most important for SEO
+    // Product pages
     const productPages: MetadataRoute.Sitemap = products.map((product) => ({
       url: `${SITE_URL}/products/${product.slug}`,
       lastModified: product.updatedAt,
@@ -57,7 +60,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return [...staticPages, ...categoryPages, ...productPages];
   } catch (error) {
     console.error('Error generating sitemap:', error);
-    // Return at least the homepage if DB fails
     return [
       {
         url: SITE_URL,

@@ -110,6 +110,13 @@ export function getCartImageUrl(url: string): string {
 }
 
 /**
+ * Get optimized image URL for general use (category pages, etc.)
+ */
+export function getOptimizedImageUrl(url: string, width: number = 400): string {
+  return optimizeCloudinaryUrl(url, width, { crop: 'fill', gravity: 'auto' });
+}
+
+/**
  * Check if a URL is a Cloudinary URL (for unoptimized prop)
  */
 export function isCloudinaryUrl(url: string): boolean {
