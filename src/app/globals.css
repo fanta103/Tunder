@@ -202,7 +202,9 @@
 }
 
 .animate-fadeIn {
-  animation: fadeIn 0.5s ease-out forwards;
+  /* opacity starts at 1 to prevent CLS from invisible→visible shift */
+  opacity: 1;
+  animation: fadeIn 0.5s ease-out;
 }
 
 /* Slide up — replaces framer-motion initial={{ opacity:0, y:20 }} */

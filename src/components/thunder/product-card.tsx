@@ -13,6 +13,8 @@ import { toast } from 'sonner';
 
 interface ProductCardProps {
   product: Product;
+  /** If true, this card's image is an LCP candidate — use fetchPriority=high instead of loading=lazy */
+  priority?: boolean;
 }
 
 const badgeColors: Record<string, string> = {
@@ -24,7 +26,7 @@ const badgeColors: Record<string, string> = {
   'Flash': 'bg-orange-500/20 text-orange-400 border-orange-500/30',
 };
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, priority = false }: ProductCardProps) {
   const { setSelectedProductId, addToCart, getStock } = useStore();
   const { t } = useI18n();
   const tDb = useTDb();
@@ -74,7 +76,8 @@ export function ProductCard({ product }: ProductCardProps) {
               fill
               className="object-cover product-img-zoom"
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              loading="lazy"
+              loading={priority ? 'eager' : 'lazy'}
+              fetchPriority={priority ? 'high' : undefined}
               // Skip Next.js proxy for Cloudinary images — they're already optimized
               unoptimized={shouldUnoptimize}
             />

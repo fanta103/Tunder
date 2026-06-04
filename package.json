@@ -101,5 +101,14 @@
   },
   "prisma": {
     "seed": "bun prisma/seed.ts"
-  }
+  },
+  "browserslist": [
+    "> 0.5% and last 2 versions",
+    "not dead",
+    "not op_mini all",
+    "chrome >= 87",
+    "edge >= 88",
+    "safari >= 14",
+    "firefox >= 78"
+  ]
 }

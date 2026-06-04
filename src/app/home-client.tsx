@@ -100,8 +100,8 @@ export function HomeClient() {
           <PackSpeciale />
         </div>
 
-        {/* Product section — fixed min-height based on actual content to prevent CLS */}
-        <div id="explorer" className="mx-auto max-w-7xl px-3 sm:px-4 py-4 sm:py-6">
+        {/* Product section — reserved min-height prevents CLS when data loads async */}
+        <div id="explorer" className="mx-auto max-w-7xl px-3 sm:px-4 py-4 sm:py-6" style={{ minHeight: '600px' }}>
           <div className="flex gap-4">
             <Sidebar />
             <ProductGrid />
