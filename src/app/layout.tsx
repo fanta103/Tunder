@@ -17,7 +17,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: {
     default: "Impression 3D Tunisie — Porte-clés & Gadgets Personnalisés | Thunder 3D",
-    template: "%s | Impression 3D Tunisie — Thunder 3D",
+    template: "%s | Thunder 3D",
   },
   description: "Impression 3D Tunisie — Thunder 3D, la boutique N°1 de gadgets imprimés en 3D en Tunisie. Porte-clés flexibles, décoration 3D, fidgets, supports et produits personnalisés. Livraison rapide partout en Tunisie. Paiement à la livraison.",
   keywords: [
@@ -71,7 +71,11 @@ export const metadata: Metadata = {
     },
   },
   icons: {
-    icon: "https://z-cdn.chatglm.cn/files/2f4b08d8-f9e2-4b32-a92d-5e66a7bfe80a.jpg?auth_key=1880012311-1109abbae46c413cb914025742f3a813-0-c122a24d81ecee3cd947d4bf318101d1",
+    icon: [
+      { url: '/favicon.ico', sizes: '32x32' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    apple: '/icon-192.png',
   },
   metadataBase: new URL(SITE_URL),
   verification: {

@@ -35,11 +35,19 @@ const nextConfig: NextConfig = {
             key: 'Referrer-Policy',
             value: 'strict-origin-when-cross-origin',
           },
+          {
+            key: 'Strict-Transport-Security',
+            value: 'max-age=63072000; includeSubDomains; preload',
+          },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=()',
+          },
         ],
       },
       {
-        // Cache static assets aggressively
-        source: '/(.*)\\.(ico|png|jpg|jpeg|gif|svg|webp|woff|woff2)',
+        // Cache static assets aggressively (only hashed files from _next/static)
+        source: '/_next/static/(.*)\\.(ico|png|jpg|jpeg|gif|svg|webp|woff|woff2)',
         headers: [
           {
             key: 'Cache-Control',
@@ -48,12 +56,12 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // Cache Cloudinary API responses
-        source: '/(.*)\\.(js|css)',
+        // Cache public folder images/icons
+        source: '/(icon-.*|favicon\\.ico|logo\\.svg)\\.(png|ico|svg)',
         headers: [
           {
             key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
+            value: 'public, max-age=604800', // 7 days — not immutable since filenames aren't hashed
           },
         ],
       },

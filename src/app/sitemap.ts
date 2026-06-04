@@ -20,16 +20,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const staticPages: MetadataRoute.Sitemap = [
       {
         url: SITE_URL,
-        lastModified: new Date('2025-01-01'),
+        lastModified: new Date(),
         changeFrequency: 'daily',
         priority: 1.0,
       },
     ];
 
-    // Category pages
+    // Category pages (using query params — these are the only URLs that exist)
     const categoryPages: MetadataRoute.Sitemap = categories.map((cat) => ({
       url: `${SITE_URL}/?cat=${encodeURIComponent(cat.id)}`,
-      lastModified: new Date('2025-01-01'),
+      lastModified: new Date(),
       changeFrequency: 'weekly' as const,
       priority: 0.8,
     }));
@@ -49,7 +49,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return [
       {
         url: SITE_URL,
-        lastModified: new Date('2025-01-01'),
+        lastModified: new Date(),
         changeFrequency: 'daily',
         priority: 1.0,
       },

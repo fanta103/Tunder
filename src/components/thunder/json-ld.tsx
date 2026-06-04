@@ -75,12 +75,8 @@ export function LocalBusinessJsonLd() {
       '@type': 'Country',
       name: 'Tunisia',
     },
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: '5',
-      reviewCount: '1',
-      bestRating: '5',
-    },
+    // aggregateRating removed — was hardcoded which violates Google structured data guidelines.
+    // Will be dynamically populated from real reviews when available.
   };
 
   return (
@@ -97,6 +93,14 @@ export function WebSiteJsonLd() {
     '@type': 'WebSite',
     name: 'Thunder 3D — Impression 3D Tunisie',
     url: SITE_URL,
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: {
+        '@type': 'EntryPoint',
+        urlTemplate: `${SITE_URL}/?q={search_term_string}`,
+      },
+      'query-input': 'required name=search_term_string',
+    },
   };
 
   return (
