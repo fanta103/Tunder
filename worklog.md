@@ -101,3 +101,30 @@ Stage Summary:
 - Product detail page: videos included in media gallery
 - Product detail page: full reviews section with rating summary, distribution bars, leave review form, review list
 - Deployed successfully to thunder3d.vercel.app
+
+---
+Task ID: 1-8
+Agent: Main Agent
+Task: Implement SEO keyword research findings and optimize website for search engines
+
+Work Log:
+- Analyzed current codebase state: categories, homepage, hero carousel, product grid, footer, sitemap, middleware
+- Converted mobile category pills from onClick to <Link> in product-grid.tsx (Google can now follow links)
+- Converted hero carousel from onClick to <Link> in hero-carousel.tsx (Google can now follow carousel links)
+- Added homepage generateMetadata with all researched keywords (impression 3D Tunisie, porte-clés flexible, etc.)
+- Added 301 redirect from /?cat= to /categories/[slug] in middleware.ts (SEO canonical URLs)
+- Fixed double "| Thunder 3D" in page titles across all category pages, /impression-3d-tunisie, /privacy, /terms
+- Improved alt text on all product images to include "— Impression 3D Tunisie" (product-card, category page, impression-3d-tunisie page)
+- Hidden SEO content on homepage with sr-only class (clean UI but Google still reads it)
+- Verified all pages return 200, 301 redirects work, titles are correct, sitemap includes all pages
+- Built and deployed to Vercel production
+
+Stage Summary:
+- All navigation now uses <Link> instead of onClick — Google bots can follow all category links
+- /?cat=keychain → 301 redirect → /categories/porte-cles-flexible (6 redirects total)
+- All page titles are clean: "Page Title | Thunder 3D" (no more duplicates)
+- Category pages are SSR with H1, JSON-LD (ItemList + Breadcrumb), keyword-rich metadata
+- Homepage has FAQ JSON-LD, sr-only SEO content, and keyword-optimized metadata
+- Alt text on all product images includes "Impression 3D Tunisie" for image SEO
+- Sitemap includes homepage, /impression-3d-tunisie, /privacy, /terms, 6 category pages, and all product pages
+- Deployed to https://thunder3d.vercel.app

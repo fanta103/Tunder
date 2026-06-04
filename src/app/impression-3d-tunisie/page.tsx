@@ -7,7 +7,7 @@ import { FAQJsonLd } from '@/components/thunder/json-ld';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://thunder3d.vercel.app';
 
 export const metadata: Metadata = {
-  title: 'Impression 3D Tunisie — Boutique N°1 Produits 3D | Thunder 3D',
+  title: 'Impression 3D Tunisie — Boutique N°1 Produits 3D',
   description: 'Impression 3D Tunisie — Thunder 3D, la boutique N°1 de produits imprimés en 3D en Tunisie. Porte-clés flexibles, décoration 3D, fidgets anti-stress, figurines anime et pièces personnalisées. Livraison rapide partout en Tunisie. Paiement à la livraison.',
   keywords: [
     'impression 3D Tunisie', 'impression 3d pas cher Tunisie', 'service impression 3d Tunisie',
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     canonical: `${SITE_URL}/impression-3d-tunisie`,
   },
   openGraph: {
-    title: 'Impression 3D Tunisie — Boutique N°1 Produits 3D | Thunder 3D',
+    title: 'Impression 3D Tunisie — Boutique N°1 Produits 3D',
     description: 'La boutique N°1 de produits imprimés en 3D en Tunisie. Porte-clés flexibles, décoration, fidgets et pièces personnalisées. Livraison rapide partout en Tunisie.',
     url: `${SITE_URL}/impression-3d-tunisie`,
     siteName: 'Thunder 3D',
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Impression 3D Tunisie — Boutique N°1 Produits 3D | Thunder 3D',
+    title: 'Impression 3D Tunisie — Boutique N°1 Produits 3D',
     description: 'La boutique N°1 de produits imprimés en 3D en Tunisie. Livraison rapide partout en Tunisie.',
     images: ['https://res.cloudinary.com/dqj4f5dkg/image/upload/v1748790394/FlexiTiger_10_mixandmatch_jpg.jpg'],
   },
@@ -161,7 +161,7 @@ export default async function Impression3DTunisiePage() {
               {featuredProducts.map(product => (
                 <Link key={product.id} href={`/products/${product.slug}`} className="group rounded-xl border border-border bg-card overflow-hidden hover:border-thunder-accent/40 transition-all">
                   <div className="aspect-square bg-muted/30">
-                    <img src={product.img} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
+                    <img src={product.img} alt={`${product.name} — Impression 3D Tunisie`} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
                   </div>
                   <div className="p-2 sm:p-3">
                     <h3 className="text-xs sm:text-sm font-medium text-foreground line-clamp-2 group-hover:text-thunder-accent transition-colors">{product.name}</h3>

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -9,6 +10,7 @@ import { useSiteData } from '@/lib/use-data';
 import { useStore } from '@/lib/store';
 import { useI18n, useTDb } from '@/lib/i18n';
 import { getHeroImageUrl, isCloudinaryUrl } from '@/lib/cloudinary';
+import { getCategorySEOById } from '@/lib/category-seo';
 
 interface CarouselSlide {
   img: string;
@@ -76,6 +78,12 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
     return () => clearInterval(timer);
   }, [next, total]);
 
+  // Get the SEO slug for a category
+  const getCategoryHref = (catId: string): string => {
+    const seo = getCategorySEOById(catId);
+    return seo ? `/categories/${seo.slug}` : `/?cat=${catId}`;
+  };
+
   const handleSlideClick = (cat: string) => {
     setSelectedCategory(cat);
     onCategoryClick();
@@ -93,11 +101,18 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
 
   return (
     <div className="relative w-full overflow-hidden rounded-xl aspect-[16/7] sm:aspect-[16/6] lg:aspect-[16/5]">
-      {/* Current slide — CSS transition */}
-      <div
+      {/* Current slide — <Link> for SEO crawlability */}
+      <Link
         key={current}
-        className="absolute inset-0 cursor-pointer animate-fadeIn"
-        onClick={() => handleSlideClick(carouselSlides[current].cat)}
+        href={getCategoryHref(carouselSlides[current].cat)}
+        onClick={(e) => {
+          // On homepage, filter client-side instead of navigating
+          if (window.location.pathname === '/') {
+            e.preventDefault();
+            handleSlideClick(carouselSlides[current].cat);
+          }
+        }}
+        className="absolute inset-0 cursor-pointer animate-fadeIn block"
       >
         <Image
           src={getHeroImageUrl(carouselSlides[current].img)}
@@ -111,11 +126,11 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
         {/* Gradient overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/20" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/50 to-transparent" />
-      </div>
+      </Link>
 
       {/* Content */}
       <div className="absolute inset-0 flex flex-col justify-end p-4 sm:p-6 lg:p-8 pointer-events-none">
-        <div className="max-w-lg pointer-events-auto" onClick={() => handleSlideClick(carouselSlides[current].cat)}>
+        <div className="max-w-lg pointer-events-auto">
           <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white">
             {carouselSlides[current].title}
           </h2>

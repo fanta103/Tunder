@@ -1,3 +1,4 @@
+import { Metadata } from 'next';
 import { db } from '@/lib/db';
 import { HomeClient } from './home-client';
 import Link from 'next/link';
@@ -5,6 +6,39 @@ import { FAQJsonLd } from '@/components/thunder/json-ld';
 import { getCategorySEOById } from '@/lib/category-seo';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://thunder3d.vercel.app';
+
+// Homepage metadata — optimized for top search keywords
+export const metadata: Metadata = {
+  title: 'Impression 3D Tunisie — Porte-clés & Gadgets Personnalisés | Thunder 3D',
+  description: 'Impression 3D Tunisie — Thunder 3D, la boutique N°1 de gadgets imprimés en 3D en Tunisie. Porte-clés flexibles dès 8 TND, décoration 3D, fidgets anti-stress, figurines anime et pièces personnalisées sur mesure. Livraison rapide partout en Tunisie. Paiement à la livraison.',
+  keywords: [
+    'impression 3D Tunisie', 'Thunder 3D', 'porte-clés flexible Tunisie', 'porte-clés 3D personnalisé',
+    'décoration impression 3D Tunisie', 'fidget toy impression 3D', 'figurine anime impression 3D',
+    'pièce personnalisée impression 3D', 'cadeau original Tunisie', 'impression 3D pas cher Tunisie',
+    'service impression 3D Tunisie', 'prix impression 3D Tunisie', 'impression 3D sur mesure',
+    'objet imprimé 3D Tunisie', 'cadeau personnalisé impression 3D', 'impression 3D Nabeul',
+    'fidget anti-stress Tunisie', 'porte-clés TPU flexible', 'figurine manga 3D Tunisie',
+    'boutique impression 3D Tunisie', 'achat impression 3d Tunisie', 'طباعة ثلاثية الأبعاد تونس',
+  ],
+  alternates: {
+    canonical: SITE_URL,
+  },
+  openGraph: {
+    title: 'Impression 3D Tunisie — Porte-clés & Gadgets Personnalisés | Thunder 3D',
+    description: 'La boutique N°1 de gadgets imprimés en 3D en Tunisie. Porte-clés flexibles, décoration, fidgets et produits personnalisés. Livraison rapide partout en Tunisie.',
+    url: SITE_URL,
+    siteName: 'Thunder 3D',
+    images: [{ url: 'https://res.cloudinary.com/dqj4f5dkg/image/upload/v1748790394/FlexiTiger_10_mixandmatch_jpg.jpg', width: 1200, height: 630, alt: 'Impression 3D Tunisie — Thunder 3D' }],
+    type: 'website',
+    locale: 'fr_TN',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Impression 3D Tunisie — Porte-clés & Gadgets Personnalisés | Thunder 3D',
+    description: 'La boutique N°1 de gadgets imprimés en 3D en Tunisie. Livraison rapide partout en Tunisie.',
+    images: ['https://res.cloudinary.com/dqj4f5dkg/image/upload/v1748790394/FlexiTiger_10_mixandmatch_jpg.jpg'],
+  },
+};
 
 // FAQ data targeting key search queries
 const faqData = [

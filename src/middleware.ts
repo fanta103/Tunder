@@ -1,6 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+// Map of ?cat= values to their SEO-friendly /categories/[slug] URLs
+const catRedirectMap: Record<string, string> = {
+  keychain: '/categories/porte-cles-flexible',
+  homedecor: '/categories/decoration-3d',
+  gadgets: '/categories/gadgets-fidgets',
+  custom3d: '/categories/piece-personnalisee',
+  Speciale: '/categories/editions-speciales',
+  Anime: '/categories/figurines-anime-manga',
+};
+
 export function middleware(request: NextRequest) {
+  // SEO: Redirect /?cat= to /categories/[slug] (301 permanent redirect)
+  const catParam = request.nextUrl.searchParams.get('cat');
+  if (catParam && request.nextUrl.pathname === '/') {
+    const redirectPath = catRedirectMap[catParam];
+    if (redirectPath) {
+      return NextResponse.redirect(new URL(redirectPath, request.url), 301);
+    }
+  }
+
   // Only protect write operations on API routes
   if (request.nextUrl.pathname.startsWith('/api/')) {
     const method = request.method;
@@ -78,5 +97,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/api/:path*'],
+  matcher: ['/api/:path*', '/'],
 };

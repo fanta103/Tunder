@@ -70,7 +70,7 @@ export function ProductCard({ product }: ProductCardProps) {
           {optimizedImgUrl && (optimizedImgUrl.startsWith('http') || optimizedImgUrl.startsWith('/')) ? (
             <Image
               src={optimizedImgUrl}
-              alt={tDb(product, 'name')}
+              alt={`${tDb(product, 'name')} — Impression 3D Tunisie`}
               fill
               className="object-cover product-img-zoom"
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"

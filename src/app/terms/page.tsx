@@ -4,7 +4,7 @@ import Link from 'next/link';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://thunder3d.vercel.app';
 
 export const metadata: Metadata = {
-  title: 'Conditions Générales de Vente | Thunder 3D',
+  title: 'Conditions Générales de Vente',
   description: 'Conditions générales de vente de Thunder 3D — Impression 3D Tunisie. Informations sur les commandes, la livraison, les retours et le paiement à la livraison.',
   alternates: {
     canonical: `${SITE_URL}/terms`,

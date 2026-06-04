@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
+import Link from 'next/link';
 import { ArrowUpDown, LayoutGrid } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,7 @@ import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
 import { ProductCard } from './product-card';
 
 import { useI18n, useTDb } from '@/lib/i18n';
+import { getCategorySEOById } from '@/lib/category-seo';
 
 import type { Product } from '@/lib/data';
 
@@ -160,21 +162,33 @@ export function ProductGrid() {
         </Select>
       </div>
 
-      {/* Mobile category pills */}
+      {/* Mobile category pills — <Link> for SEO crawlability */}
       <div className="flex gap-1.5 sm:gap-2 overflow-x-auto pb-2 sm:pb-3 mb-3 sm:mb-4 lg:hidden scrollbar-none -mx-1 px-1">
-        {mobileCategories.map((cat) => (
-          <button
-            key={cat.id}
-            onClick={() => setSelectedCategory(cat.id)}
-            className={`shrink-0 rounded-full px-2.5 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-medium transition-all whitespace-nowrap ${
-              selectedCategory === cat.id
-                ? 'bg-thunder-accent text-white'
-                : 'bg-card border border-border text-thunder-dimmed hover:border-thunder-accent/40'
-            }`}
-          >
-            {cat.name}
-          </button>
-        ))}
+        {mobileCategories.map((cat) => {
+          const seo = getCategorySEOById(cat.id);
+          const href = cat.id === 'all' ? '/' : (seo ? `/categories/${seo.slug}` : `/?cat=${cat.id}`);
+          const isActive = selectedCategory === cat.id;
+          return (
+            <Link
+              key={cat.id}
+              href={href}
+              onClick={(e) => {
+                // On homepage, filter client-side instead of navigating
+                if (cat.id === 'all' || window.location.pathname === '/') {
+                  e.preventDefault();
+                  setSelectedCategory(cat.id);
+                }
+              }}
+              className={`shrink-0 rounded-full px-2.5 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-medium transition-all whitespace-nowrap ${
+                isActive
+                  ? 'bg-thunder-accent text-white'
+                  : 'bg-card border border-border text-thunder-dimmed hover:border-thunder-accent/40'
+              }`}
+            >
+              {cat.name}
+            </Link>
+          );
+        })}
       </div>
 
       {/* Grid */}

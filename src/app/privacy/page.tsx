@@ -4,7 +4,7 @@ import Link from 'next/link';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://thunder3d.vercel.app';
 
 export const metadata: Metadata = {
-  title: 'Politique de Confidentialité | Thunder 3D',
+  title: 'Politique de Confidentialité',
   description: 'Politique de confidentialité de Thunder 3D — Impression 3D Tunisie. Découvrez comment nous protégeons vos données personnelles et respectons votre vie privée.',
   alternates: {
     canonical: `${SITE_URL}/privacy`,

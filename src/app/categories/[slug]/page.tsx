@@ -144,7 +144,7 @@ export default async function CategoryPage({ params }: PageProps) {
                     <div className="aspect-square relative bg-muted/30">
                       <img
                         src={getOptimizedImageUrl(product.img, 400)}
-                        alt={product.name}
+                        alt={`${product.name} — Impression 3D Tunisie`}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         loading="lazy"
                       />
