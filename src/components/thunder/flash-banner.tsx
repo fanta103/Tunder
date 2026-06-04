@@ -1,19 +1,13 @@
 'use client';
 
 import { Zap, Clock } from 'lucide-react';
-import { motion } from 'framer-motion';
 import { useI18n } from '@/lib/i18n';
 
 export function FlashBanner() {
   const { t } = useI18n();
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: -10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-      className="relative overflow-hidden rounded-xl sm:rounded-2xl border border-red-500/30 bg-gradient-to-r from-red-600/20 via-orange-500/20 to-amber-500/20"
-    >
+    <div className="relative overflow-hidden rounded-xl sm:rounded-2xl border border-red-500/30 bg-gradient-to-r from-red-600/20 via-orange-500/20 to-amber-500/20 animate-slideUp">
       {/* Animated background pulse */}
       <div className="absolute inset-0 bg-gradient-to-r from-red-500/10 via-orange-500/10 to-amber-500/10 animate-pulse" />
 
@@ -40,6 +34,6 @@ export function FlashBanner() {
           </p>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

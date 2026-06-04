@@ -8,7 +8,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
 import { useStore } from '@/lib/store';
-import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { useI18n, useTDb } from '@/lib/i18n';
 import { getProductCardUrl } from '@/lib/cloudinary';
@@ -71,16 +70,12 @@ export function PackSpeciale() {
     });
 
     // Add free gift
-    const giftOption = GIFT_OPTIONS.find(g => g.id === selectedGift);
     const giftName = selectedGift === 'porte-cles-nom'
       ? `${t('pack.giftPersonalized')} "${personalizedName.trim()}"`
       : `${t('pack.giftBookmark')}`;
 
-    // Use the emoji as a visual indicator since gift items don't have product images
-    const giftEmoji = selectedGift === 'porte-cles-nom' ? '🔑' : '🔖';
-
     addToCart({
-      id: Date.now(), // Unique ID for each gift (avoids collision with real products and duplicate gifts)
+      id: Date.now(), // Unique ID for each gift
       name: giftName,
       color: selectedGift === 'porte-cles-nom' ? `${t('pack.personalizedName')}: ${personalizedName.trim()}` : t('pack.giftBookmark'),
       price: 0,
@@ -104,13 +99,7 @@ export function PackSpeciale() {
 
   return (
     <section className="py-6 sm:py-8">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.5 }}
-        className="relative overflow-hidden rounded-2xl border-2 border-thunder-accent/30 bg-gradient-to-br from-thunder-accent/10 via-thunder-accent/5 to-green-500/10"
-      >
+      <div className="relative overflow-hidden rounded-2xl border-2 border-thunder-accent/30 bg-gradient-to-br from-thunder-accent/10 via-thunder-accent/5 to-green-500/10 animate-slideUp">
         {/* Animated shimmer */}
         <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent animate-pulse" />
 
@@ -139,11 +128,9 @@ export function PackSpeciale() {
           {/* Progress */}
           <div className="flex items-center gap-3 mb-4 sm:mb-6 px-1">
             <div className="flex-1 h-2 rounded-full bg-thunder-surface overflow-hidden">
-              <motion.div
-                className="h-full rounded-full bg-gradient-to-r from-thunder-accent to-green-500"
-                initial={{ width: 0 }}
-                animate={{ width: `${(selectedIds.length / 3) * 100}%` }}
-                transition={{ duration: 0.3 }}
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-thunder-accent to-green-500 transition-all duration-300"
+                style={{ width: `${(selectedIds.length / 3) * 100}%` }}
               />
             </div>
             <span className="text-xs font-semibold text-thunder-dimmed shrink-0">
@@ -156,11 +143,10 @@ export function PackSpeciale() {
             {keychainProducts.slice(0, 10).map((product) => {
               const isSelected = selectedIds.includes(product.id);
               return (
-                <motion.button
+                <button
                   key={product.id}
-                  whileTap={{ scale: 0.97 }}
                   onClick={() => toggleSelect(product.id)}
-                  className={`relative flex flex-col items-center gap-2 rounded-xl border-2 p-2 sm:p-3 transition-all ${
+                  className={`relative flex flex-col items-center gap-2 rounded-xl border-2 p-2 sm:p-3 transition-all active:scale-[0.97] ${
                     isSelected
                       ? 'border-thunder-accent bg-thunder-accent/10 shadow-lg shadow-thunder-accent/10'
                       : 'border-border bg-card hover:border-thunder-accent/30'
@@ -168,13 +154,9 @@ export function PackSpeciale() {
                 >
                   {/* Selected check */}
                   {isSelected && (
-                    <motion.div
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      className="absolute -top-1.5 -right-1.5 h-5 w-5 sm:h-6 sm:w-6 rounded-full bg-thunder-accent flex items-center justify-center shadow-md z-10"
-                    >
+                    <div className="absolute -top-1.5 -right-1.5 h-5 w-5 sm:h-6 sm:w-6 rounded-full bg-thunder-accent flex items-center justify-center shadow-md z-10 animate-scaleIn">
                       <Check className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-white" />
-                    </motion.div>
+                    </div>
                   )}
 
                   {/* Image */}
@@ -197,103 +179,91 @@ export function PackSpeciale() {
                     <p className="text-[10px] sm:text-xs font-medium text-foreground truncate">{tDb(product, 'name')}</p>
                     <p className="text-xs sm:text-sm font-bold text-thunder-accent">{product.price} {t('general.tnd')}</p>
                   </div>
-                </motion.button>
+                </button>
               );
             })}
           </div>
 
           {/* Gift selection - shown when pack is complete */}
-          <AnimatePresence mode="wait">
-            {isPackComplete && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="rounded-xl border border-green-500/30 bg-green-500/5 p-3 sm:p-4 space-y-3"
-              >
-                <div>
-                  <p className="text-sm font-semibold text-green-500 flex items-center gap-1.5">
-                    <Gift className="h-4 w-4" />
-                    {t('pack.chooseGift')}
+          {isPackComplete && (
+            <div className="rounded-xl border border-green-500/30 bg-green-500/5 p-3 sm:p-4 space-y-3 animate-slideUp">
+              <div>
+                <p className="text-sm font-semibold text-green-500 flex items-center gap-1.5">
+                  <Gift className="h-4 w-4" />
+                  {t('pack.chooseGift')}
+                </p>
+              </div>
+
+              {/* Gift options */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {GIFT_OPTIONS.map((gift) => (
+                  <button
+                    key={gift.id}
+                    onClick={() => setSelectedGift(gift.id)}
+                    className={`flex items-center gap-3 rounded-lg border-2 p-3 transition-all text-left ${
+                      selectedGift === gift.id
+                        ? 'border-green-500 bg-green-500/10 shadow-md'
+                        : 'border-border bg-card hover:border-green-500/30'
+                    }`}
+                  >
+                    <span className="text-2xl">{gift.emoji}</span>
+                    <span className="text-sm font-medium text-foreground">{t(gift.nameKey)}</span>
+                    {selectedGift === gift.id && (
+                      <Check className="h-4 w-4 text-green-500 ml-auto shrink-0" />
+                    )}
+                  </button>
+                ))}
+              </div>
+
+              {/* Personalized name input for porte-clés */}
+              {selectedGift === 'porte-cles-nom' && (
+                <div className="space-y-1.5 animate-slideUp">
+                  <Label className="text-xs font-semibold text-foreground">
+                    {t('pack.nameToCustomize')}
+                  </Label>
+                  <Input
+                    placeholder={t('pack.nameExample')}
+                    value={personalizedName}
+                    onChange={(e) => setPersonalizedName(e.target.value)}
+                    className="h-10 text-sm bg-card border-green-500/30 focus:border-green-500"
+                    maxLength={20}
+                  />
+                  <p className="text-[10px] text-thunder-dimmed">
+                    {t('pack.nameHint')}
                   </p>
                 </div>
+              )}
 
-                {/* Gift options */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {GIFT_OPTIONS.map((gift) => (
-                    <button
-                      key={gift.id}
-                      onClick={() => setSelectedGift(gift.id)}
-                      className={`flex items-center gap-3 rounded-lg border-2 p-3 transition-all text-left ${
-                        selectedGift === gift.id
-                          ? 'border-green-500 bg-green-500/10 shadow-md'
-                          : 'border-border bg-card hover:border-green-500/30'
-                      }`}
-                    >
-                      <span className="text-2xl">{gift.emoji}</span>
-                      <span className="text-sm font-medium text-foreground">{t(gift.nameKey)}</span>
-                      {selectedGift === gift.id && (
-                        <Check className="h-4 w-4 text-green-500 ml-auto shrink-0" />
-                      )}
-                    </button>
-                  ))}
+              {/* Pack summary & action */}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-2 border-t border-green-500/20">
+                <div>
+                  <p className="text-xs text-thunder-dimmed">
+                    {selectedIds.map(id => tDb(keychainProducts.find(p => p.id === id) || { name: '' }, 'name')).join(' + ')} + 🎁 {t(GIFT_OPTIONS.find(g => g.id === selectedGift)?.nameKey || 'pack.freeGift')}
+                    {selectedGift === 'porte-cles-nom' && personalizedName && ` "${personalizedName}"`}
+                  </p>
                 </div>
-
-                {/* Personalized name input for porte-clés */}
-                {selectedGift === 'porte-cles-nom' && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="space-y-1.5"
-                  >
-                    <Label className="text-xs font-semibold text-foreground">
-                      {t('pack.nameToCustomize')}
-                    </Label>
-                    <Input
-                      placeholder={t('pack.nameExample')}
-                      value={personalizedName}
-                      onChange={(e) => setPersonalizedName(e.target.value)}
-                      className="h-10 text-sm bg-card border-green-500/30 focus:border-green-500"
-                      maxLength={20}
-                    />
-                    <p className="text-[10px] text-thunder-dimmed">
-                      {t('pack.nameHint')}
-                    </p>
-                  </motion.div>
-                )}
-
-                {/* Pack summary & action */}
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-2 border-t border-green-500/20">
-                  <div>
-                    <p className="text-xs text-thunder-dimmed">
-                      {selectedIds.map(id => tDb(keychainProducts.find(p => p.id === id) || { name: '' }, 'name')).join(' + ')} + 🎁 {t(GIFT_OPTIONS.find(g => g.id === selectedGift)?.nameKey || 'pack.freeGift')}
-                      {selectedGift === 'porte-cles-nom' && personalizedName && ` "${personalizedName}"`}
-                    </p>
-                  </div>
-                  <Button
-                    className="bg-green-500 hover:bg-green-600 text-white gap-2 shrink-0 w-full sm:w-auto"
-                    onClick={handleAddPack}
-                    disabled={giftAdded || !isGiftValid}
-                  >
-                    {giftAdded ? (
-                      <>
-                        <Check className="h-4 w-4" />
-                        {t('pack.added')}
-                      </>
-                    ) : (
-                      <>
-                        <ShoppingCart className="h-4 w-4" />
-                        {t('pack.addPack')}
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                <Button
+                  className="bg-green-500 hover:bg-green-600 text-white gap-2 shrink-0 w-full sm:w-auto"
+                  onClick={handleAddPack}
+                  disabled={giftAdded || !isGiftValid}
+                >
+                  {giftAdded ? (
+                    <>
+                      <Check className="h-4 w-4" />
+                      {t('pack.added')}
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingCart className="h-4 w-4" />
+                      {t('pack.addPack')}
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
-      </motion.div>
+      </div>
     </section>
   );
 }

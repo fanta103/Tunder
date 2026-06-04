@@ -9,7 +9,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Mail, Phone, Instagram, Facebook, Send } from 'lucide-react';
 import { useSiteData } from '@/lib/use-data';
 import { toast } from 'sonner';
-import { motion } from 'framer-motion';
 import { useI18n } from '@/lib/i18n';
 
 export function ContactSection() {
@@ -55,11 +54,8 @@ export function ContactSection() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         {/* Form */}
-        <motion.form
-          initial={{ opacity: 0, x: -20 }}
-          whileInView={{ opacity: 1, x: 0 }}
-          viewport={{ once: true }}
-          className="space-y-3 sm:space-y-4 rounded-xl border border-border bg-card p-3 sm:p-6"
+        <form
+          className="space-y-3 sm:space-y-4 rounded-xl border border-border bg-card p-3 sm:p-6 animate-slideInLeft"
           onSubmit={handleSubmit}
         >
           <div className="space-y-1.5 sm:space-y-2">
@@ -119,15 +115,10 @@ export function ContactSection() {
             <Send className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             {t('contact.sendWhatsApp')}
           </Button>
-        </motion.form>
+        </form>
 
         {/* Contact links */}
-        <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          whileInView={{ opacity: 1, x: 0 }}
-          viewport={{ once: true }}
-          className="space-y-3 sm:space-y-4"
-        >
+        <div className="space-y-3 sm:space-y-4 animate-slideInRight">
           <div className="rounded-xl border border-border bg-card p-3 sm:p-6 space-y-3 sm:space-y-4">
             <h3 className="font-semibold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">{t('contact.contactUs')}</h3>
 
@@ -197,7 +188,7 @@ export function ContactSection() {
               </a>
             )}
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

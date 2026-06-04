@@ -1,7 +1,6 @@
 'use client';
 
 import { Star, Quote } from 'lucide-react';
-import { motion } from 'framer-motion';
 import { useI18n } from '@/lib/i18n';
 
 interface Testimonial {
@@ -62,29 +61,20 @@ export function TestimonialsSection() {
     <section className="py-8 sm:py-12">
       {/* Section Header */}
       <div className="text-center mb-8 sm:mb-10">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-        >
+        <div className="animate-slideUp">
           <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-foreground mb-2 sm:mb-3">
             {t('testimonials.title')}
           </h2>
-
-        </motion.div>
+        </div>
       </div>
 
       {/* Testimonials Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
         {testimonials.map((testimonial, index) => (
-          <motion.div
+          <div
             key={testimonial.id}
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.4, delay: index * 0.1 }}
-            className="relative rounded-xl border border-border bg-card p-4 sm:p-5 hover:border-thunder-accent/30 transition-all group"
+            className="relative rounded-xl border border-border bg-card p-4 sm:p-5 hover:border-thunder-accent/30 transition-all group animate-slideUp"
+            style={{ animationDelay: `${index * 100}ms`, opacity: 0 }}
           >
             {/* Quote icon */}
             <Quote className="absolute top-3 right-3 h-6 w-6 sm:h-8 sm:w-8 text-thunder-accent/10 group-hover:text-thunder-accent/20 transition-colors" />
@@ -111,7 +101,7 @@ export function TestimonialsSection() {
                 <p className="text-[10px] sm:text-xs text-thunder-dimmed">{testimonial.product}</p>
               </div>
             </div>
-          </motion.div>
+          </div>
         ))}
       </div>
     </section>

@@ -8,7 +8,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useStore } from '@/lib/store';
 import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
 import { ProductCard } from './product-card';
-import { AnimatePresence } from 'framer-motion';
 
 import { useI18n, useTDb } from '@/lib/i18n';
 
@@ -187,11 +186,9 @@ export function ProductGrid() {
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-            <AnimatePresence mode="popLayout">
-              {visible.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </AnimatePresence>
+            {visible.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
           </div>
 
           {/* Load more */}

@@ -4,7 +4,6 @@ import { LayoutGrid, KeyRound, Gift, Paintbrush, Cpu, PenTool, Truck, Home, Spar
 import { useStore } from '@/lib/store';
 import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
 import { cn } from '@/lib/utils';
-import { motion } from 'framer-motion';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useI18n, useTDb } from '@/lib/i18n';
 
@@ -54,13 +53,11 @@ export function Sidebar() {
         const isActive = selectedCategory === cat.id;
         const count = getCategoryCount(cat.id);
         return (
-          <motion.button
+          <button
             key={cat.id}
-            whileHover={{ x: 2 }}
-            whileTap={{ scale: 0.98 }}
             onClick={() => setSelectedCategory(cat.id)}
             className={cn(
-              'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-all w-full text-left',
+              'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-all w-full text-left hover:translate-x-0.5 active:scale-[0.98]',
               isActive
                 ? 'bg-thunder-accent/15 text-thunder-accent font-medium'
                 : 'text-thunder-dimmed hover:bg-thunder-hover hover:text-thunder-text'
@@ -74,7 +71,7 @@ export function Sidebar() {
             )}>
               {count}
             </span>
-          </motion.button>
+          </button>
         );
       })}
 

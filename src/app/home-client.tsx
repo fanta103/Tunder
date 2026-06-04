@@ -81,7 +81,7 @@ export function HomeClient({ products, categories }: HomeClientProps) {
         <h1 className="text-lg sm:text-xl font-bold text-foreground">
           Impression 3D Tunisie — <span className="text-thunder-accent">Thunder 3D</span>
         </h1>
-        <p className="text-xs sm:text-sm text-thunder-dimmed mt-1">
+        <p className="sr-only">
           Boutique N°1 de gadgets imprimés en 3D en Tunisie. Porte-clés flexibles, décoration, fidgets et produits personnalisés.
         </p>
       </div>
