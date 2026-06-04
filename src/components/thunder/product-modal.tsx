@@ -21,6 +21,12 @@ import { getProductModalUrl, getThumbnailUrl } from '@/lib/cloudinary';
 
 // Convert API product to component-friendly format
 function toProduct(p: ProductWithRelations): Product {
+  // Sort media: videos first, then images — makes video content more discoverable
+  const mediaSorted = [...(p.media || [])].sort((a, b) => {
+    if (a.type === 'video' && b.type !== 'video') return -1;
+    if (a.type !== 'video' && b.type === 'video') return 1;
+    return 0;
+  });
   return {
     id: p.id,
     name: p.name,
@@ -36,7 +42,7 @@ function toProduct(p: ProductWithRelations): Product {
     descAr: p.descAr ?? undefined,
     stock: p.stock,
     colors: p.colors.map((c) => ({ id: c.colorId, name: c.name, nameAr: c.nameAr ?? undefined, img: c.img })),
-    media: (p.media || []).map((m) => ({ type: m.type as 'image' | 'video', url: m.url })),
+    media: mediaSorted.map((m) => ({ type: m.type as 'image' | 'video', url: m.url })),
   };
 }
 
@@ -341,7 +347,15 @@ export function ProductModal() {
         <div className="flex flex-col md:flex-row">
           {/* Left: Media */}
           <div className="md:w-1/2 p-3 sm:p-4 bg-thunder-surface/50">
+            {/* Loading indicator while fetching full product media */}
+            {fullProductLoading && (
+              <div className="relative aspect-square rounded-lg overflow-hidden bg-card mb-3 flex items-center justify-center">
+                <Loader2 className="h-8 w-8 animate-spin text-thunder-accent" />
+                <span className="sr-only">Chargement...</span>
+              </div>
+            )}
             {/* Main media display */}
+            {!fullProductLoading && (
             <div className="relative aspect-square rounded-lg overflow-hidden bg-card mb-3">
               {(() => {
                 const currentMedia = product.media[mediaIndex];
@@ -377,6 +391,12 @@ export function ProductModal() {
                   <ZoomIn className="h-4 w-4 text-white/60" />
                 </div>
               )}
+              {/* Video badge when current media is video */}
+              {product.media[mediaIndex]?.type === 'video' && (
+                <div className="absolute top-2 left-2 bg-black/60 backdrop-blur-sm text-white text-[10px] font-medium px-2 py-0.5 rounded-full flex items-center gap-1">
+                  <Film className="h-3 w-3" /> Video
+                </div>
+              )}
               {/* Navigation arrows for media */}
               {product.media.length > 1 && (
                 <>
@@ -401,20 +421,21 @@ export function ProductModal() {
                 </>
               )}
             </div>
-            {/* Thumbnails */}
+            )}
+            {/* Thumbnails — larger and more visible */}
             {product.media.length > 1 && (
-              <div className="flex gap-1.5 overflow-x-auto pb-1">
+              <div className="flex gap-2 overflow-x-auto pb-1">
                 {product.media.map((m, i) => (
                   <button
                     key={i}
                     onClick={() => { setMediaIndex(i); setIsZoomed(false); }}
-                    className={`shrink-0 h-8 w-8 rounded-md overflow-hidden border-2 transition-all ${
-                      i === mediaIndex ? 'border-thunder-accent' : 'border-transparent opacity-60 hover:opacity-100'
+                    className={`shrink-0 h-12 w-12 rounded-md overflow-hidden border-2 transition-all relative ${
+                      i === mediaIndex ? 'border-thunder-accent ring-1 ring-thunder-accent/30' : 'border-transparent opacity-60 hover:opacity-100'
                     }`}
                   >
                     {m.type === 'video' ? (
                       <div className="h-full w-full bg-black/80 flex items-center justify-center">
-                        <Film className="h-5 w-5 text-white/70" />
+                        <Film className="h-5 w-5 text-thunder-accent" />
                       </div>
                     ) : (
                       <img src={getThumbnailUrl(m.url)} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" onError={(e) => { const t = e.target as HTMLImageElement; t.src = product.img || ''; }} />
@@ -545,19 +566,19 @@ export function ProductModal() {
             {/* Description */}
             <p className="text-sm text-thunder-dimmed leading-relaxed">{tDb(product, 'desc')}</p>
 
-            {/* Reviews Section */}
-            <div className="space-y-3 pt-1">
+            {/* Reviews Section — more prominent */}
+            <div className="space-y-3 pt-2 border-t border-border">
               <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <MessageCircle className="h-4 w-4 text-thunder-accent" />
+                  <span className="text-sm font-semibold text-foreground">{t('product.reviews')}</span>
+                  {reviews.length > 0 && (
+                    <span className="text-xs text-thunder-dimmed">({reviews.length})</span>
+                  )}
+                </div>
                 <button
-                  onClick={() => { loadReviews(); }}
-                  className="flex items-center gap-1.5 text-xs font-medium text-thunder-accent hover:underline"
-                >
-                  <MessageCircle className="h-3.5 w-3.5" />
-                  {t('product.reviews')} ({reviews.length})
-                </button>
-                <button
-                  onClick={() => setShowReviewForm(!showReviewForm)}
-                  className="flex items-center gap-1 text-xs font-medium text-thunder-accent hover:underline"
+                  onClick={() => { loadReviews(); setShowReviewForm(!showReviewForm); }}
+                  className="flex items-center gap-1.5 text-xs font-semibold text-thunder-accent hover:underline bg-thunder-accent/10 px-2.5 py-1 rounded-full"
                 >
                   <Star className="h-3.5 w-3.5" />
                   {t('product.leaveReview')}
@@ -566,7 +587,7 @@ export function ProductModal() {
 
               {/* Review Form */}
               {showReviewForm && (
-                <div className="rounded-lg border border-border bg-card/50 p-3 space-y-2">
+                <div className="rounded-lg border border-thunder-accent/30 bg-thunder-accent/5 p-3 space-y-2">
                   <Input
                     placeholder={t('product.yourName')}
                     value={reviewName}
@@ -582,16 +603,17 @@ export function ProductModal() {
                         className="focus:outline-none"
                       >
                         <Star
-                          className={`h-4 w-4 transition-colors ${s <= reviewRating ? 'text-amber-400 fill-amber-400' : 'text-muted-foreground/30'}`}
+                          className={`h-5 w-5 transition-colors ${s <= reviewRating ? 'text-amber-400 fill-amber-400' : 'text-muted-foreground/30'}`}
                         />
                       </button>
                     ))}
                   </div>
-                  <Input
+                  <textarea
                     placeholder={t('product.yourComment')}
                     value={reviewComment}
                     onChange={(e) => setReviewComment(e.target.value)}
-                    className="h-8 text-xs bg-card"
+                    className="w-full h-16 text-xs bg-card border border-input rounded-md px-3 py-2 resize-none focus:outline-none focus:ring-1 focus:ring-thunder-accent"
+                    maxLength={500}
                   />
                   <div className="flex gap-2">
                     <Button

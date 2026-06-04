@@ -2,11 +2,11 @@
 
 import { useRef, useEffect, useState, useMemo, useCallback } from 'react';
 import { Play, Pause, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useSiteData, type ReelDB } from '@/lib/use-data';
+import { useSiteData, type ReelDB, type ProductWithRelations } from '@/lib/use-data';
 import { getReelPosterUrl } from '@/lib/cloudinary';
 
 interface Reel {
-  type: 'video' | 'image';
+  type: 'video';
   url: string;
   img?: string;
   title: string;
@@ -17,16 +17,27 @@ function isValidUrl(url: string): boolean {
   return url.startsWith('http://') || url.startsWith('https://') || url.startsWith('/');
 }
 
-// Fallback: auto-generate reels from product media — VIDEOS ONLY
-function generateReelsFromProducts(products: { name: string; img: string; media: { type: string; url: string }[] }[]): Reel[] {
+// Map admin ReelDB records to component Reel format — VIDEOS ONLY
+function mapReelsFromDB(reelsDB: ReelDB[]): Reel[] {
+  return reelsDB
+    .filter((r) => r.type === 'video' && isValidUrl(r.url))
+    .map((r) => ({
+      type: 'video' as const,
+      url: r.url,
+      img: r.poster || undefined,
+      title: r.title,
+    }));
+}
+
+// Generate reels from full product data — VIDEOS ONLY
+function generateReelsFromProducts(products: ProductWithRelations[]): Reel[] {
   const videoReels: Reel[] = [];
 
   products.forEach((product) => {
-    product.media.forEach((m) => {
-      if (!isValidUrl(m.url)) return;
-
-      if (m.type === 'video') {
-        const posterImg = product.media.find(pm => pm.type === 'image' && isValidUrl(pm.url))?.url || product.img;
+    const media = product.media || [];
+    media.forEach((m) => {
+      if (m.type === 'video' && isValidUrl(m.url)) {
+        const posterImg = media.find(pm => pm.type === 'image' && isValidUrl(pm.url))?.url || product.img;
         videoReels.push({
           type: 'video',
           url: m.url,
@@ -40,20 +51,10 @@ function generateReelsFromProducts(products: { name: string; img: string; media:
   return videoReels;
 }
 
-// Map admin ReelDB records to component Reel format — VIDEOS ONLY
-function mapReelsFromDB(reelsDB: ReelDB[]): Reel[] {
-  return reelsDB
-    .filter((r) => r.type === 'video')
-    .map((r) => ({
-      type: 'video' as const,
-      url: r.url,
-      img: r.poster || undefined,
-      title: r.title,
-    }));
-}
-
 export function ReelsSection() {
-  const { products, reels, isLoading } = useSiteData();
+  const { reels } = useSiteData();
+  const [productVideos, setProductVideos] = useState<ProductWithRelations[]>([]);
+  const [productVideosLoaded, setProductVideosLoaded] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -61,7 +62,7 @@ export function ReelsSection() {
   const [isPaused, setIsPaused] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
 
-  // Intersection Observer — only load reels when section is visible
+  // Intersection Observer — only load reels when section is near viewport
   const sectionRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = sectionRef.current;
@@ -73,24 +74,41 @@ export function ReelsSection() {
           observer.disconnect();
         }
       },
-      { rootMargin: '200px' }
+      { rootMargin: '300px' }
     );
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
-  // Load reels from admin-managed API, fallback to auto-generated from product media
-  const reelsList = useMemo<Reel[]>(() => {
-    if (reels && reels.length > 0) {
-      return mapReelsFromDB(reels);
+  // When section becomes visible, fetch full product data (with media) if no admin reels
+  useEffect(() => {
+    if (!isVisible || productVideosLoaded) return;
+    // Only fetch products if there are no admin video reels
+    const adminVideoReels = reels?.filter(r => r.type === 'video') || [];
+    if (adminVideoReels.length > 0) {
+      setProductVideosLoaded(true);
+      return;
     }
-    // Fallback: auto-generate from product media
-    return generateReelsFromProducts(products.map(p => ({
-      name: p.name,
-      img: p.img,
-      media: (p.media || []).map(m => ({ type: m.type, url: m.url })),
-    })));
-  }, [reels, products]);
+    // Fetch products WITH media to find videos
+    fetch('/api/products')
+      .then(res => res.ok ? res.json() : [])
+      .then((data: ProductWithRelations[]) => {
+        setProductVideos(data);
+        setProductVideosLoaded(true);
+      })
+      .catch(() => setProductVideosLoaded(true));
+  }, [isVisible, productVideosLoaded, reels]);
+
+  // Build reels list: admin reels first, then auto-generated from product videos
+  const reelsList = useMemo<Reel[]>(() => {
+    // Admin-managed reels (video only)
+    if (reels && reels.length > 0) {
+      const adminReels = mapReelsFromDB(reels);
+      if (adminReels.length > 0) return adminReels;
+    }
+    // Fallback: auto-generate from product media — videos only
+    return generateReelsFromProducts(productVideos);
+  }, [reels, productVideos]);
 
   // Check scroll position for arrow visibility
   const checkScroll = useCallback(() => {
@@ -145,7 +163,6 @@ export function ReelsSection() {
       left: direction === 'left' ? -scrollAmount : scrollAmount,
       behavior: 'smooth',
     });
-    // Resume auto-scroll after 5 seconds of inactivity
     setTimeout(() => setIsPaused(false), 5000);
   };
 
@@ -153,7 +170,11 @@ export function ReelsSection() {
     setPlayingReel(prev => prev === index ? null : prev);
   };
 
-  if (isLoading) return null;
+  // Don't render if no data yet or no video reels found
+  if (!isVisible) {
+    return <section id="reels" ref={sectionRef} className="py-6 sm:py-8 min-h-[200px]" />;
+  }
+
   if (reelsList.length === 0) return null;
 
   return (
@@ -197,7 +218,7 @@ export function ReelsSection() {
         </div>
       </div>
 
-      {/* Rotating carousel */}
+      {/* Rotating carousel — VIDEO ONLY */}
       <div className="relative group/carousel"
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
@@ -207,30 +228,22 @@ export function ReelsSection() {
           className="flex gap-3 sm:gap-4 overflow-x-auto pb-2 snap-x snap-mandatory"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
-          {isVisible && reelsList.map((reel, i) => (
+          {reelsList.map((reel, i) => (
             <div
               key={`reel-${i}-${reel.title}`}
               className="reel-card group relative aspect-[9/16] rounded-xl overflow-hidden bg-card cursor-pointer shrink-0 w-[140px] sm:w-[160px] lg:w-[185px] snap-start shadow-md hover:shadow-xl transition-shadow animate-fadeIn"
               style={{ animationDelay: `${Math.min(i * 40, 400)}ms` }}
-              onMouseEnter={() => {
-                if (reel.type === 'video') {
-                  setPlayingReel(i);
-                }
-              }}
-              onMouseLeave={() => {
-                if (reel.type === 'video') {
-                  setPlayingReel(null);
-                }
-              }}
+              onMouseEnter={() => setPlayingReel(i)}
+              onMouseLeave={() => setPlayingReel(null)}
             >
-              {/* Video — only type supported now */}
+              {/* Video — only type supported */}
               <video
                 src={playingReel === i ? reel.url : undefined}
                 className="h-full w-full object-contain bg-black"
                 muted
                 loop
                 playsInline
-                poster={getReelPosterUrl(reel.img || reel.url)}
+                poster={reel.img ? getReelPosterUrl(reel.img) : undefined}
                 autoPlay={playingReel === i}
                 controls={playingReel === i}
                 preload="none"
@@ -255,7 +268,7 @@ export function ReelsSection() {
                 <p className="text-[11px] sm:text-sm font-semibold text-white truncate drop-shadow-lg">{reel.title}</p>
               </div>
 
-              {/* View indicator */}
+              {/* Video indicator */}
               <div className="absolute top-2 right-2 pointer-events-none">
                 <div className="flex items-center gap-1 bg-black/40 backdrop-blur-sm rounded-full px-1.5 py-0.5">
                   <Play className="h-2.5 w-2.5 text-white" />
