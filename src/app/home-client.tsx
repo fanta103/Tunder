@@ -23,15 +23,15 @@ const ProductModal = dynamic(
 );
 const ReelsSection = dynamic(
   () => import('@/components/thunder/reels-section').then((mod) => ({ default: mod.ReelsSection })),
-  { loading: () => <div className="h-64" /> }
+  { loading: () => <div className="py-6 sm:py-8" style={{ minHeight: '320px' }} /> }
 );
 const TestimonialsSection = dynamic(
   () => import('@/components/thunder/testimonials-section').then((mod) => ({ default: mod.TestimonialsSection })),
-  { loading: () => <div className="h-32" /> }
+  { loading: () => <div className="py-8 sm:py-12" style={{ minHeight: '280px' }} /> }
 );
 const ContactSection = dynamic(
   () => import('@/components/thunder/contact-section').then((mod) => ({ default: mod.ContactSection })),
-  { loading: () => <div className="h-32" /> }
+  { loading: () => <div className="py-6 sm:py-8" style={{ minHeight: '400px' }} /> }
 );
 const Chatbot = dynamic(
   () => import('@/components/thunder/chatbot').then((mod) => ({ default: mod.Chatbot })),
@@ -100,8 +100,8 @@ export function HomeClient() {
           <PackSpeciale />
         </div>
 
-        {/* Product section — min-height prevents CLS */}
-        <div id="explorer" className="mx-auto max-w-7xl px-3 sm:px-4 py-4 sm:py-6 min-h-[400px]">
+        {/* Product section — fixed min-height based on actual content to prevent CLS */}
+        <div id="explorer" className="mx-auto max-w-7xl px-3 sm:px-4 py-4 sm:py-6">
           <div className="flex gap-4">
             <Sidebar />
             <ProductGrid />

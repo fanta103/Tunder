@@ -121,6 +121,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
           className="object-cover"
           sizes="100vw"
           loading={current === 0 ? 'eager' : 'lazy'}
+          priority={current === 0}
           unoptimized={isCloudinaryUrl(carouselSlides[current].img)}
         />
         {/* Gradient overlay */}

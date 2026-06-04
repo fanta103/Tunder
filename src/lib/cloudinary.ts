@@ -68,10 +68,12 @@ export function optimizeCloudinaryUrl(
 }
 
 /**
- * Get optimized image URL for product cards (displayed at ~200px)
+ * Get optimized image URL for product cards
+ * Product cards display at ~200px on desktop (50vw on 2-col mobile, 25vw on 4-col desktop)
+ * Using 150px base (300px 2x retina) instead of 200px (400px 2x retina) to save ~30% bandwidth
  */
 export function getProductCardUrl(url: string): string {
-  return optimizeCloudinaryUrl(url, 200, { crop: 'fill', gravity: 'center' });
+  return optimizeCloudinaryUrl(url, 150, { crop: 'fill', gravity: 'center' });
 }
 
 /**
@@ -96,10 +98,11 @@ export function getThumbnailUrl(url: string): string {
 }
 
 /**
- * Get optimized reel poster URL
+ * Get optimized reel poster URL — reels are displayed at max 185px wide
+ * Using 200px base (400px 2x retina) instead of 300px (600px 2x retina)
  */
 export function getReelPosterUrl(url: string): string {
-  return optimizeCloudinaryUrl(url, 300, { crop: 'fill', gravity: 'auto', aspectRatio: '9:16' });
+  return optimizeCloudinaryUrl(url, 200, { crop: 'fill', gravity: 'auto', aspectRatio: '9:16' });
 }
 
 /**

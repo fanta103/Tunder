@@ -172,7 +172,8 @@ export function ReelsSection() {
 
   // Don't render if no data yet or no video reels found
   if (!isVisible) {
-    return <section id="reels" ref={sectionRef} className="py-6 sm:py-8 min-h-[200px]" />;
+    // Fixed height placeholder matching actual reels section to prevent CLS
+    return <section id="reels" ref={sectionRef} className="py-6 sm:py-8" style={{ minHeight: '320px' }} />;
   }
 
   if (reelsList.length === 0) return null;

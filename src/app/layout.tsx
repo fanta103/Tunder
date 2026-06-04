@@ -93,6 +93,9 @@ export default function RootLayout({
   return (
     <html lang="fr" dir="ltr" suppressHydrationWarning>
       <head>
+        {/* Preconnect to Cloudinary for faster image loading */}
+        <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://res.cloudinary.com" />
         {/* Server-side preload for LCP hero image — the carousel is client-rendered so its Image/priority won't preload in SSR */}
         <link
           rel="preload"

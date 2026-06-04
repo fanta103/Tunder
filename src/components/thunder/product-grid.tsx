@@ -125,12 +125,26 @@ export function ProductGrid() {
   if (isLoading) {
     return (
       <div className="flex-1 min-w-0">
+        {/* Mobile category pills skeleton */}
+        <div className="flex gap-2 overflow-hidden pb-3 mb-4 lg:hidden">
+          {Array.from({ length: 7 }).map((_, i) => (
+            <Skeleton key={i} className="h-7 w-16 rounded-full shrink-0" />
+          ))}
+        </div>
+        {/* Toolbar skeleton */}
+        <div className="flex items-center justify-between gap-2 mb-4">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-7 w-32" />
+        </div>
+        {/* Grid skeleton — matches exact structure of loaded grid to prevent CLS */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="space-y-1.5 sm:space-y-2">
-              <Skeleton className="aspect-square rounded-xl" />
-              <Skeleton className="h-3 w-3/4" />
-              <Skeleton className="h-3 w-1/2" />
+            <div key={i} className="flex flex-col rounded-xl border border-border overflow-hidden">
+              <Skeleton className="aspect-square" />
+              <div className="flex flex-col gap-1.5 p-2 sm:p-3">
+                <Skeleton className="h-3.5 w-4/5" />
+                <Skeleton className="h-4 w-1/2" />
+              </div>
             </div>
           ))}
         </div>
