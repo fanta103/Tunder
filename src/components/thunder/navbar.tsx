@@ -74,9 +74,7 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
 
         {/* Logo */}
         <Link href="/" className="flex items-center gap-1.5 sm:gap-2 mr-1 sm:mr-2 shrink-0" onClick={onHomeClick}>
-          <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-thunder-accent">
-            <Zap className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
-          </div>
+          <img src="/logo.png" alt="Thunder 3D" className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg" />
           <span className="text-base sm:text-lg font-bold hidden sm:block">
             <span className="text-thunder-accent">Thunder</span>
             <span className="text-foreground">3D</span>
