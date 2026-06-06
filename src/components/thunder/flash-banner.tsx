@@ -7,7 +7,7 @@ export function FlashBanner() {
   const { t } = useI18n();
 
   return (
-    <div className="relative overflow-hidden rounded-xl sm:rounded-2xl border border-red-500/30 bg-gradient-to-r from-red-600/20 via-orange-500/20 to-amber-500/20 animate-slideUp">
+    <div className="relative overflow-hidden rounded-2xl border border-red-500/30 bg-gradient-to-r from-red-600/20 via-orange-500/20 to-amber-500/20 animate-slideUp">
       {/* Animated background pulse */}
       <div className="absolute inset-0 bg-gradient-to-r from-red-500/10 via-orange-500/10 to-amber-500/10 animate-pulse" />
 

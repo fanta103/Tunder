@@ -77,7 +77,7 @@ export function HomeClient({ dehydratedState }: HomeClientProps) {
       />
 
       {/* SEO: Visible H1 for search engines */}
-      <div className="mx-auto max-w-7xl px-3 sm:px-4 pt-2">
+      <div className="px-4 sm:px-6 lg:px-10 pt-2">
         <h1 className="text-lg sm:text-xl font-bold text-foreground">
           Impression 3D Tunisie — <span className="text-thunder-accent">Thunder 3D</span>
         </h1>
@@ -88,44 +88,41 @@ export function HomeClient({ dehydratedState }: HomeClientProps) {
 
       {/* Main content */}
       <main className="flex-1 pt-16">
-        {/* Hero section */}
-        <div className="mx-auto max-w-7xl px-3 sm:px-4 pt-3 sm:pt-4">
+        {/* Hero section — full width, no container constraints */}
+        <div className="pt-3 sm:pt-4">
           <HeroCarousel onCategoryClick={() => {
             const el = document.getElementById('explorer');
             if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }} />
         </div>
 
-        {/* Flash Banner - Offre d'ouverture */}
-        <div className="mx-auto max-w-7xl px-3 sm:px-4 mt-3 sm:mt-4">
+        {/* Flash Banner - full width */}
+        <div className="px-4 sm:px-6 lg:px-10 mt-3 sm:mt-4">
           <FlashBanner />
         </div>
 
-        {/* Pack Spéciale */}
-        <div className="mx-auto max-w-7xl px-3 sm:px-4 mt-3 sm:mt-4">
+        {/* Pack Spéciale - full width */}
+        <div className="px-4 sm:px-6 lg:px-10 mt-3 sm:mt-4">
           <PackSpeciale />
         </div>
 
-        {/* Product section — with server-hydrated data, content renders immediately (no CLS) */}
-        <div id="explorer" className="mx-auto max-w-7xl px-3 sm:px-4 py-4 sm:py-6">
-          <div className="flex gap-4">
-            <Sidebar />
-            <ProductGrid />
-          </div>
+        {/* Product section — full width, no sidebar */}
+        <div id="explorer" className="px-4 sm:px-6 lg:px-10 py-4 sm:py-6">
+          <ProductGrid />
         </div>
 
-        {/* Reels section */}
-        <div className="mx-auto max-w-7xl px-3 sm:px-4">
+        {/* Reels section - full width */}
+        <div className="px-4 sm:px-6 lg:px-10">
           <ReelsSection />
         </div>
 
-        {/* Testimonials section - AFTER reels */}
-        <div className="mx-auto max-w-7xl px-3 sm:px-4">
+        {/* Testimonials section */}
+        <div className="px-4 sm:px-6 lg:px-10">
           <TestimonialsSection />
         </div>
 
         {/* Contact section */}
-        <div ref={contactRef} className="mx-auto max-w-7xl px-3 sm:px-4">
+        <div ref={contactRef} className="px-4 sm:px-6 lg:px-10">
           <ContactSection />
         </div>
       </main>

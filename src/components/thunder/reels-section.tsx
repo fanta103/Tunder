@@ -179,9 +179,9 @@ export function ReelsSection() {
   if (reelsList.length === 0) return null;
 
   return (
-    <section id="reels" ref={sectionRef} className="py-6 sm:py-8">
+    <section id="reels" ref={sectionRef} className="py-8 sm:py-10">
       {/* Section Header */}
-      <div className="flex items-center justify-between mb-4 sm:mb-6">
+      <div className="flex items-center justify-between mb-5 sm:mb-7">
         <div className="flex items-center gap-2 sm:gap-3">
           <div className="h-5 w-1 sm:h-6 sm:w-1 rounded-full bg-thunder-accent" />
           <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-foreground">Reels</h2>
@@ -232,7 +232,7 @@ export function ReelsSection() {
           {reelsList.map((reel, i) => (
             <div
               key={`reel-${i}-${reel.title}`}
-              className="reel-card group relative aspect-[9/16] rounded-xl overflow-hidden bg-card cursor-pointer shrink-0 w-[140px] sm:w-[160px] lg:w-[185px] snap-start shadow-md hover:shadow-xl transition-shadow animate-fadeIn"
+              className="reel-card group relative aspect-[9/16] rounded-xl overflow-hidden bg-card cursor-pointer shrink-0 w-[160px] sm:w-[200px] lg:w-[230px] snap-start shadow-md hover:shadow-xl transition-shadow animate-fadeIn"
               style={{ animationDelay: `${Math.min(i * 40, 400)}ms` }}
               onMouseEnter={() => setPlayingReel(i)}
               onMouseLeave={() => setPlayingReel(null)}

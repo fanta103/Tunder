@@ -23,9 +23,9 @@ export function PackSpeciale() {
   const { t } = useI18n();
   const tDb = useTDb();
 
-  // Get keychain products only
-  const keychainProducts = useMemo(() => {
-    return rawProducts.filter(p => p.cat === 'keychain' && p.stock > 0);
+  // Get all products with price > 10 TND (not just keychains)
+  const eligibleProducts = useMemo(() => {
+    return rawProducts.filter(p => p.price > 10 && p.stock > 0);
   }, [rawProducts]);
 
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -55,7 +55,7 @@ export function PackSpeciale() {
 
     // Add all 3 keychains to cart
     selectedIds.forEach(id => {
-      const product = keychainProducts.find(p => p.id === id);
+      const product = eligibleProducts.find(p => p.id === id);
       if (product) {
         const defaultColor = product.colors?.[0];
         addToCart({
@@ -95,7 +95,7 @@ export function PackSpeciale() {
     }, 1500);
   };
 
-  if (isProductsLoading || keychainProducts.length < 3) return null;
+  if (isProductsLoading || eligibleProducts.length < 3) return null;
 
   return (
     <section className="py-6 sm:py-8">
@@ -139,8 +139,8 @@ export function PackSpeciale() {
           </div>
 
           {/* Keychain grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-1.5 sm:gap-3 mb-4 sm:mb-6">
-            {keychainProducts.slice(0, 10).map((product) => {
+          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-1.5 sm:gap-3 mb-4 sm:mb-6">
+            {eligibleProducts.slice(0, 12).map((product) => {
               const isSelected = selectedIds.includes(product.id);
               return (
                 <button
@@ -176,8 +176,8 @@ export function PackSpeciale() {
 
                   {/* Name & price */}
                   <div className="text-center w-full min-w-0">
-                    <p className="text-[10px] sm:text-xs font-medium text-foreground truncate">{tDb(product, 'name')}</p>
-                    <p className="text-xs sm:text-sm font-bold text-thunder-accent">{product.price} {t('general.tnd')}</p>
+                    <p className="text-[9px] sm:text-xs font-medium text-foreground truncate">{tDb(product, 'name')}</p>
+                    <p className="text-[10px] sm:text-sm font-bold text-thunder-accent">{product.price} {t('general.tnd')}</p>
                   </div>
                 </button>
               );
@@ -238,7 +238,7 @@ export function PackSpeciale() {
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-2 border-t border-green-500/20">
                 <div>
                   <p className="text-xs text-thunder-dimmed">
-                    {selectedIds.map(id => tDb(keychainProducts.find(p => p.id === id) || { name: '' }, 'name')).join(' + ')} + 🎁 {t(GIFT_OPTIONS.find(g => g.id === selectedGift)?.nameKey || 'pack.freeGift')}
+                    {selectedIds.map(id => tDb(eligibleProducts.find(p => p.id === id) || { name: '' }, 'name')).join(' + ')} + 🎁 {t(GIFT_OPTIONS.find(g => g.id === selectedGift)?.nameKey || 'pack.freeGift')}
                     {selectedGift === 'porte-cles-nom' && personalizedName && ` "${personalizedName}"`}
                   </p>
                 </div>

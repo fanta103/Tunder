@@ -43,14 +43,14 @@ export function ProductGrid() {
   const setSortOrder = useStore((s) => s.setSortOrder);
   const { t, locale } = useI18n();
   const tDb = useTDb();
-  const [visibleCount, setVisibleCount] = useState(8);
+  const [visibleCount, setVisibleCount] = useState(12);
 
   // Convert products
   const products = useMemo(() => rawProducts.map(toProduct), [rawProducts]);
 
   // Reset visible count when category or search changes
   useEffect(() => {
-    setVisibleCount(8);
+    setVisibleCount(12);
   }, [selectedCategory, searchQuery]);
 
   // Initialize stock from server data
@@ -126,7 +126,7 @@ export function ProductGrid() {
     return (
       <div className="flex-1 min-w-0">
         {/* Mobile category pills skeleton */}
-        <div className="flex gap-2 overflow-hidden pb-3 mb-4 lg:hidden">
+        <div className="flex gap-2 overflow-hidden pb-3 mb-4">
           {Array.from({ length: 7 }).map((_, i) => (
             <Skeleton key={i} className="h-7 w-16 rounded-full shrink-0" />
           ))}
@@ -137,7 +137,7 @@ export function ProductGrid() {
           <Skeleton className="h-7 w-32" />
         </div>
         {/* Grid skeleton — matches exact structure of loaded grid to prevent CLS */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 lg:gap-4">
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="flex flex-col rounded-xl border border-border overflow-hidden">
               <Skeleton className="aspect-square" />
@@ -176,8 +176,8 @@ export function ProductGrid() {
         </Select>
       </div>
 
-      {/* Mobile category pills — <Link> for SEO crawlability */}
-      <div className="flex gap-1.5 sm:gap-2 overflow-x-auto pb-2 sm:pb-3 mb-3 sm:mb-4 lg:hidden scrollbar-none -mx-1 px-1">
+        {/* Category pills — visible on ALL screen sizes */}
+        <div className="flex gap-1.5 sm:gap-2 overflow-x-auto pb-2 sm:pb-3 mb-3 sm:mb-4 scrollbar-none -mx-1 px-1">
         {mobileCategories.map((cat) => {
           const seo = getCategorySEOById(cat.id);
           const href = cat.id === 'all' ? '/' : (seo ? `/categories/${seo.slug}` : `/?cat=${cat.id}`);
@@ -213,7 +213,7 @@ export function ProductGrid() {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 lg:gap-4">
             {visible.map((product, index) => (
               <ProductCard key={product.id} product={product} priority={index === 0} />
             ))}
@@ -226,7 +226,7 @@ export function ProductGrid() {
                 variant="outline"
                 size="sm"
                 className="border-thunder-accent/30 text-thunder-accent hover:bg-thunder-accent/10 text-xs sm:text-sm"
-                onClick={() => setVisibleCount((c) => c + 8)}
+                onClick={() => setVisibleCount((c) => c + 12)}
               >
                 {locale === 'ar' ? 'تحميل المزيد' : 'Charger plus'}
               </Button>

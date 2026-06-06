@@ -140,12 +140,12 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
         </div>
 
         {/* Info */}
-        <div className="flex flex-col gap-0.5 sm:gap-1 p-2 sm:p-3">
+        <div className="flex flex-col gap-0.5 sm:gap-1 p-2.5 sm:p-3.5">
           <h3 className="text-xs sm:text-sm font-semibold text-foreground line-clamp-2 leading-tight">
             {tDb(product, 'name')}
           </h3>
           <div className="flex items-center gap-1.5 sm:gap-2 mt-0.5 sm:mt-1">
-            <span className="text-sm sm:text-base font-bold text-thunder-accent">
+            <span className="text-sm sm:text-lg font-bold text-thunder-accent">
               {product.price} {t('general.tnd')}
             </span>
             {hasPromo && (

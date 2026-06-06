@@ -91,7 +91,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
 
   if (isProductsLoading) {
     return (
-      <div className="relative w-full overflow-hidden rounded-xl aspect-[16/7] sm:aspect-[16/6] lg:aspect-[16/5]">
+      <div className="relative w-full overflow-hidden aspect-[16/7] sm:aspect-[16/6] lg:aspect-[21/7]">
         <Skeleton className="absolute inset-0" />
       </div>
     );
@@ -100,7 +100,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   if (total === 0) return null;
 
   return (
-    <div className="relative w-full overflow-hidden rounded-xl aspect-[16/7] sm:aspect-[16/6] lg:aspect-[16/5]">
+    <div className="relative w-full overflow-hidden aspect-[16/7] sm:aspect-[16/6] lg:aspect-[21/7]">
       {/* Current slide — <Link> for SEO crawlability */}
       <Link
         key={current}
