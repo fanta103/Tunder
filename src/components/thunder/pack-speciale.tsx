@@ -99,7 +99,7 @@ export function PackSpeciale() {
 
   return (
     <section className="py-6 sm:py-8">
-      <div className="relative overflow-hidden rounded-2xl border-2 border-thunder-accent/30 bg-gradient-to-br from-thunder-accent/10 via-thunder-accent/5 to-green-500/10 animate-slideUp">
+      <div className="relative overflow-hidden border-2 border-thunder-accent/30 bg-gradient-to-br from-thunder-accent/10 via-thunder-accent/5 to-green-500/10 animate-slideUp">
         {/* Animated shimmer */}
         <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent animate-pulse" />
 

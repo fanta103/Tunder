@@ -7,11 +7,11 @@ export function FlashBanner() {
   const { t } = useI18n();
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-red-500/30 bg-gradient-to-r from-red-600/20 via-orange-500/20 to-amber-500/20 animate-slideUp">
+    <div className="relative overflow-hidden border border-red-500/30 bg-gradient-to-r from-red-600/20 via-orange-500/20 to-amber-500/20 animate-slideUp">
       {/* Animated background pulse */}
       <div className="absolute inset-0 bg-gradient-to-r from-red-500/10 via-orange-500/10 to-amber-500/10 animate-pulse" />
 
-      <div className="relative px-4 py-4 sm:px-8 sm:py-5 flex flex-col sm:flex-row items-center gap-3 sm:gap-6">
+      <div className="relative px-3 py-4 sm:px-6 sm:py-5 flex flex-col sm:flex-row items-center gap-3 sm:gap-6">
         {/* Left - Urgency */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <div className="flex h-9 w-9 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-red-500/20 border border-red-500/40">

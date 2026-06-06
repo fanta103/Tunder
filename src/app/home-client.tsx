@@ -96,13 +96,13 @@ export function HomeClient({ dehydratedState }: HomeClientProps) {
           }} />
         </div>
 
-        {/* Flash Banner - bord à bord with minimal padding */}
-        <div className="px-2 sm:px-3 lg:px-4 mt-3 sm:mt-4">
+        {/* Flash Banner - VRAI bord à bord, zero padding */}
+        <div className="mt-3 sm:mt-4">
           <FlashBanner />
         </div>
 
-        {/* Pack Spéciale - bord à bord */}
-        <div className="px-2 sm:px-3 lg:px-4 mt-3 sm:mt-4">
+        {/* Pack Spéciale - VRAI bord à bord, zero padding */}
+        <div className="mt-3 sm:mt-4">
           <PackSpeciale />
         </div>
 
