@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import {
   Search,
   Plus,
@@ -10,6 +10,13 @@ import {
   RefreshCw,
   Save,
   Sparkles,
+  Upload,
+  Trash2,
+  FileBox,
+  Palette,
+  X,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -65,17 +72,29 @@ interface Machine {
   hourlyRate: number;
 }
 
-interface ProductCost {
+interface PrintFilamentUI {
+  filamentId: number | null;
+  weight: number;
+  amsSlot: number | null;
+  filamentColor?: string;
+  filamentColorHex?: string;
+  filamentType?: string;
+}
+
+interface PrintJobUI {
+  name: string;
+  printTime: number;
+  machineId: number | null;
+  source3mf: string | null;
+  filaments: PrintFilamentUI[];
+  expanded: boolean;
+}
+
+interface ProductCostUI {
   id: number;
   productId: number;
   productName: string;
-  filamentWeight: number;
-  filamentId: number | null;
-  filamentColor: string | null;
-  filamentColorHex: string | null;
-  printTime: number;
-  machineId: number | null;
-  machineName: string | null;
+  productPrice: number;
   packagingCost: number;
   gadgetCost: number;
   electricityCost: number;
@@ -83,6 +102,23 @@ interface ProductCost {
   totalCost: number;
   suggestedPrice: number;
   notes: string | null;
+  printJobs: {
+    id: number;
+    name: string;
+    printTime: number;
+    machineId: number | null;
+    machineName: string | null;
+    source3mf: string | null;
+    filaments: {
+      id: number;
+      filamentId: number | null;
+      weight: number;
+      amsSlot: number | null;
+      filamentColor: string | null;
+      filamentColorHex: string | null;
+      filamentType: string | null;
+    }[];
+  }[];
 }
 
 const GADGET_PRESETS = [
@@ -94,7 +130,7 @@ const GADGET_PRESETS = [
 export function ProduitsTab() {
   const [subTab, setSubTab] = useState<'stock' | 'costs'>('stock');
   const [products, setProducts] = useState<Product[]>([]);
-  const [productCosts, setProductCosts] = useState<ProductCost[]>([]);
+  const [productCosts, setProductCosts] = useState<ProductCostUI[]>([]);
   const [filaments, setFilaments] = useState<Filament[]>([]);
   const [machines, setMachines] = useState<Machine[]>([]);
   const [loading, setLoading] = useState(true);
@@ -103,10 +139,9 @@ export function ProduitsTab() {
 
   // Cost calculator state
   const [costProductId, setCostProductId] = useState<number | null>(null);
-  const [costFilamentWeight, setCostFilamentWeight] = useState(0);
-  const [costFilamentId, setCostFilamentId] = useState<number | null>(null);
-  const [costPrintTime, setCostPrintTime] = useState(0);
-  const [costMachineId, setCostMachineId] = useState<number | null>(null);
+  const [costPrintJobs, setCostPrintJobs] = useState<PrintJobUI[]>([
+    { name: 'Pièce 1', printTime: 0, machineId: null, source3mf: null, filaments: [{ filamentId: null, weight: 0, amsSlot: null }], expanded: true },
+  ]);
   const [costPackaging, setCostPackaging] = useState(0);
   const [costGadget, setCostGadget] = useState(0);
   const [costElectricity, setCostElectricity] = useState(0);
@@ -114,6 +149,9 @@ export function ProduitsTab() {
   const [costNotes, setCostNotes] = useState('');
   const [savingCost, setSavingCost] = useState(false);
   const [showCostForm, setShowCostForm] = useState(false);
+  const [parsing3mf, setParsing3mf] = useState(false);
+  const [importingJobIndex, setImportingJobIndex] = useState<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -146,21 +184,44 @@ export function ProduitsTab() {
   }, [fetchData]);
 
   // Live preview calculations
-  const selectedFilament = filaments.find((f) => f.id === costFilamentId);
-  const selectedMachine = machines.find((m) => m.id === costMachineId);
+  const calculateTotals = () => {
+    let totalFilamentCost = 0;
+    let totalMachineCost = 0;
 
-  const filamentCostMillimes = selectedFilament && selectedFilament.weightTotal > 0
-    ? Math.round((costFilamentWeight / selectedFilament.weightTotal) * selectedFilament.price)
-    : 0;
-  const machineCostMillimes = selectedMachine
-    ? Math.round(costPrintTime * selectedMachine.hourlyRate)
-    : 0;
-  const packagingCostMillimes = Math.round(costPackaging * 1000);
-  const gadgetCostMillimes = Math.round(costGadget * 1000);
-  const electricityCostMillimes = Math.round(costElectricity * 1000);
+    for (const job of costPrintJobs) {
+      // Machine cost
+      const machine = machines.find((m) => m.id === job.machineId);
+      if (machine) {
+        totalMachineCost += Math.round(job.printTime * machine.hourlyRate);
+      }
 
-  const totalCostMillimes = filamentCostMillimes + machineCostMillimes + packagingCostMillimes + gadgetCostMillimes + electricityCostMillimes;
-  const suggestedPriceMillimes = Math.round(totalCostMillimes * (1 + costMargin / 100));
+      // Filament costs
+      for (const pf of job.filaments) {
+        const filament = filaments.find((f) => f.id === pf.filamentId);
+        if (filament && filament.weightTotal > 0) {
+          totalFilamentCost += Math.round((pf.weight / filament.weightTotal) * filament.price);
+        }
+      }
+    }
+
+    const packagingCostMillimes = Math.round(costPackaging * 1000);
+    const gadgetCostMillimes = Math.round(costGadget * 1000);
+    const electricityCostMillimes = Math.round(costElectricity * 1000);
+    const totalCostMillimes = totalFilamentCost + totalMachineCost + packagingCostMillimes + gadgetCostMillimes + electricityCostMillimes;
+    const suggestedPriceMillimes = Math.round(totalCostMillimes * (1 + costMargin / 100));
+
+    return {
+      totalFilamentCost,
+      totalMachineCost,
+      packagingCostMillimes,
+      gadgetCostMillimes,
+      electricityCostMillimes,
+      totalCostMillimes,
+      suggestedPriceMillimes,
+    };
+  };
+
+  const totals = calculateTotals();
 
   const updateStock = async (productId: number, newStock: number) => {
     try {
@@ -179,6 +240,150 @@ export function ProduitsTab() {
     }
   };
 
+  // .3MF file import handler
+  const handle3mfImport = async (file: File, jobIndex: number) => {
+    setParsing3mf(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const res = await fetch('/api/stock/parse-3mf', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || 'Erreur d\'analyse');
+      }
+
+      const data = await res.json();
+
+      // Update the print job with extracted data
+      const newFilaments: PrintFilamentUI[] = data.filaments.map((f: {
+        amsSlot: number | null;
+        weightGrams: number;
+        type: string;
+        color: string;
+      }) => {
+        // Try to match with existing filament by type
+        const matchingFilament = filaments.find(
+          (fil) => fil.type.toLowerCase() === f.type.toLowerCase()
+        );
+
+        return {
+          filamentId: matchingFilament?.id || null,
+          weight: Math.round(f.weightGrams),
+          amsSlot: f.amsSlot,
+        };
+      });
+
+      // If no filaments were extracted, create at least one empty entry
+      if (newFilaments.length === 0) {
+        newFilaments.push({ filamentId: null, weight: 0, amsSlot: null });
+      }
+
+      setCostPrintJobs((prev) =>
+        prev.map((job, i) =>
+          i === jobIndex
+            ? {
+                ...job,
+                printTime: data.printTimeHours || 0,
+                source3mf: data.fileName,
+                name: job.name || data.fileName.replace('.3mf', ''),
+                filaments: newFilaments,
+              }
+            : job
+        )
+      );
+
+      toast.success(`Fichier importé : ${data.printTimeHours}h, ${data.totalWeightGrams}g filament`);
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : 'Erreur d\'importation');
+    } finally {
+      setParsing3mf(false);
+      setImportingJobIndex(null);
+    }
+  };
+
+  // Print job management
+  const addPrintJob = () => {
+    const newIndex = costPrintJobs.length + 1;
+    setCostPrintJobs((prev) => [
+      ...prev,
+      {
+        name: `Pièce ${newIndex}`,
+        printTime: 0,
+        machineId: null,
+        source3mf: null,
+        filaments: [{ filamentId: null, weight: 0, amsSlot: null }],
+        expanded: true,
+      },
+    ]);
+  };
+
+  const removePrintJob = (index: number) => {
+    if (costPrintJobs.length <= 1) {
+      toast.error('Il faut au moins un travail d\'impression');
+      return;
+    }
+    setCostPrintJobs((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const updatePrintJob = (index: number, updates: Partial<PrintJobUI>) => {
+    setCostPrintJobs((prev) =>
+      prev.map((job, i) => (i === index ? { ...job, ...updates } : job))
+    );
+  };
+
+  const addFilamentToJob = (jobIndex: number) => {
+    setCostPrintJobs((prev) =>
+      prev.map((job, i) =>
+        i === jobIndex
+          ? {
+              ...job,
+              filaments: [
+                ...job.filaments,
+                { filamentId: null, weight: 0, amsSlot: job.filaments.length },
+              ],
+            }
+          : job
+      )
+    );
+  };
+
+  const removeFilamentFromJob = (jobIndex: number, filamentIndex: number) => {
+    setCostPrintJobs((prev) =>
+      prev.map((job, i) =>
+        i === jobIndex
+          ? {
+              ...job,
+              filaments: job.filaments.filter((_, fi) => fi !== filamentIndex),
+            }
+          : job
+      )
+    );
+  };
+
+  const updateFilamentInJob = (
+    jobIndex: number,
+    filamentIndex: number,
+    updates: Partial<PrintFilamentUI>
+  ) => {
+    setCostPrintJobs((prev) =>
+      prev.map((job, i) =>
+        i === jobIndex
+          ? {
+              ...job,
+              filaments: job.filaments.map((pf, fi) =>
+                fi === filamentIndex ? { ...pf, ...updates } : pf
+              ),
+            }
+          : job
+      )
+    );
+  };
+
   const saveProductCost = async () => {
     if (!costProductId) {
       toast.error('Sélectionnez un produit');
@@ -191,15 +396,22 @@ export function ProduitsTab() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           productId: costProductId,
-          filamentWeight: costFilamentWeight,
-          filamentId: costFilamentId || null,
-          printTime: costPrintTime,
-          machineId: costMachineId || null,
           packagingCost: costPackaging,
           gadgetCost: costGadget,
           electricityCost: costElectricity,
           marginPercent: costMargin,
           notes: costNotes || null,
+          printJobs: costPrintJobs.map((job) => ({
+            name: job.name,
+            printTime: job.printTime,
+            machineId: job.machineId || null,
+            source3mf: job.source3mf || null,
+            filaments: job.filaments.map((pf) => ({
+              filamentId: pf.filamentId || null,
+              weight: pf.weight,
+              amsSlot: pf.amsSlot,
+            })),
+          })),
         }),
       });
       if (!res.ok) {
@@ -219,15 +431,25 @@ export function ProduitsTab() {
 
   const resetCostForm = () => {
     setCostProductId(null);
-    setCostFilamentWeight(0);
-    setCostFilamentId(null);
-    setCostPrintTime(0);
-    setCostMachineId(null);
+    setCostPrintJobs([
+      { name: 'Pièce 1', printTime: 0, machineId: null, source3mf: null, filaments: [{ filamentId: null, weight: 0, amsSlot: null }], expanded: true },
+    ]);
     setCostPackaging(0);
     setCostGadget(0);
     setCostElectricity(0);
     setCostMargin(50);
     setCostNotes('');
+  };
+
+  const deleteProductCost = async (id: number) => {
+    try {
+      const res = await fetch(`/api/stock/product-costs/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error();
+      toast.success('Coût supprimé');
+      fetchData();
+    } catch {
+      toast.error('Erreur de suppression');
+    }
   };
 
   const filteredProducts = products.filter((p) => {
@@ -253,6 +475,23 @@ export function ProduitsTab() {
 
   return (
     <div className="p-4 space-y-4">
+      {/* Hidden file input for .3MF import */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".3mf"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file && importingJobIndex !== null) {
+            handle3mfImport(file, importingJobIndex);
+          }
+          // Reset input
+          e.target.value = '';
+          setImportingJobIndex(null);
+        }}
+      />
+
       {/* Sub-tabs */}
       <div className="flex items-center gap-2">
         <button
@@ -337,24 +576,15 @@ export function ProduitsTab() {
                 <Card key={p.id} className="bg-slate-800/80 border-slate-700 text-white">
                   <CardContent className="p-3">
                     <div className="flex items-center gap-3">
-                      {/* Product Image */}
                       <div className="w-12 h-12 rounded-lg bg-slate-700 shrink-0 overflow-hidden">
                         {p.img && (
-                          <img
-                            src={p.img}
-                            alt={p.name}
-                            className="w-full h-full object-cover"
-                          />
+                          <img src={p.img} alt={p.name} className="w-full h-full object-cover" />
                         )}
                       </div>
-
-                      {/* Info */}
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">{p.name}</p>
                         <p className="text-xs text-slate-400">{formatPrice(p.price)}</p>
                       </div>
-
-                      {/* Stock Controls */}
                       <div className="flex items-center gap-2">
                         {p.stock === 0 ? (
                           <Badge variant="destructive" className="text-xs">Épuisé</Badge>
@@ -435,76 +665,195 @@ export function ProduitsTab() {
                   </Select>
                 </div>
 
-                {/* Filament */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label className="text-slate-300 text-xs">Poids filament (g)</Label>
-                    <Input
-                      type="number"
-                      value={costFilamentWeight}
-                      onChange={(e) => setCostFilamentWeight(Number(e.target.value))}
-                      className="bg-slate-700 border-slate-600 text-white mt-1"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-slate-300 text-xs">Bobine</Label>
-                    <Select
-                      value={costFilamentId?.toString() || ''}
-                      onValueChange={(v) => setCostFilamentId(Number(v) || null)}
+                {/* Print Jobs Section */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-slate-300 text-sm font-semibold">
+                      Travaux d&apos;impression ({costPrintJobs.length})
+                    </Label>
+                    <Button
+                      onClick={addPrintJob}
+                      size="sm"
+                      variant="outline"
+                      className="border-amber-500/50 text-amber-400 hover:bg-amber-500/10 text-xs h-7"
                     >
-                      <SelectTrigger className="bg-slate-700 border-slate-600 text-white mt-1 w-full">
-                        <SelectValue placeholder="Choisir" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-slate-800 border-slate-700 max-h-48">
-                        {filaments.map((f) => (
-                          <SelectItem key={f.id} value={f.id.toString()} className="text-slate-200">
-                            <span className="flex items-center gap-1.5">
-                              <span
-                                className="w-2.5 h-2.5 rounded-full inline-block"
-                                style={{ backgroundColor: f.colorHex }}
+                      <Plus className="w-3 h-3 mr-1" />
+                      Ajouter pièce
+                    </Button>
+                  </div>
+
+                  {costPrintJobs.map((job, jobIndex) => (
+                    <div
+                      key={jobIndex}
+                      className="bg-slate-900/80 rounded-lg border border-slate-700 overflow-hidden"
+                    >
+                      {/* Job Header */}
+                      <div
+                        className="flex items-center gap-2 p-3 cursor-pointer"
+                        onClick={() => updatePrintJob(jobIndex, { expanded: !job.expanded })}
+                      >
+                        <FileBox className="w-4 h-4 text-amber-400 shrink-0" />
+                        <Input
+                          value={job.name}
+                          onChange={(e) => updatePrintJob(jobIndex, { name: e.target.value })}
+                          onClick={(e) => e.stopPropagation()}
+                          className="bg-transparent border-none text-sm text-white p-0 h-auto focus:ring-0 focus:outline-none flex-1"
+                          placeholder="Nom de la pièce"
+                        />
+                        {job.source3mf && (
+                          <Badge className="text-[10px] bg-blue-500/20 text-blue-400 border-blue-500/30 shrink-0">
+                            3MF
+                          </Badge>
+                        )}
+                        {job.expanded ? (
+                          <ChevronUp className="w-4 h-4 text-slate-500" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 text-slate-500" />
+                        )}
+                      </div>
+
+                      {/* Job Content (collapsible) */}
+                      {job.expanded && (
+                        <div className="px-3 pb-3 space-y-3 border-t border-slate-700/50 pt-3">
+                          {/* Import .3MF button */}
+                          <button
+                            onClick={() => {
+                              setImportingJobIndex(jobIndex);
+                              fileInputRef.current?.click();
+                            }}
+                            disabled={parsing3mf}
+                            className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/30 text-blue-400 text-sm font-medium transition-colors disabled:opacity-50"
+                          >
+                            <Upload className="w-4 h-4" />
+                            {parsing3mf && importingJobIndex === jobIndex
+                              ? 'Analyse en cours...'
+                              : 'Importer fichier .3MF'}
+                          </button>
+                          <p className="text-[10px] text-slate-500 text-center -mt-2">
+                            Exportez depuis Bambu Studio après découpage. Le fichier n&apos;est jamais stocké.
+                          </p>
+
+                          {/* Print Time & Machine */}
+                          <div className="grid grid-cols-2 gap-3">
+                            <div>
+                              <Label className="text-slate-300 text-xs">Temps (h)</Label>
+                              <Input
+                                type="number"
+                                step="0.1"
+                                value={job.printTime}
+                                onChange={(e) => updatePrintJob(jobIndex, { printTime: Number(e.target.value) })}
+                                className="bg-slate-700 border-slate-600 text-white mt-1"
                               />
-                              {f.color} ({f.type})
-                            </span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                            </div>
+                            <div>
+                              <Label className="text-slate-300 text-xs">Machine</Label>
+                              <Select
+                                value={job.machineId?.toString() || ''}
+                                onValueChange={(v) => updatePrintJob(jobIndex, { machineId: Number(v) || null })}
+                              >
+                                <SelectTrigger className="bg-slate-700 border-slate-600 text-white mt-1 w-full">
+                                  <SelectValue placeholder="Choisir" />
+                                </SelectTrigger>
+                                <SelectContent className="bg-slate-800 border-slate-700">
+                                  {machines.map((m) => (
+                                    <SelectItem key={m.id} value={m.id.toString()} className="text-slate-200">
+                                      {m.name}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          </div>
+
+                          {/* Filaments for this job */}
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                              <Label className="text-slate-300 text-xs flex items-center gap-1.5">
+                                <Palette className="w-3 h-3" />
+                                Filaments ({job.filaments.length})
+                              </Label>
+                              <button
+                                onClick={() => addFilamentToJob(jobIndex)}
+                                className="text-xs text-amber-400 hover:text-amber-300 flex items-center gap-1"
+                              >
+                                <Plus className="w-3 h-3" />
+                                Couleur AMS
+                              </button>
+                            </div>
+
+                            {job.filaments.map((pf, filIndex) => (
+                              <div key={filIndex} className="flex items-center gap-2">
+                                {/* AMS indicator */}
+                                {pf.amsSlot !== null && (
+                                  <Badge className="text-[10px] bg-purple-500/20 text-purple-400 border-purple-500/30 shrink-0">
+                                    AMS {pf.amsSlot}
+                                  </Badge>
+                                )}
+
+                                {/* Filament select */}
+                                <Select
+                                  value={pf.filamentId?.toString() || ''}
+                                  onValueChange={(v) => updateFilamentInJob(jobIndex, filIndex, { filamentId: Number(v) || null })}
+                                >
+                                  <SelectTrigger className="bg-slate-700 border-slate-600 text-white h-8 text-xs flex-1">
+                                    <SelectValue placeholder="Bobine" />
+                                  </SelectTrigger>
+                                  <SelectContent className="bg-slate-800 border-slate-700 max-h-48">
+                                    {filaments.map((f) => (
+                                      <SelectItem key={f.id} value={f.id.toString()} className="text-slate-200 text-xs">
+                                        <span className="flex items-center gap-1.5">
+                                          <span
+                                            className="w-2.5 h-2.5 rounded-full inline-block shrink-0"
+                                            style={{ backgroundColor: f.colorHex }}
+                                          />
+                                          {f.color} ({f.type})
+                                        </span>
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+
+                                {/* Weight input */}
+                                <div className="relative w-20">
+                                  <Input
+                                    type="number"
+                                    value={pf.weight}
+                                    onChange={(e) => updateFilamentInJob(jobIndex, filIndex, { weight: Number(e.target.value) })}
+                                    className="bg-slate-700 border-slate-600 text-white h-8 text-xs pr-5"
+                                  />
+                                  <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-500">g</span>
+                                </div>
+
+                                {/* Remove filament button */}
+                                {job.filaments.length > 1 && (
+                                  <button
+                                    onClick={() => removeFilamentFromJob(jobIndex, filIndex)}
+                                    className="w-6 h-6 flex items-center justify-center rounded text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                                  >
+                                    <X className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+
+                          {/* Delete job button */}
+                          {costPrintJobs.length > 1 && (
+                            <button
+                              onClick={() => removePrintJob(jobIndex)}
+                              className="flex items-center gap-1.5 text-xs text-red-400 hover:text-red-300 transition-colors mt-1"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              Supprimer cette pièce
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
 
-                {/* Print Time & Machine */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label className="text-slate-300 text-xs">Temps impression (h)</Label>
-                    <Input
-                      type="number"
-                      step="0.1"
-                      value={costPrintTime}
-                      onChange={(e) => setCostPrintTime(Number(e.target.value))}
-                      className="bg-slate-700 border-slate-600 text-white mt-1"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-slate-300 text-xs">Machine</Label>
-                    <Select
-                      value={costMachineId?.toString() || ''}
-                      onValueChange={(v) => setCostMachineId(Number(v) || null)}
-                    >
-                      <SelectTrigger className="bg-slate-700 border-slate-600 text-white mt-1 w-full">
-                        <SelectValue placeholder="Choisir" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-slate-800 border-slate-700">
-                        {machines.map((m) => (
-                          <SelectItem key={m.id} value={m.id.toString()} className="text-slate-200">
-                            {m.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                {/* Costs */}
+                {/* Other Costs */}
                 <div className="grid grid-cols-3 gap-3">
                   <div>
                     <Label className="text-slate-300 text-xs">Emballage (TND)</Label>
@@ -575,20 +924,20 @@ export function ProduitsTab() {
                   </h4>
                   <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
                     <span className="text-slate-400">Coût filament:</span>
-                    <span className="text-slate-300 text-right">{formatTND(filamentCostMillimes)}</span>
+                    <span className="text-slate-300 text-right">{formatTND(totals.totalFilamentCost)}</span>
                     <span className="text-slate-400">Coût machine:</span>
-                    <span className="text-slate-300 text-right">{formatTND(machineCostMillimes)}</span>
+                    <span className="text-slate-300 text-right">{formatTND(totals.totalMachineCost)}</span>
                     <span className="text-slate-400">Emballage:</span>
-                    <span className="text-slate-300 text-right">{formatTND(packagingCostMillimes)}</span>
+                    <span className="text-slate-300 text-right">{formatTND(totals.packagingCostMillimes)}</span>
                     <span className="text-slate-400">Gadget:</span>
-                    <span className="text-slate-300 text-right">{formatTND(gadgetCostMillimes)}</span>
+                    <span className="text-slate-300 text-right">{formatTND(totals.gadgetCostMillimes)}</span>
                     <span className="text-slate-400">Électricité:</span>
-                    <span className="text-slate-300 text-right">{formatTND(electricityCostMillimes)}</span>
+                    <span className="text-slate-300 text-right">{formatTND(totals.electricityCostMillimes)}</span>
                     <div className="col-span-2 border-t border-slate-700 my-1" />
                     <span className="text-slate-300 font-semibold">Coût total:</span>
-                    <span className="text-white font-bold text-right">{formatTND(totalCostMillimes)}</span>
+                    <span className="text-white font-bold text-right">{formatTND(totals.totalCostMillimes)}</span>
                     <span className="text-slate-300 font-semibold">Prix suggéré:</span>
-                    <span className="text-emerald-400 font-bold text-right">{formatTND(suggestedPriceMillimes)}</span>
+                    <span className="text-emerald-400 font-bold text-right">{formatTND(totals.suggestedPriceMillimes)}</span>
                   </div>
                 </div>
 
@@ -639,28 +988,57 @@ export function ProduitsTab() {
               productCosts.map((pc) => (
                 <Card key={pc.id} className="bg-slate-800/80 border-slate-700 text-white">
                   <CardContent className="p-3">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium truncate">{pc.productName}</p>
-                        <div className="flex items-center gap-2 mt-1">
-                          {pc.filamentColor && (
-                            <span className="text-xs text-slate-400">
-                              🧵 {pc.filamentColor} ({pc.filamentWeight}g)
-                            </span>
-                          )}
-                          {pc.machineName && (
-                            <span className="text-xs text-slate-400">
-                              🖨️ {pc.machineName} ({pc.printTime}h)
-                            </span>
-                          )}
+
+                        {/* Print jobs summary */}
+                        <div className="mt-1.5 space-y-1">
+                          {pc.printJobs.map((pj, pji) => (
+                            <div key={pji} className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-xs text-slate-500">
+                                {pj.name || `Pièce ${pji + 1}`}:
+                              </span>
+                              {pj.machineName && (
+                                <span className="text-xs text-slate-400">
+                                  🖨️ {pj.machineName} ({pj.printTime}h)
+                                </span>
+                              )}
+                              {pj.filaments.map((pf, fi) => (
+                                <span key={fi} className="flex items-center gap-0.5 text-xs text-slate-400">
+                                  {pf.filamentColorHex && (
+                                    <span
+                                      className="w-2 h-2 rounded-full inline-block"
+                                      style={{ backgroundColor: pf.filamentColorHex || '#999' }}
+                                    />
+                                  )}
+                                  {pf.filamentColor || '?'} {pf.weight}g
+                                  {pf.amsSlot !== null && (
+                                    <span className="text-purple-400">AMS{pf.amsSlot}</span>
+                                  )}
+                                </span>
+                              ))}
+                            </div>
+                          ))}
                         </div>
+
+                        {pc.notes && (
+                          <p className="text-[10px] text-slate-500 mt-1 truncate">{pc.notes}</p>
+                        )}
                       </div>
-                      <div className="text-right shrink-0 ml-3">
+
+                      <div className="text-right shrink-0">
                         <p className="text-xs text-slate-400">Coût: {formatTND(pc.totalCost)}</p>
                         <p className="text-sm font-bold text-emerald-400">
                           {formatTND(pc.suggestedPrice)}
                         </p>
                         <p className="text-[10px] text-slate-500">Marge: {pc.marginPercent}%</p>
+                        <button
+                          onClick={() => deleteProductCost(pc.id)}
+                          className="text-[10px] text-red-400/60 hover:text-red-400 mt-1 transition-colors"
+                        >
+                          Supprimer
+                        </button>
                       </div>
                     </div>
                   </CardContent>

@@ -1,6 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 
+interface PrintJobInput {
+  id?: number;
+  name: string;
+  printTime: number;
+  machineId?: number | null;
+  source3mf?: string | null;
+  filaments: {
+    id?: number;
+    filamentId?: number | null;
+    weight: number;
+    amsSlot?: number | null;
+  }[];
+}
+
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -13,102 +27,128 @@ export async function PUT(
     }
 
     const body = await request.json();
-    const { productId, filamentWeight, filamentId, printTime, machineId, packagingCost, gadgetCost, electricityCost, marginPercent, notes } = body;
+    const { productId, packagingCost, gadgetCost, electricityCost, marginPercent, notes, printJobs } = body as {
+      productId?: number;
+      packagingCost?: number;
+      gadgetCost?: number;
+      electricityCost?: number;
+      marginPercent?: number;
+      notes?: string;
+      printJobs?: PrintJobInput[];
+    };
 
-    // If productId changes, verify it exists
-    if (productId !== undefined) {
-      const product = await db.product.findUnique({ where: { id: productId } });
-      if (!product) {
-        return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+    const current = await db.productCost.findUnique({
+      where: { id: numericId },
+      include: {
+        printJobs: { include: { filaments: true } },
+      },
+    });
+
+    if (!current) {
+      return NextResponse.json({ error: 'Product cost not found' }, { status: 404 });
+    }
+
+    const effectiveProductId = productId ?? current.productId;
+    const effectivePackagingCost = packagingCost !== undefined ? Math.round(packagingCost * 1000) : current.packagingCost;
+    const effectiveGadgetCost = gadgetCost !== undefined ? Math.round(gadgetCost * 1000) : current.gadgetCost;
+    const effectiveElectricityCost = electricityCost !== undefined ? Math.round(electricityCost * 1000) : current.electricityCost;
+    const effectiveMarginPercent = marginPercent ?? current.marginPercent;
+
+    // If printJobs provided, recalculate everything
+    let totalFilamentCost = 0;
+    let totalMachineCost = 0;
+
+    if (printJobs && printJobs.length > 0) {
+      for (const job of printJobs) {
+        if (job.machineId) {
+          const machine = await db.machine.findUnique({ where: { id: job.machineId } });
+          if (machine) {
+            totalMachineCost += Math.round(job.printTime * machine.hourlyRate);
+          }
+        }
+
+        for (const pf of job.filaments) {
+          if (pf.filamentId) {
+            const filament = await db.filament.findUnique({ where: { id: pf.filamentId } });
+            if (filament && filament.weightTotal > 0) {
+              totalFilamentCost += Math.round((pf.weight / filament.weightTotal) * filament.price);
+            }
+          }
+        }
+      }
+    } else {
+      // Keep existing calculations if no print jobs changed
+      // Recalculate from existing data
+      for (const existingJob of current.printJobs) {
+        if (existingJob.machineId) {
+          const machine = await db.machine.findUnique({ where: { id: existingJob.machineId } });
+          if (machine) {
+            totalMachineCost += Math.round(existingJob.printTime * machine.hourlyRate);
+          }
+        }
+        for (const existingPf of existingJob.filaments) {
+          if (existingPf.filamentId) {
+            const filament = await db.filament.findUnique({ where: { id: existingPf.filamentId } });
+            if (filament && filament.weightTotal > 0) {
+              totalFilamentCost += Math.round((existingPf.weight / filament.weightTotal) * filament.price);
+            }
+          }
+        }
       }
     }
 
-    const data: Record<string, unknown> = {};
-    if (productId !== undefined) data.productId = productId;
-    if (filamentWeight !== undefined) data.filamentWeight = filamentWeight;
-    if (filamentId !== undefined) data.filamentId = filamentId || null;
-    if (printTime !== undefined) data.printTime = printTime;
-    if (machineId !== undefined) data.machineId = machineId || null;
-    if (notes !== undefined) data.notes = notes || null;
+    const totalCost = totalFilamentCost + totalMachineCost + effectivePackagingCost + effectiveGadgetCost + effectiveElectricityCost;
+    const suggestedPrice = Math.round(totalCost * (1 + effectiveMarginPercent / 100));
 
-    // Convert TND costs to millimes
-    if (packagingCost !== undefined) data.packagingCost = Math.round(packagingCost * 1000);
-    if (gadgetCost !== undefined) data.gadgetCost = Math.round(gadgetCost * 1000);
-    if (electricityCost !== undefined) data.electricityCost = Math.round(electricityCost * 1000);
-    if (marginPercent !== undefined) data.marginPercent = marginPercent;
-
-    // Re-calculate auto fields if any cost component changed
-    const needsRecalc = filamentWeight !== undefined || filamentId !== undefined ||
-      printTime !== undefined || machineId !== undefined ||
-      packagingCost !== undefined || gadgetCost !== undefined ||
-      electricityCost !== undefined || marginPercent !== undefined;
-
-    if (needsRecalc) {
-      // Get current record for base values
-      const current = await db.productCost.findUnique({ where: { id: numericId } });
-      if (!current) {
-        return NextResponse.json({ error: 'Product cost not found' }, { status: 404 });
-      }
-
-      const effectiveFilamentWeight = filamentWeight ?? current.filamentWeight;
-      const effectiveFilamentId = filamentId ?? current.filamentId;
-      const effectivePrintTime = printTime ?? current.printTime;
-      const effectiveMachineId = machineId ?? current.machineId;
-      const effectivePackagingCost = packagingCost !== undefined ? Math.round(packagingCost * 1000) : current.packagingCost;
-      const effectiveGadgetCost = gadgetCost !== undefined ? Math.round(gadgetCost * 1000) : current.gadgetCost;
-      const effectiveElectricityCost = electricityCost !== undefined ? Math.round(electricityCost * 1000) : current.electricityCost;
-      const effectiveMarginPercent = marginPercent ?? current.marginPercent;
-
-      // Calculate filament cost
-      let filamentCost = 0;
-      if (effectiveFilamentId) {
-        const filament = await db.filament.findUnique({ where: { id: effectiveFilamentId } });
-        if (filament && filament.weightTotal > 0) {
-          filamentCost = Math.round((effectiveFilamentWeight / filament.weightTotal) * filament.price);
-        }
-      }
-
-      // Calculate machine cost
-      let machineCost = 0;
-      if (effectiveMachineId) {
-        const machine = await db.machine.findUnique({ where: { id: effectiveMachineId } });
-        if (machine) {
-          machineCost = Math.round(effectivePrintTime * machine.hourlyRate);
-        }
-      }
-
-      const totalCost = filamentCost + machineCost + effectivePackagingCost + effectiveGadgetCost + effectiveElectricityCost;
-      const suggestedPrice = Math.round(totalCost * (1 + effectiveMarginPercent / 100));
-
-      data.totalCost = totalCost;
-      data.suggestedPrice = suggestedPrice;
+    // Delete existing print jobs and recreate (simplest approach for updates)
+    if (printJobs) {
+      await db.printFilament.deleteMany({
+        where: { printJob: { productCostId: numericId } },
+      });
+      await db.printJob.deleteMany({
+        where: { productCostId: numericId },
+      });
     }
 
     const productCost = await db.productCost.update({
       where: { id: numericId },
-      data,
+      data: {
+        productId: effectiveProductId,
+        packagingCost: effectivePackagingCost,
+        gadgetCost: effectiveGadgetCost,
+        electricityCost: effectiveElectricityCost,
+        marginPercent: effectiveMarginPercent,
+        totalCost,
+        suggestedPrice,
+        notes: notes !== undefined ? (notes || null) : current.notes,
+        ...(printJobs ? {
+          printJobs: {
+            create: printJobs.map((job) => ({
+              name: job.name || '',
+              printTime: job.printTime ?? 0,
+              machineId: job.machineId || null,
+              source3mf: job.source3mf || null,
+              filaments: {
+                create: (job.filaments || []).map((pf) => ({
+                  filamentId: pf.filamentId || null,
+                  weight: pf.weight ?? 0,
+                  amsSlot: pf.amsSlot ?? null,
+                })),
+              },
+            })),
+          },
+        } : {}),
+      },
+      include: {
+        printJobs: {
+          include: {
+            filaments: true,
+          },
+        },
+      },
     });
 
-    // Re-calculate filament/machine cost for response (not stored in DB)
-    let responseFilamentCost = 0;
-    let responseMachineCost = 0;
-    const finalFilamentId = productCost.filamentId;
-    const finalMachineId = productCost.machineId;
-
-    if (finalFilamentId) {
-      const filament = await db.filament.findUnique({ where: { id: finalFilamentId } });
-      if (filament && filament.weightTotal > 0) {
-        responseFilamentCost = Math.round((productCost.filamentWeight / filament.weightTotal) * filament.price);
-      }
-    }
-    if (finalMachineId) {
-      const machine = await db.machine.findUnique({ where: { id: finalMachineId } });
-      if (machine) {
-        responseMachineCost = Math.round(productCost.printTime * machine.hourlyRate);
-      }
-    }
-
-    return NextResponse.json({ ...productCost, filamentCost: responseFilamentCost, machineCost: responseMachineCost });
+    return NextResponse.json({ ...productCost, totalFilamentCost, totalMachineCost });
   } catch (error) {
     console.error('Error updating product cost:', error);
     return NextResponse.json({ error: 'Failed to update product cost' }, { status: 400 });
@@ -126,6 +166,7 @@ export async function DELETE(
       return NextResponse.json({ error: 'Invalid ID' }, { status: 400 });
     }
 
+    // Cascade delete will handle print jobs and filaments
     await db.productCost.delete({ where: { id: numericId } });
     return NextResponse.json({ success: true });
   } catch (error) {

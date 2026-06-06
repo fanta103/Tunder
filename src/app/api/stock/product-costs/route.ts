@@ -1,27 +1,83 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 
+interface PrintJobInput {
+  name: string;
+  printTime: number;
+  machineId?: number | null;
+  source3mf?: string | null;
+  filaments: {
+    filamentId?: number | null;
+    weight: number;
+    amsSlot?: number | null;
+  }[];
+}
+
 export async function GET() {
   try {
     const productCosts = await db.productCost.findMany({
       orderBy: { createdAt: 'desc' },
+      include: {
+        printJobs: {
+          orderBy: { createdAt: 'asc' },
+          include: {
+            filaments: true,
+          },
+        },
+      },
     });
 
-    // Enrich with product name, filament color, machine name
+    // Enrich with product name
     const enriched = await Promise.all(
       productCosts.map(async (pc) => {
-        const [product, filament, machine] = await Promise.all([
-          db.product.findUnique({ where: { id: pc.productId }, select: { id: true, name: true } }),
-          pc.filamentId ? db.filament.findUnique({ where: { id: pc.filamentId }, select: { id: true, color: true, colorHex: true } }) : null,
-          pc.machineId ? db.machine.findUnique({ where: { id: pc.machineId }, select: { id: true, name: true } }) : null,
-        ]);
+        const product = await db.product.findUnique({
+          where: { id: pc.productId },
+          select: { id: true, name: true, price: true },
+        });
+
+        // Enrich filament names
+        const enrichedPrintJobs = await Promise.all(
+          pc.printJobs.map(async (pj) => {
+            const enrichedFilaments = await Promise.all(
+              pj.filaments.map(async (pf) => {
+                if (pf.filamentId) {
+                  const filament = await db.filament.findUnique({
+                    where: { id: pf.filamentId },
+                    select: { id: true, color: true, colorHex: true, type: true },
+                  });
+                  return {
+                    ...pf,
+                    filamentColor: filament?.color || null,
+                    filamentColorHex: filament?.colorHex || null,
+                    filamentType: filament?.type || null,
+                  };
+                }
+                return { ...pf, filamentColor: null, filamentColorHex: null, filamentType: null };
+              })
+            );
+
+            let machineName: string | null = null;
+            if (pj.machineId) {
+              const machine = await db.machine.findUnique({
+                where: { id: pj.machineId },
+                select: { name: true },
+              });
+              machineName = machine?.name || null;
+            }
+
+            return {
+              ...pj,
+              machineName,
+              filaments: enrichedFilaments,
+            };
+          })
+        );
 
         return {
           ...pc,
           productName: product?.name || 'Unknown Product',
-          filamentColor: filament?.color || null,
-          filamentColorHex: filament?.colorHex || null,
-          machineName: machine?.name || null,
+          productPrice: product?.price || 0,
+          printJobs: enrichedPrintJobs,
         };
       })
     );
@@ -36,62 +92,67 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { productId, filamentWeight, filamentId, printTime, machineId, packagingCost, gadgetCost, electricityCost, marginPercent, notes } = body;
+    const { productId, packagingCost, gadgetCost, electricityCost, marginPercent, notes, printJobs } = body as {
+      productId: number;
+      packagingCost?: number;
+      gadgetCost?: number;
+      electricityCost?: number;
+      marginPercent?: number;
+      notes?: string;
+      printJobs: PrintJobInput[];
+    };
 
     if (!productId || typeof productId !== 'number') {
-      return NextResponse.json({ error: 'productId is required' }, { status: 400 });
+      return NextResponse.json({ error: 'productId est requis' }, { status: 400 });
     }
 
     // Verify product exists
     const product = await db.product.findUnique({ where: { id: productId } });
     if (!product) {
-      return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Produit non trouvé' }, { status: 404 });
+    }
+
+    if (!printJobs || printJobs.length === 0) {
+      return NextResponse.json({ error: 'Au moins un travail d\'impression est requis' }, { status: 400 });
     }
 
     // Convert TND costs to millimes
-    const packagingCostMillimes = packagingCost !== undefined ? Math.round(packagingCost * 1000) : 0;
-    const gadgetCostMillimes = gadgetCost !== undefined ? Math.round(gadgetCost * 1000) : 0;
-    const electricityCostMillimes = electricityCost !== undefined ? Math.round(electricityCost * 1000) : 0;
-
-    const filamentWeightVal = filamentWeight ?? 0;
-    const printTimeVal = printTime ?? 0;
+    const packagingCostMillimes = packagingCost ? Math.round(packagingCost * 1000) : 0;
+    const gadgetCostMillimes = gadgetCost ? Math.round(gadgetCost * 1000) : 0;
+    const electricityCostMillimes = electricityCost ? Math.round(electricityCost * 1000) : 0;
     const marginPercentVal = marginPercent ?? 50;
 
-    // Auto-calculate filament cost
-    let filamentCost = 0;
-    if (filamentId) {
-      const filament = await db.filament.findUnique({ where: { id: filamentId } });
-      if (filament && filament.weightTotal > 0) {
-        // filamentCost = (filamentWeight / filament.weightTotal) * filament.price
-        // Both filament.price (millimes) and weightTotal (grams) are in DB units
-        filamentCost = Math.round((filamentWeightVal / filament.weightTotal) * filament.price);
+    // Calculate total cost from all print jobs
+    let totalFilamentCost = 0;
+    let totalMachineCost = 0;
+
+    for (const job of printJobs) {
+      // Machine cost for this job
+      if (job.machineId) {
+        const machine = await db.machine.findUnique({ where: { id: job.machineId } });
+        if (machine) {
+          totalMachineCost += Math.round(job.printTime * machine.hourlyRate);
+        }
+      }
+
+      // Filament costs for this job
+      for (const pf of job.filaments) {
+        if (pf.filamentId) {
+          const filament = await db.filament.findUnique({ where: { id: pf.filamentId } });
+          if (filament && filament.weightTotal > 0) {
+            totalFilamentCost += Math.round((pf.weight / filament.weightTotal) * filament.price);
+          }
+        }
       }
     }
 
-    // Auto-calculate machine cost
-    let machineCost = 0;
-    if (machineId) {
-      const machine = await db.machine.findUnique({ where: { id: machineId } });
-      if (machine) {
-        // machineCost = printTime * machine.hourlyRate
-        // Both printTime (hours) and hourlyRate (millimes per hour) are in DB units
-        machineCost = Math.round(printTimeVal * machine.hourlyRate);
-      }
-    }
-
-    // totalCost = filamentCost + machineCost + packagingCost + gadgetCost + electricityCost
-    const totalCost = filamentCost + machineCost + packagingCostMillimes + gadgetCostMillimes + electricityCostMillimes;
-
-    // suggestedPrice = totalCost * (1 + marginPercent / 100)
+    const totalCost = totalFilamentCost + totalMachineCost + packagingCostMillimes + gadgetCostMillimes + electricityCostMillimes;
     const suggestedPrice = Math.round(totalCost * (1 + marginPercentVal / 100));
 
+    // Create ProductCost with all print jobs and filament usages
     const productCost = await db.productCost.create({
       data: {
         productId,
-        filamentWeight: filamentWeightVal,
-        filamentId: filamentId || null,
-        printTime: printTimeVal,
-        machineId: machineId || null,
         packagingCost: packagingCostMillimes,
         gadgetCost: gadgetCostMillimes,
         electricityCost: electricityCostMillimes,
@@ -99,10 +160,32 @@ export async function POST(request: NextRequest) {
         totalCost,
         suggestedPrice,
         notes: notes || null,
+        printJobs: {
+          create: printJobs.map((job) => ({
+            name: job.name || '',
+            printTime: job.printTime ?? 0,
+            machineId: job.machineId || null,
+            source3mf: job.source3mf || null,
+            filaments: {
+              create: (job.filaments || []).map((pf) => ({
+                filamentId: pf.filamentId || null,
+                weight: pf.weight ?? 0,
+                amsSlot: pf.amsSlot ?? null,
+              })),
+            },
+          })),
+        },
+      },
+      include: {
+        printJobs: {
+          include: {
+            filaments: true,
+          },
+        },
       },
     });
 
-    return NextResponse.json({ ...productCost, filamentCost, machineCost }, { status: 201 });
+    return NextResponse.json({ ...productCost, totalFilamentCost, totalMachineCost }, { status: 201 });
   } catch (error) {
     console.error('Error creating product cost:', error);
     return NextResponse.json({ error: 'Failed to create product cost' }, { status: 400 });
