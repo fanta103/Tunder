@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thunder 3D — Premium & Zen (Refined)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --cream: #faf8f5; --cream2: #f3efe9; --cream3: #ebe5db; --cream4: #e2dbd0;
+    --text: #1a1714; --text2: #5c564e; --text3: #9a9288; --text4: #c4bdb3;
+    --amber: #c8956c; --amber2: #b07d54; --amber3: #e8c9a8; --amber4: #f5e6d3;
+    --dark: #1a1714; --dark2: #2a2520; --dark3: #3a3430;
+    --red: #c0392b; --red2: #e74c3c; --red-light: #fdf2f0;
+    --green: #27ae60; --green2: #2ecc71; --green-light: #f0fdf4;
+    --radius: 12px; --radius-lg: 20px;
+  }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Inter', sans-serif; background: var(--cream); color: var(--text); overflow-x: hidden; line-height: 1.6; }
+  img { display: block; }
+  a { text-decoration: none; color: inherit; }
+
+  /* === NAV === */
+  .nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: rgba(250,248,245,0.85); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); border-bottom: 1px solid var(--cream3); }
+  .nav-inner { max-width: 1280px; margin: 0 auto; padding: 0 32px; height: 68px; display: flex; align-items: center; justify-content: space-between; }
+  .logo { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .logo-bolt { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; background: var(--amber); border-radius: 8px; }
+  .logo-bolt svg { width: 16px; height: 16px; fill: white; }
+  .nav-links { display: flex; gap: 32px; }
+  .nav-links a { color: var(--text2); font-size: 13px; font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase; transition: color 0.3s; position: relative; }
+  .nav-links a::after { content: ''; position: absolute; bottom: -4px; left: 0; width: 0; height: 1.5px; background: var(--amber); transition: width 0.3s; }
+  .nav-links a:hover { color: var(--amber); }
+  .nav-links a:hover::after { width: 100%; }
+  .nav-right { display: flex; align-items: center; gap: 16px; }
+  .nav-search { width: 20px; height: 20px; color: var(--text3); cursor: pointer; transition: color 0.2s; }
+  .nav-search:hover { color: var(--amber); }
+  .nav-cart-btn { display: flex; align-items: center; gap: 6px; background: var(--dark); color: var(--cream); padding: 8px 16px; border-radius: 50px; border: none; font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.3s; }
+  .nav-cart-btn:hover { background: var(--amber2); }
+  .nav-cart-count { background: var(--amber); color: white; font-size: 10px; font-weight: 700; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .lang-toggle { background: none; border: 1px solid var(--cream3); padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; color: var(--text2); transition: all 0.2s; }
+  .lang-toggle:hover { border-color: var(--amber); color: var(--amber); }
+
+  /* === HERO === */
+  .hero { padding: 100px 32px 60px; max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; min-height: 85vh; }
+  .hero-content { position: relative; }
+  .hero-overline { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: 3.5px; text-transform: uppercase; color: var(--amber); margin-bottom: 20px; font-weight: 600; }
+  .hero-overline-line { width: 32px; height: 1.5px; background: var(--amber); }
+  .hero-title { font-family: 'Playfair Display', serif; font-size: clamp(32px, 4.5vw, 52px); font-weight: 500; line-height: 1.15; margin-bottom: 20px; color: var(--dark); }
+  .hero-title em { font-style: italic; color: var(--amber); }
+  .hero-desc { font-size: 15px; line-height: 1.8; color: var(--text2); margin-bottom: 32px; max-width: 420px; }
+  .hero-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn-primary { background: var(--dark); color: var(--cream); padding: 14px 32px; border: none; font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; letter-spacing: 0.5px; transition: all 0.3s; display: inline-flex; align-items: center; gap: 8px; }
+  .btn-primary:hover { background: var(--amber2); }
+  .btn-primary svg { width: 16px; height: 16px; }
+  .btn-outline { background: transparent; color: var(--text); padding: 14px 28px; border: 1.5px solid var(--cream3); font-family: inherit; font-size: 13px; font-weight: 400; cursor: pointer; letter-spacing: 0.3px; transition: all 0.3s; }
+  .btn-outline:hover { border-color: var(--amber); color: var(--amber); }
+  .hero-visual { position: relative; }
+  .hero-img-main { width: 100%; border-radius: var(--radius-lg); box-shadow: 0 40px 80px rgba(26,23,20,0.1); aspect-ratio: 4/5; object-fit: cover; }
+  .hero-float-card { position: absolute; background: white; border-radius: var(--radius); box-shadow: 0 8px 32px rgba(0,0,0,0.06); display: flex; align-items: center; gap: 12px; padding: 14px 18px; }
+  .hero-float-1 { bottom: 40px; left: -30px; }
+  .hero-float-2 { top: 30px; right: -20px; }
+  .float-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .float-icon svg { width: 18px; height: 18px; }
+  .float-icon.amber { background: var(--amber4); }
+  .float-icon.amber svg { fill: var(--amber2); }
+  .float-icon.green { background: var(--green-light); }
+  .float-icon.green svg { fill: var(--green); }
+  .float-text { font-size: 11px; color: var(--text3); line-height: 1.4; }
+  .float-text strong { color: var(--text); font-size: 13px; display: block; font-weight: 600; }
+
+  /* === FLASH BANNER === */
+  .flash-banner { background: linear-gradient(135deg, #c0392b 0%, #e74c3c 50%, #d35400 100%); padding: 18px 32px; text-align: center; color: white; position: relative; overflow: hidden; }
+  .flash-banner::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: repeating-linear-gradient(45deg, transparent, transparent 20px, rgba(255,255,255,0.03) 20px, rgba(255,255,255,0.03) 40px); pointer-events: none; }
+  .flash-inner { max-width: 1280px; margin: 0 auto; display: flex; align-items: center; justify-content: center; gap: 16px; position: relative; flex-wrap: wrap; }
+  .flash-pulse { width: 10px; height: 10px; background: #f1c40f; border-radius: 50%; animation: pulse 1.5s infinite; flex-shrink: 0; }
+  @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(1.3); } }
+  .flash-label { font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 4px; }
+  .flash-text { font-family: 'Playfair Display', serif; font-size: 17px; font-weight: 600; }
+  .flash-discount { font-size: 22px; font-weight: 800; color: #f1c40f; }
+  .flash-cta { background: white; color: var(--red); padding: 8px 20px; border: none; border-radius: 50px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.3s; letter-spacing: 0.5px; }
+  .flash-cta:hover { transform: scale(1.05); box-shadow: 0 4px 16px rgba(0,0,0,0.2); }
+
+  /* === CATEGORIES === */
+  .categories { padding: 72px 32px; max-width: 1280px; margin: 0 auto; }
+  .section-header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 36px; }
+  .section-overline { font-size: 11px; letter-spacing: 3.5px; text-transform: uppercase; color: var(--amber); margin-bottom: 8px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .section-overline-line { width: 24px; height: 1px; background: var(--amber); }
+  .section-title { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 500; }
+  .section-link { font-size: 13px; color: var(--amber2); font-weight: 500; display: flex; align-items: center; gap: 4px; transition: gap 0.3s; }
+  .section-link:hover { gap: 8px; }
+  .cat-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+  .cat-card { text-align: center; cursor: pointer; padding: 20px 8px; border-radius: var(--radius); transition: all 0.3s; border: 1px solid transparent; }
+  .cat-card:hover { background: white; border-color: var(--cream3); transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.04); }
+  .cat-icon-wrap { width: 56px; height: 56px; border-radius: 16px; background: var(--cream2); margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+  .cat-card:hover .cat-icon-wrap { background: var(--amber4); }
+  .cat-icon-wrap svg { width: 22px; height: 22px; stroke: var(--text2); stroke-width: 1.5; fill: none; transition: stroke 0.3s; }
+  .cat-card:hover .cat-icon-wrap svg { stroke: var(--amber2); }
+  .cat-name { font-size: 12px; font-weight: 600; color: var(--text2); letter-spacing: 0.3px; transition: color 0.3s; }
+  .cat-card:hover .cat-name { color: var(--amber2); }
+
+  /* === PACK SPECIALE === */
+  .pack-section { padding: 0 32px 72px; max-width: 1280px; margin: 0 auto; }
+  .pack-card { background: linear-gradient(135deg, var(--dark) 0%, #2d2520 100%); border-radius: var(--radius-lg); padding: 48px; display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; color: var(--cream); position: relative; overflow: hidden; }
+  .pack-card::before { content: ''; position: absolute; top: -100px; right: -100px; width: 300px; height: 300px; background: var(--amber); border-radius: 50%; filter: blur(140px); opacity: 0.12; pointer-events: none; }
+  .pack-badge { display: inline-flex; align-items: center; gap: 6px; background: var(--amber); color: white; font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; padding: 6px 14px; border-radius: 6px; margin-bottom: 16px; }
+  .pack-title { font-family: 'Playfair Display', serif; font-size: 30px; font-weight: 500; margin-bottom: 12px; line-height: 1.2; }
+  .pack-desc { font-size: 14px; color: #a09889; line-height: 1.7; margin-bottom: 24px; }
+  .pack-steps { display: flex; flex-direction: column; gap: 12px; margin-bottom: 28px; }
+  .pack-step { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--cream3); }
+  .pack-step-num { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--amber3); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--amber3); flex-shrink: 0; }
+  .pack-step strong { color: white; }
+  .pack-gift { background: rgba(200,149,108,0.1); border: 1px solid rgba(200,149,108,0.2); border-radius: var(--radius); padding: 16px; margin-bottom: 24px; }
+  .pack-gift-label { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--amber); margin-bottom: 8px; }
+  .pack-gift-options { display: flex; gap: 12px; }
+  .pack-gift-opt { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--cream3); cursor: pointer; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--dark3); transition: all 0.3s; }
+  .pack-gift-opt:hover { border-color: var(--amber); color: white; }
+  .pack-gift-opt svg { width: 16px; height: 16px; }
+  .pack-btn { background: var(--amber); color: white; padding: 14px 32px; border: none; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border-radius: 10px; transition: all 0.3s; display: inline-flex; align-items: center; gap: 8px; }
+  .pack-btn:hover { background: var(--amber2); transform: translateY(-2px); }
+  .pack-visual { display: flex; justify-content: center; align-items: center; position: relative; }
+  .pack-products { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .pack-prod { background: var(--dark2); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--dark3); transition: all 0.3s; }
+  .pack-prod:hover { transform: translateY(-4px); border-color: var(--amber3); }
+  .pack-prod img { width: 100%; aspect-ratio: 1/1; object-fit: cover; }
+  .pack-prod-name { padding: 8px 10px; font-size: 11px; font-weight: 500; color: var(--cream3); text-align: center; }
+  .pack-plus { display: flex; align-items: center; justify-content: center; background: var(--dark2); border-radius: var(--radius); border: 1.5px dashed var(--amber3); aspect-ratio: 1/1; min-height: 100px; }
+  .pack-plus svg { width: 24px; height: 24px; stroke: var(--amber3); }
+
+  /* === PRODUCTS === */
+  .products { padding: 0 32px 72px; max-width: 1280px; margin: 0 auto; }
+  .products-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 32px; flex-wrap: wrap; gap: 12px; }
+  .filter-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .filter-tab { padding: 8px 18px; border: 1px solid var(--cream3); border-radius: 50px; font-size: 12px; font-weight: 500; color: var(--text2); cursor: pointer; transition: all 0.3s; background: none; font-family: inherit; }
+  .filter-tab:hover, .filter-tab.active { background: var(--dark); color: var(--cream); border-color: var(--dark); }
+  .sort-select { padding: 8px 14px; border: 1px solid var(--cream3); border-radius: 8px; font-size: 12px; font-family: inherit; color: var(--text2); background: white; cursor: pointer; }
+  .products-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .pcard { background: white; border-radius: var(--radius-lg); overflow: hidden; cursor: pointer; transition: all 0.4s; border: 1px solid var(--cream3); }
+  .pcard:hover { transform: translateY(-6px); box-shadow: 0 20px 60px rgba(0,0,0,0.06); border-color: var(--amber3); }
+  .pcard-img { aspect-ratio: 1/1; overflow: hidden; background: var(--cream2); position: relative; }
+  .pcard-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s; }
+  .pcard:hover .pcard-img img { transform: scale(1.05); }
+  .pcard-badge { position: absolute; top: 12px; left: 12px; padding: 4px 10px; border-radius: 6px; font-size: 10px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; }
+  .badge-flash { background: var(--red); color: white; }
+  .badge-promo { background: var(--green); color: white; }
+  .badge-pop { background: var(--amber); color: white; }
+  .badge-new { background: var(--dark); color: var(--cream); }
+  .pcard-body { padding: 18px 20px; }
+  .pcard-cat { font-size: 10px; color: var(--amber2); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 4px; font-weight: 600; }
+  .pcard-name { font-family: 'Playfair Display', serif; font-size: 16px; font-weight: 500; margin-bottom: 10px; }
+  .pcard-bottom { display: flex; justify-content: space-between; align-items: center; }
+  .pcard-prices { display: flex; align-items: baseline; gap: 8px; }
+  .pcard-price { font-size: 17px; font-weight: 700; color: var(--amber2); }
+  .pcard-original { font-size: 13px; color: var(--text4); text-decoration: line-through; }
+  .pcard-add { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--cream3); background: white; cursor: pointer; font-size: 18px; color: var(--text2); transition: all 0.3s; display: flex; align-items: center; justify-content: center; }
+  .pcard-add:hover { background: var(--amber); color: white; border-color: var(--amber); }
+  .pcard-colors { display: flex; gap: 4px; margin-top: 10px; }
+  .pcard-color { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--cream3); cursor: pointer; transition: transform 0.2s; }
+  .pcard-color:hover { transform: scale(1.2); }
+
+  /* === REELS === */
+  .reels-section { padding: 0 32px 72px; max-width: 1280px; margin: 0 auto; }
+  .reels-scroll { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 8px; -webkit-overflow-scrolling: touch; scroll-snap-type: x mandatory; }
+  .reels-scroll::-webkit-scrollbar { height: 4px; }
+  .reels-scroll::-webkit-scrollbar-track { background: var(--cream2); border-radius: 2px; }
+  .reels-scroll::-webkit-scrollbar-thumb { background: var(--cream4); border-radius: 2px; }
+  .reel-card { min-width: 200px; scroll-snap-align: start; flex-shrink: 0; border-radius: var(--radius-lg); overflow: hidden; position: relative; cursor: pointer; transition: transform 0.3s; }
+  .reel-card:hover { transform: scale(1.03); }
+  .reel-card img { width: 100%; aspect-ratio: 9/16; object-fit: cover; }
+  .reel-play { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 48px; height: 48px; background: rgba(255,255,255,0.9); border-radius: 50%; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s; }
+  .reel-card:hover .reel-play { opacity: 1; }
+  .reel-play svg { width: 20px; height: 20px; fill: var(--dark); margin-left: 3px; }
+  .reel-label { position: absolute; bottom: 0; left: 0; right: 0; padding: 40px 14px 14px; background: linear-gradient(transparent, rgba(0,0,0,0.6)); color: white; }
+  .reel-label-text { font-size: 12px; font-weight: 600; }
+
+  /* === TESTIMONIALS === */
+  .testimonials { padding: 0 32px 72px; max-width: 1280px; margin: 0 auto; }
+  .testimonials-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .testi-card { background: white; border: 1px solid var(--cream3); border-radius: var(--radius-lg); padding: 28px; transition: all 0.3s; }
+  .testi-card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.04); }
+  .testi-stars { display: flex; gap: 2px; margin-bottom: 12px; }
+  .testi-star { color: var(--amber); font-size: 14px; }
+  .testi-text { font-size: 14px; color: var(--text2); line-height: 1.7; margin-bottom: 16px; font-style: italic; }
+  .testi-author { display: flex; align-items: center; gap: 10px; }
+  .testi-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--cream2); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--amber2); }
+  .testi-name { font-size: 13px; font-weight: 600; }
+  .testi-loc { font-size: 11px; color: var(--text3); }
+
+  /* === CONTACT === */
+  .contact { padding: 0 32px 72px; max-width: 1280px; margin: 0 auto; }
+  .contact-card { background: var(--dark); border-radius: var(--radius-lg); padding: 48px; display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; color: var(--cream); position: relative; overflow: hidden; }
+  .contact-card::before { content: ''; position: absolute; bottom: -80px; left: -80px; width: 250px; height: 250px; background: var(--amber); border-radius: 50%; filter: blur(120px); opacity: 0.1; pointer-events: none; }
+  .contact-title { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 500; margin-bottom: 12px; }
+  .contact-desc { font-size: 14px; color: #a09889; line-height: 1.7; margin-bottom: 24px; }
+  .contact-info { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+  .contact-info-item { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--cream3); }
+  .contact-info-item svg { width: 16px; height: 16px; stroke: var(--amber); flex-shrink: 0; }
+  .contact-form { display: flex; flex-direction: column; gap: 12px; }
+  .contact-input { padding: 14px 18px; border: 1px solid var(--dark3); border-radius: 10px; font-family: inherit; font-size: 13px; background: var(--dark2); color: var(--cream); outline: none; transition: border-color 0.3s; }
+  .contact-input:focus { border-color: var(--amber); }
+  .contact-input::placeholder { color: #6b635a; }
+  .contact-textarea { min-height: 80px; resize: vertical; }
+  .whatsapp-btn { background: #25d366; color: white; padding: 14px 24px; border: none; border-radius: 10px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: all 0.3s; }
+  .whatsapp-btn:hover { background: #20bd5a; transform: translateY(-2px); }
+  .whatsapp-btn svg { width: 20px; height: 20px; fill: white; }
+
+  /* === TRUST === */
+  .trust { padding: 72px 32px; max-width: 1280px; margin: 0 auto; border-top: 1px solid var(--cream3); }
+  .trust-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; text-align: center; }
+  .trust-item { padding: 20px; }
+  .trust-icon-wrap { width: 48px; height: 48px; border-radius: 14px; background: var(--cream2); margin: 0 auto 14px; display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+  .trust-item:hover .trust-icon-wrap { background: var(--amber4); }
+  .trust-icon-wrap svg { width: 22px; height: 22px; stroke: var(--amber2); fill: none; stroke-width: 1.5; }
+  .trust-title { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .trust-desc { font-size: 12px; color: var(--text3); line-height: 1.6; }
+
+  /* === FOOTER === */
+  .footer { background: var(--dark); color: var(--cream); padding: 56px 32px 28px; margin-top: 40px; }
+  .footer-inner { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 48px; }
+  .footer-logo { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 600; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .footer-brand { font-size: 13px; color: #8a827a; line-height: 1.7; max-width: 260px; }
+  .footer-col-title { font-size: 11px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--amber); margin-bottom: 18px; font-weight: 600; }
+  .footer-links { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .footer-links a { color: #8a827a; font-size: 13px; transition: color 0.2s; }
+  .footer-links a:hover { color: var(--amber); }
+  .footer-bottom { max-width: 1280px; margin: 36px auto 0; padding-top: 20px; border-top: 1px solid var(--dark3); display: flex; justify-content: space-between; font-size: 11px; color: #5c564e; }
+
+  /* === RESPONSIVE === */
+  @media (max-width: 1024px) {
+    .hero { grid-template-columns: 1fr; gap: 40px; min-height: auto; padding-top: 120px; }
+    .hero-visual { order: -1; max-width: 400px; margin: 0 auto; }
+    .hero-content { text-align: center; }
+    .hero-desc { margin: 0 auto 32px; }
+    .hero-btns { justify-content: center; }
+    .hero-float-1 { left: 0; }
+    .hero-float-2 { right: 0; }
+    .pack-card { grid-template-columns: 1fr; padding: 32px; }
+    .pack-visual { order: -1; }
+    .contact-card { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 768px) {
+    .nav-links { display: none; }
+    .hero { padding: 100px 20px 40px; }
+    .hero-float-card { display: none; }
+    .flash-inner { gap: 10px; }
+    .flash-text { font-size: 14px; }
+    .flash-discount { font-size: 18px; }
+    .categories { padding: 48px 20px; }
+    .cat-grid { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .pack-section { padding: 0 20px 48px; }
+    .products { padding: 0 20px 48px; }
+    .products-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .pcard-body { padding: 12px 14px; }
+    .pcard-name { font-size: 14px; }
+    .pcard-price { font-size: 15px; }
+    .reels-section { padding: 0 20px 48px; }
+    .testimonials { padding: 0 20px 48px; }
+    .testimonials-grid { grid-template-columns: 1fr; }
+    .contact { padding: 0 20px 48px; }
+    .contact-card { padding: 28px 20px; }
+    .trust-grid { grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .footer-inner { grid-template-columns: 1fr 1fr; }
+    .section-header { flex-direction: column; align-items: flex-start; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ========== NAV ========== -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="#" class="logo">
+      <span class="logo-bolt"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
+      Thunder 3D
+    </a>
+    <div class="nav-links">
+      <a href="#">Boutique</a>
+      <a href="#">Catégories</a>
+      <a href="#">Sur mesure</a>
+      <a href="#">Contact</a>
+    </div>
+    <div class="nav-right">
+      <svg class="nav-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <button class="lang-toggle">عربي</button>
+      <button class="nav-cart-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px;height:16px"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <span class="nav-cart-count">0</span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- ========== FLASH BANNER ========== -->
+<section class="flash-banner">
+  <div class="flash-inner">
+    <span class="flash-pulse"></span>
+    <span class="flash-label">Offre Flash</span>
+    <span class="flash-text">Offre Flash de Lancement !</span>
+    <span class="flash-discount">-20%</span>
+    <span style="font-size:14px;opacity:0.9;">sur tous les Porte-clés 3D</span>
+    <button class="flash-cta">En profiter →</button>
+  </div>
+</section>
+
+<!-- ========== HERO ========== -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-overline">
+      <span class="hero-overline-line"></span>
+      Impression 3D — Nabeul, Tunisie
+    </div>
+    <h1 class="hero-title">Des objets <em>uniques</em>, imprimés avec soin</h1>
+    <p class="hero-desc">Découvrez notre collection de porte-clés flexibles, figurines anime, décoration et pièces personnalisées — le tout imprimé en 3D avec amour à Nabeul.</p>
+    <div class="hero-btns">
+      <a href="#" class="btn-primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        Voir la collection
+      </a>
+      <a href="#" class="btn-outline">Commande spéciale</a>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <img class="hero-img-main" src="https://z-cdn-media.chatglm.cn/files/2f4b08d8-f9e2-4b32-a92d-0b1cb0e1b5f1" alt="Renard Flexible 3D">
+    <div class="hero-float-card hero-float-1">
+      <div class="float-icon amber"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+      <div class="float-text"><strong>Livraison rapide</strong>Toute la Tunisie</div>
+    </div>
+    <div class="hero-float-card hero-float-2">
+      <div class="float-icon green"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div>
+      <div class="float-text"><strong>Paiement à la livraison</strong>Pas de risque</div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== CATEGORIES ========== -->
+<section class="categories">
+  <div class="section-header">
+    <div>
+      <div class="section-overline"><span class="section-overline-line"></span> Explorer</div>
+      <h2 class="section-title">Nos catégories</h2>
+    </div>
+    <a href="#" class="section-link">Tout voir →</a>
+  </div>
+  <div class="cat-grid">
+    <a href="#" class="cat-card">
+      <div class="cat-icon-wrap"><svg viewBox="0 0 24 24"><path d="M8 18l2-2h4l2 2M7 6h10a2 2 0 012 2v8a2 2 0 01-2 2H7a2 2 0 01-2-2V8a2 2 0 012-2z"/><circle cx="12" cy="11" r="2"/></svg></div>
+      <span class="cat-name">Porte-clés</span>
+    </a>
+    <a href="#" class="cat-card">
+      <div class="cat-icon-wrap"><svg viewBox="0 0 24 24"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 110-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 100-5C13 2 12 7 12 7z"/></svg></div>
+      <span class="cat-name">Cadeaux</span>
+    </a>
+    <a href="#" class="cat-card">
+      <div class="cat-icon-wrap"><svg viewBox="0 0 24 24"><path d="M2 22V12l10-8 10 8v10H2z"/><path d="M9 22V12h6v10"/></svg></div>
+      <span class="cat-name">Décoration</span>
+    </a>
+    <a href="#" class="cat-card">
+      <div class="cat-icon-wrap"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg></div>
+      <span class="cat-name">Gadgets</span>
+    </a>
+    <a href="#" class="cat-card">
+      <div class="cat-icon-wrap"><svg viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg></div>
+      <span class="cat-name">3D sur Mesure</span>
+    </a>
+    <a href="#" class="cat-card">
+      <div class="cat-icon-wrap"><svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+      <span class="cat-name">Éditions Spéciales</span>
+    </a>
+  </div>
+</section>
+
+<!-- ========== PACK SPECIALE ========== -->
+<section class="pack-section">
+  <div class="pack-card">
+    <div class="pack-info">
+      <div class="pack-badge">
+        <svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:white"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        Offre Spéciale
+      </div>
+      <h3 class="pack-title">Pack Spéciale Porte-clés</h3>
+      <p class="pack-desc">Choisissez 3 porte-clés et recevez un cadeau gratuit ! Une offre exclusive pour découvrir notre collection.</p>
+      <div class="pack-steps">
+        <div class="pack-step"><span class="pack-step-num">1</span> Choisissez <strong>3 porte-clés</strong> de votre choix</div>
+        <div class="pack-step"><span class="pack-step-num">2</span> Sélectionnez votre <strong>cadeau gratuit</strong></div>
+        <div class="pack-step"><span class="pack-step-num">3</span> Ajoutez le tout <strong>au panier</strong></div>
+      </div>
+      <div class="pack-gift">
+        <div class="pack-gift-label">Cadeau au choix</div>
+        <div class="pack-gift-options">
+          <div class="pack-gift-opt">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+            Porte-clés personnalisé avec nom
+          </div>
+          <div class="pack-gift-opt">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+            Marque-page 3D
+          </div>
+        </div>
+      </div>
+      <button class="pack-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        Constituer mon pack
+      </button>
+    </div>
+    <div class="pack-visual">
+      <div class="pack-products">
+        <div class="pack-prod">
+          <img src="https://z-cdn-media.chatglm.cn/files/2f4b08d8-f9e2-4b32-a92d-0b1cb0e1b5f1" alt="Renard">
+          <div class="pack-prod-name">Renard</div>
+        </div>
+        <div class="pack-prod">
+          <img src="https://z-cdn-media.chatglm.cn/files/d22a39c2-bcd1-4e6b-82cc-0c4a1c4d71f3" alt="Tigre">
+          <div class="pack-prod-name">Tigre</div>
+        </div>
+        <div class="pack-prod">
+          <img src="https://z-cdn-media.chatglm.cn/files/5621ff44-e903-49dc-ac1b-9b7e0c93fd04" alt="Mario">
+          <div class="pack-prod-name">Mario</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== PRODUCTS ========== -->
+<section class="products">
+  <div class="section-header">
+    <div>
+      <div class="section-overline"><span class="section-overline-line"></span> Boutique</div>
+      <h2 class="section-title">Nos produits</h2>
+    </div>
+    <a href="#" class="section-link">Tout voir →</a>
+  </div>
+  <div class="products-toolbar">
+    <div class="filter-tabs">
+      <button class="filter-tab active">Tous</button>
+      <button class="filter-tab">Porte-clés</button>
+      <button class="filter-tab">Cadeaux</button>
+      <button class="filter-tab">Décoration</button>
+      <button class="filter-tab">Gadgets</button>
+      <button class="filter-tab">Sur mesure</button>
+    </div>
+    <select class="sort-select">
+      <option>Plus populaires</option>
+      <option>Prix croissant</option>
+      <option>Prix décroissant</option>
+      <option>Nouveautés</option>
+    </select>
+  </div>
+  <div class="products-grid">
+    <!-- Product 1 - Flash -->
+    <div class="pcard">
+      <div class="pcard-img">
+        <img src="https://z-cdn-media.chatglm.cn/files/2f4b08d8-f9e2-4b32-a92d-0b1cb0e1b5f1" alt="Renard Flexible">
+        <span class="pcard-badge badge-flash">Flash</span>
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-cat">Porte-clés</div>
+        <div class="pcard-name">Renard Flexible</div>
+        <div class="pcard-bottom">
+          <div class="pcard-prices"><span class="pcard-price">12 TND</span><span class="pcard-original">15 TND</span></div>
+          <button class="pcard-add">+</button>
+        </div>
+      </div>
+    </div>
+    <!-- Product 2 - Flash -->
+    <div class="pcard">
+      <div class="pcard-img">
+        <img src="https://z-cdn-media.chatglm.cn/files/d22a39c2-bcd1-4e6b-82cc-0c4a1c4d71f3" alt="Tigre Flexible">
+        <span class="pcard-badge badge-flash">Flash</span>
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-cat">Porte-clés</div>
+        <div class="pcard-name">Tigre Flexible — Taro</div>
+        <div class="pcard-bottom">
+          <div class="pcard-prices"><span class="pcard-price">12 TND</span><span class="pcard-original">15 TND</span></div>
+          <button class="pcard-add">+</button>
+        </div>
+      </div>
+    </div>
+    <!-- Product 3 - Flash -->
+    <div class="pcard">
+      <div class="pcard-img">
+        <img src="https://z-cdn-media.chatglm.cn/files/2f4b08d8-f9e2-4b32-a92d-0b1cb0e1b5f1" alt="Lion Flexible">
+        <span class="pcard-badge badge-flash">Flash</span>
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-cat">Porte-clés</div>
+        <div class="pcard-name">Lion Flexible</div>
+        <div class="pcard-bottom">
+          <div class="pcard-prices"><span class="pcard-price">12 TND</span><span class="pcard-original">15 TND</span></div>
+          <button class="pcard-add">+</button>
+        </div>
+      </div>
+    </div>
+    <!-- Product 4 - Promo -->
+    <div class="pcard">
+      <div class="pcard-img">
+        <img src="https://z-cdn-media.chatglm.cn/files/d865aab6-627e-448e-87db-0f4e7a8d5d6d" alt="Tirelire Bateau">
+        <span class="pcard-badge badge-promo">Promo</span>
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-cat">Cadeaux</div>
+        <div class="pcard-name">Tirelire Bateau Pirate</div>
+        <div class="pcard-bottom">
+          <div class="pcard-prices"><span class="pcard-price">30 TND</span><span class="pcard-original">50 TND</span></div>
+          <button class="pcard-add">+</button>
+        </div>
+        <div class="pcard-colors">
+          <span class="pcard-color" style="background:#8B4513"></span>
+          <span class="pcard-color" style="background:#FA8072"></span>
+        </div>
+      </div>
+    </div>
+    <!-- Product 5 - Promo -->
+    <div class="pcard">
+      <div class="pcard-img">
+        <img src="https://z-cdn-media.chatglm.cn/files/4de01d0b-c60a-4813-bcb5-5b3a7e6e19e4" alt="Tableau Islamique">
+        <span class="pcard-badge badge-promo">Promo</span>
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-cat">Cadeaux</div>
+        <div class="pcard-name">Tableau Islamique Calligraphie</div>
+        <div class="pcard-bottom">
+          <div class="pcard-prices"><span class="pcard-price">30 TND</span><span class="pcard-original">45 TND</span></div>
+          <button class="pcard-add">+</button>
+        </div>
+      </div>
+    </div>
+    <!-- Product 6 - Populaire -->
+    <div class="pcard">
+      <div class="pcard-img">
+        <img src="https://z-cdn-media.chatglm.cn/files/4de01d0b-c60a-4813-bcb5-5b3a7e6e19e4" alt="Fleur Articulée">
+        <span class="pcard-badge badge-pop">Populaire</span>
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-cat">Décoration</div>
+        <div class="pcard-name">Fleur Articulée Jaune</div>
+        <div class="pcard-bottom">
+          <div class="pcard-prices"><span class="pcard-price">16 TND</span></div>
+          <button class="pcard-add">+</button>
+        </div>
+      </div>
+    </div>
+    <!-- Product 7 - Populaire -->
+    <div class="pcard">
+      <div class="pcard-img">
+        <img src="https://z-cdn-media.chatglm.cn/files/4de01d0b-c60a-4813-bcb5-5b3a7e6e19e4" alt="Support Pieuvre">
+        <span class="pcard-badge badge-pop">Populaire</span>
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-cat">Gadgets</div>
+        <div class="pcard-name">Support Pieuvre Articulé</div>
+        <div class="pcard-bottom">
+          <div class="pcard-prices"><span class="pcard-price">25 TND</span></div>
+          <button class="pcard-add">+</button>
+        </div>
+        <div class="pcard-colors">
+          <span class="pcard-color" style="background:#FA8072"></span>
+          <span class="pcard-color" style="background:#FFD700"></span>
+        </div>
+      </div>
+    </div>
+    <!-- Product 8 - Best-seller -->
+    <div class="pcard">
+      <div class="pcard-img">
+        <img src="https://z-cdn-media.chatglm.cn/files/5621ff44-e903-49dc-ac1b-9b7e0c93fd04" alt="Clicker Mario">
+        <span class="pcard-badge badge-pop">Best-seller</span>
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-cat">Gadgets</div>
+        <div class="pcard-name">Clicker Champignon Mario</div>
+        <div class="pcard-bottom">
+          <div class="pcard-prices"><span class="pcard-price">12 TND</span></div>
+          <button class="pcard-add">+</button>
+        </div>
+        <div class="pcard-colors">
+          <span class="pcard-color" style="background:#DC2626"></span>
+          <span class="pcard-color" style="background:#2563EB"></span>
+          <span class="pcard-color" style="background:#EAB308"></span>
+        </div>
+      </div>
+    </div>
+    <!-- Product 9 - Nouveau -->
+    <div class="pcard">
+      <div class="pcard-img">
+        <img src="https://z-cdn-media.chatglm.cn/files/d865aab6-627e-448e-87db-0f4e7a8d5d6d" alt="Support Smartphone">
+        <span class="pcard-badge badge-new">Nouveau</span>
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-cat">Gadgets</div>
+        <div class="pcard-name">Support Smartphone Miniature</div>
+        <div class="pcard-bottom">
+          <div class="pcard-prices"><span class="pcard-price">18 TND</span></div>
+          <button class="pcard-add">+</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== REELS ========== -->
+<section class="reels-section">
+  <div class="section-header">
+    <div>
+      <div class="section-overline"><span class="section-overline-line"></span> En coulisses</div>
+      <h2 class="section-title">Nos Reels</h2>
+    </div>
+    <a href="#" class="section-link">Voir plus →</a>
+  </div>
+  <div class="reels-scroll">
+    <div class="reel-card">
+      <img src="https://z-cdn-media.chatglm.cn/files/2f4b08d8-f9e2-4b32-a92d-0b1cb0e1b5f1" alt="Reel 1">
+      <div class="reel-play"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      <div class="reel-label"><span class="reel-label-text">Renard en impression</span></div>
+    </div>
+    <div class="reel-card">
+      <img src="https://z-cdn-media.chatglm.cn/files/d22a39c2-bcd1-4e6b-82cc-0c4a1c4d71f3" alt="Reel 2">
+      <div class="reel-play"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      <div class="reel-label"><span class="reel-label-text">Tigre articulé</span></div>
+    </div>
+    <div class="reel-card">
+      <img src="https://z-cdn-media.chatglm.cn/files/4de01d0b-c60a-4813-bcb5-5b3a7e6e19e4" alt="Reel 3">
+      <div class="reel-play"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      <div class="reel-label"><span class="reel-label-text">Fleur en mouvement</span></div>
+    </div>
+    <div class="reel-card">
+      <img src="https://z-cdn-media.chatglm.cn/files/d865aab6-627e-448e-87db-0f4e7a8d5d6d" alt="Reel 4">
+      <div class="reel-play"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      <div class="reel-label"><span class="reel-label-text">Bambu Lab en action</span></div>
+    </div>
+    <div class="reel-card">
+      <img src="https://z-cdn-media.chatglm.cn/files/5621ff44-e903-49dc-ac1b-9b7e0c93fd04" alt="Reel 5">
+      <div class="reel-play"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      <div class="reel-label"><span class="reel-label-text">Clicker Mario ASMR</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== TESTIMONIALS ========== -->
+<section class="testimonials">
+  <div class="section-header">
+    <div>
+      <div class="section-overline"><span class="section-overline-line"></span> Avis clients</div>
+      <h2 class="section-title">Ce qu'ils en disent</h2>
+    </div>
+  </div>
+  <div class="testimonials-grid">
+    <div class="testi-card">
+      <div class="testi-stars"><span class="testi-star">★</span><span class="testi-star">★</span><span class="testi-star">★</span><span class="testi-star">★</span><span class="testi-star">★</span></div>
+      <p class="testi-text">"Le renard flexible est incroyable ! La qualité d'impression est top et ça bouge vraiment dans tous les sens. Ma fille l'adore."</p>
+      <div class="testi-author"><div class="testi-avatar">A</div><div><div class="testi-name">Ahmed</div><div class="testi-loc">Tunis</div></div></div>
+    </div>
+    <div class="testi-card">
+      <div class="testi-stars"><span class="testi-star">★</span><span class="testi-star">★</span><span class="testi-star">★</span><span class="testi-star">★</span><span class="testi-star">★</span></div>
+      <p class="testi-text">"J'ai commandé un tableau islamique en cadeau et le résultat est magnifique. La livraison était rapide et le paiement à la livraison c'est rassurant."</p>
+      <div class="testi-author"><div class="testi-avatar">S</div><div><div class="testi-name">Sarra</div><div class="testi-loc">Sousse</div></div></div>
+    </div>
+    <div class="testi-card">
+      <div class="testi-stars"><span class="testi-star">★</span><span class="testi-star">★</span><span class="testi-star">★</span><span class="testi-star">★</span><span class="testi-star">★</span></div>
+      <p class="testi-text">"Le pack 3 porte-clés est une super idée ! J'ai pris un renard, un tigre et le Mario, et j'ai eu le marque-page gratuit. Parfait pour les petits cadeaux."</p>
+      <div class="testi-author"><div class="testi-avatar">M</div><div><div class="testi-name">Mohamed</div><div class="testi-loc">Nabeul</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== CONTACT ========== -->
+<section class="contact">
+  <div class="contact-card">
+    <div>
+      <div class="section-overline" style="color:var(--amber3)"><span class="section-overline-line" style="background:var(--amber3)"></span> Contact</div>
+      <h3 class="contact-title">Une idée ? Un projet ?</h3>
+      <p class="contact-desc">Envoyez-nous un message sur WhatsApp ou remplissez le formulaire. On répond rapidement, promis !</p>
+      <div class="contact-info">
+        <div class="contact-info-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+          WhatsApp disponible 7j/7
+        </div>
+        <div class="contact-info-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Nabeul, Tunisie
+        </div>
+        <div class="contact-info-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Paiement à la livraison
+        </div>
+      </div>
+    </div>
+    <div class="contact-form">
+      <input class="contact-input" placeholder="Votre nom" type="text">
+      <input class="contact-input" placeholder="Numéro WhatsApp" type="tel">
+      <textarea class="contact-input contact-textarea" placeholder="Décrivez votre projet ou votre question..."></textarea>
+      <button class="whatsapp-btn">
+        <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        Envoyer sur WhatsApp
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ========== TRUST ========== -->
+<section class="trust">
+  <div class="trust-grid">
+    <div class="trust-item">
+      <div class="trust-icon-wrap"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+      <div class="trust-title">Qualité premium</div>
+      <div class="trust-desc">Filaments PLA, PETG et TPU sélectionnés pour chaque pièce.</div>
+    </div>
+    <div class="trust-item">
+      <div class="trust-icon-wrap"><svg viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
+      <div class="trust-title">Livraison Tunisie</div>
+      <div class="trust-desc">Expédition partout avec paiement à la livraison. 7 TND, gratuit à Nabeul.</div>
+    </div>
+    <div class="trust-item">
+      <div class="trust-icon-wrap"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div>
+      <div class="trust-title">Support WhatsApp</div>
+      <div class="trust-desc">Réponse rapide 7j/7 pour toutes vos questions et commandes.</div>
+    </div>
+    <div class="trust-item">
+      <div class="trust-icon-wrap"><svg viewBox="0 0 24 24"><path d="M20.24 12.24a6 6 0 00-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg></div>
+      <div class="trust-title">Personnalisation</div>
+      <div class="trust-desc">Couleurs, noms, designs — chaque objet peut être fait sur mesure.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== FOOTER ========== -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div>
+      <div class="footer-logo">
+        <span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:var(--amber);border-radius:6px;"><svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:white"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
+        Thunder 3D
+      </div>
+      <p class="footer-brand">Impression 3D artisanale depuis Nabeul, Tunisie. Chaque objet est imprimé avec passion sur nos Bambu Lab.</p>
+    </div>
+    <div>
+      <div class="footer-col-title">Boutique</div>
+      <ul class="footer-links"><li><a href="#">Porte-clés</a></li><li><a href="#">Cadeaux</a></li><li><a href="#">Décoration</a></li><li><a href="#">Gadgets</a></li><li><a href="#">3D sur Mesure</a></li></ul>
+    </div>
+    <div>
+      <div class="footer-col-title">Aide</div>
+      <ul class="footer-links"><li><a href="#">Livraison</a></li><li><a href="#">FAQ</a></li><li><a href="#">Retours</a></li><li><a href="#">Contact</a></li></ul>
+    </div>
+    <div>
+      <div class="footer-col-title">Suivez-nous</div>
+      <ul class="footer-links"><li><a href="#">Instagram</a></li><li><a href="#">Facebook</a></li><li><a href="#">WhatsApp</a></li></ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 Thunder 3D</span>
+    <span>Nabeul, Tunisie 🇹🇳</span>
+  </div>
+</footer>
+
+</body>
+</html>
