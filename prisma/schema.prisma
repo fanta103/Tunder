@@ -176,7 +176,7 @@ model Machine {
   purchaseDate    DateTime  @default(now())
   purchasePrice   Int       // in TND millimes
   totalHours      Float     @default(0)
-  hourlyRate      Int       @default(400) // millimes per hour
+  hourlyRate      Int       @default(1000) // millimes per hour (1 TND/h)
   status          String    @default("active")
   maintenanceNotes String?
   createdAt       DateTime  @default(now())
