@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thunder 3D — Option 2 : Premium & Zen</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --cream: #faf8f5; --cream2: #f3efe9; --cream3: #ebe5db;
+    --text: #1a1714; --text2: #5c564e; --text3: #9a9288;
+    --amber: #c8956c; --amber2: #b07d54; --amber3: #e8c9a8;
+    --dark: #1a1714;
+  }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Inter', sans-serif; background: var(--cream); color: var(--text); overflow-x: hidden; }
+
+  /* === NAV === */
+  .nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: rgba(250,248,245,0.9); backdrop-filter: blur(30px); }
+  .nav-inner { max-width: 1200px; margin: 0 auto; padding: 0 32px; height: 72px; display: flex; align-items: center; justify-content: space-between; }
+  .logo { font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 600; color: var(--text); text-decoration: none; display: flex; align-items: center; gap: 8px; }
+  .logo-dot { width: 8px; height: 8px; background: var(--amber); border-radius: 50%; }
+  .nav-center { display: flex; gap: 36px; }
+  .nav-center a { color: var(--text2); text-decoration: none; font-size: 14px; font-weight: 400; letter-spacing: 0.3px; transition: color 0.3s; }
+  .nav-center a:hover { color: var(--amber); }
+  .nav-right { display: flex; align-items: center; gap: 20px; }
+  .nav-icon { width: 20px; height: 20px; color: var(--text2); cursor: pointer; transition: color 0.2s; }
+  .nav-icon:hover { color: var(--amber); }
+  .nav-cart-count { background: var(--amber); color: white; font-size: 10px; font-weight: 600; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; position: relative; top: -8px; right: 8px; }
+
+  /* === HERO === */
+  .hero { padding: 140px 32px 80px; max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1.2fr 1fr; gap: 80px; align-items: center; }
+  .hero-overline { font-size: 12px; letter-spacing: 4px; text-transform: uppercase; color: var(--amber); margin-bottom: 24px; font-weight: 500; }
+  .hero-title { font-family: 'Playfair Display', serif; font-size: clamp(36px, 5vw, 56px); font-weight: 500; line-height: 1.15; margin-bottom: 24px; color: var(--dark); }
+  .hero-title em { font-style: italic; color: var(--amber); }
+  .hero-desc { font-size: 16px; line-height: 1.8; color: var(--text2); margin-bottom: 36px; max-width: 440px; }
+  .hero-btns { display: flex; gap: 16px; }
+  .btn1 { background: var(--dark); color: var(--cream); padding: 14px 36px; border: none; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer; letter-spacing: 0.5px; transition: all 0.3s; text-decoration: none; }
+  .btn1:hover { background: var(--amber2); }
+  .btn2 { background: transparent; color: var(--text); padding: 14px 36px; border: 1px solid var(--cream3); font-family: inherit; font-size: 14px; font-weight: 400; cursor: pointer; letter-spacing: 0.3px; transition: all 0.3s; text-decoration: none; }
+  .btn2:hover { border-color: var(--amber); color: var(--amber); }
+  .hero-img-area { position: relative; }
+  .hero-img { width: 100%; border-radius: 16px; box-shadow: 0 40px 80px rgba(0,0,0,0.08); }
+  .hero-badge { position: absolute; bottom: -20px; left: -20px; background: white; padding: 20px 24px; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.06); display: flex; align-items: center; gap: 12px; }
+  .hero-badge-icon { width: 40px; height: 40px; background: var(--amber3); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .hero-badge-text { font-size: 12px; color: var(--text2); line-height: 1.4; }
+  .hero-badge-text strong { color: var(--text); font-size: 14px; display: block; }
+
+  /* === DIVIDER === */
+  .divider { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+  .divider-line { height: 1px; background: var(--cream3); }
+
+  /* === CATEGORIES === */
+  .categories { padding: 80px 32px; max-width: 1200px; margin: 0 auto; }
+  .section-label { font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: var(--amber); margin-bottom: 12px; font-weight: 500; }
+  .section-heading { font-family: 'Playfair Display', serif; font-size: 32px; font-weight: 500; margin-bottom: 40px; }
+  .cat-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+  .cat-item { text-align: center; cursor: pointer; text-decoration: none; color: var(--text); }
+  .cat-circle { width: 80px; height: 80px; border-radius: 50%; background: var(--cream2); margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 28px; transition: all 0.3s; border: 1px solid transparent; }
+  .cat-item:hover .cat-circle { background: var(--amber3); border-color: var(--amber); transform: translateY(-4px); }
+  .cat-label { font-size: 13px; font-weight: 500; color: var(--text2); transition: color 0.3s; }
+  .cat-item:hover .cat-label { color: var(--amber); }
+
+  /* === PRODUCTS === */
+  .products { padding: 40px 32px 80px; max-width: 1200px; margin: 0 auto; }
+  .products-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 40px; }
+  .products-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .pcard { background: white; border-radius: 16px; overflow: hidden; cursor: pointer; transition: all 0.4s; border: 1px solid var(--cream3); }
+  .pcard:hover { transform: translateY(-6px); box-shadow: 0 20px 60px rgba(0,0,0,0.06); border-color: var(--amber3); }
+  .pcard-img { aspect-ratio: 1/1; overflow: hidden; background: var(--cream2); }
+  .pcard-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s; }
+  .pcard:hover .pcard-img img { transform: scale(1.05); }
+  .pcard-body { padding: 20px; }
+  .pcard-cat { font-size: 11px; color: var(--amber); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 6px; }
+  .pcard-name { font-family: 'Playfair Display', serif; font-size: 17px; font-weight: 500; margin-bottom: 12px; }
+  .pcard-bottom { display: flex; justify-content: space-between; align-items: center; }
+  .pcard-price { font-size: 16px; font-weight: 600; color: var(--amber2); }
+  .pcard-add { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--cream3); background: white; cursor: pointer; font-size: 18px; color: var(--text2); transition: all 0.3s; display: flex; align-items: center; justify-content: center; }
+  .pcard-add:hover { background: var(--amber); color: white; border-color: var(--amber); }
+
+  /* === BANNER === */
+  .banner { background: var(--dark); padding: 80px 32px; margin: 0 32px; border-radius: 24px; max-width: 1136px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 40px; color: var(--cream); }
+  .banner-text { max-width: 500px; }
+  .banner-title { font-family: 'Playfair Display', serif; font-size: 32px; font-weight: 500; margin-bottom: 12px; }
+  .banner-desc { color: #a09889; font-size: 15px; line-height: 1.7; }
+  .banner-btn { background: var(--amber); color: white; padding: 14px 32px; border: none; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer; border-radius: 8px; transition: all 0.3s; white-space: nowrap; }
+  .banner-btn:hover { background: var(--amber2); }
+
+  /* === TRUST === */
+  .trust { padding: 80px 32px; max-width: 1200px; margin: 0 auto; }
+  .trust-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; text-align: center; }
+  .trust-item { padding: 24px; }
+  .trust-icon { font-size: 32px; margin-bottom: 16px; }
+  .trust-title { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+  .trust-desc { font-size: 13px; color: var(--text3); line-height: 1.6; }
+
+  /* === FOOTER === */
+  .footer { background: var(--dark); color: var(--cream); padding: 64px 32px 32px; margin-top: 80px; }
+  .footer-inner { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 48px; }
+  .footer-logo { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .footer-brand { font-size: 14px; color: #a09889; line-height: 1.7; max-width: 260px; }
+  .footer-col-title { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--amber); margin-bottom: 20px; font-weight: 500; }
+  .footer-links { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+  .footer-links a { color: #a09889; text-decoration: none; font-size: 14px; transition: color 0.2s; }
+  .footer-links a:hover { color: var(--amber); }
+  .footer-bottom { max-width: 1200px; margin: 40px auto 0; padding-top: 24px; border-top: 1px solid #2a2520; display: flex; justify-content: space-between; font-size: 12px; color: #6b635a; }
+
+  @media (max-width: 768px) {
+    .hero { grid-template-columns: 1fr; gap: 40px; padding-top: 120px; text-align: center; }
+    .hero-desc { margin: 0 auto 36px; }
+    .hero-btns { justify-content: center; }
+    .hero-badge { display: none; }
+    .nav-center { display: none; }
+    .cat-row { grid-template-columns: repeat(3, 1fr); }
+    .products-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .trust-grid { grid-template-columns: repeat(2, 1fr); }
+    .banner { flex-direction: column; text-align: center; padding: 48px 24px; }
+    .footer-inner { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="#" class="logo">Thunder 3D <span class="logo-dot"></span></a>
+    <div class="nav-center">
+      <a href="#">Boutique</a>
+      <a href="#">Catégories</a>
+      <a href="#">Sur mesure</a>
+      <a href="#">Contact</a>
+    </div>
+    <div class="nav-right">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <span style="position:relative;display:inline-flex;">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <span class="nav-cart-count">0</span>
+      </span>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div>
+    <div class="hero-overline">Impression 3D — Nabeul, Tunisie</div>
+    <h1 class="hero-title">Des objets <em>uniques</em>, imprimés avec soin</h1>
+    <p class="hero-desc">Découvrez notre collection de porte-clés flexibles, figurines anime, décoration et pièces personnalisées — le tout imprimé en 3D avec amour.</p>
+    <div class="hero-btns">
+      <a href="#" class="btn1">Voir la collection</a>
+      <a href="#" class="btn2">Commande spéciale</a>
+    </div>
+  </div>
+  <div class="hero-img-area">
+    <img class="hero-img" src="https://z-cdn-media.chatglm.cn/files/2f4b08d8-f9e2-4b32-a92d-0b1cb0e1b5f1" alt="Renard Flexible 3D">
+    <div class="hero-badge">
+      <div class="hero-badge-icon">🚚</div>
+      <div class="hero-badge-text"><strong>Livraison rapide</strong>Tout le Tunisie, paiement à la livraison</div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"><div class="divider-line"></div></div>
+
+<!-- CATEGORIES -->
+<section class="categories">
+  <div class="section-label">Explorer</div>
+  <h2 class="section-heading">Nos catégories</h2>
+  <div class="cat-row">
+    <a href="#" class="cat-item"><div class="cat-circle">🔑</div><span class="cat-label">Porte-clés</span></a>
+    <a href="#" class="cat-item"><div class="cat-circle">🎮</div><span class="cat-label">Gadgets</span></a>
+    <a href="#" class="cat-item"><div class="cat-circle">🏠</div><span class="cat-label">Décoration</span></a>
+    <a href="#" class="cat-item"><div class="cat-circle">⚡</div><span class="cat-label">Sur mesure</span></a>
+    <a href="#" class="cat-item"><div class="cat-circle">🎌</div><span class="cat-label">Anime</span></a>
+    <a href="#" class="cat-item"><div class="cat-circle">💎</div><span class="cat-label">Spécial</span></a>
+  </div>
+</section>
+
+<!-- PRODUCTS -->
+<section class="products">
+  <div class="products-header">
+    <div>
+      <div class="section-label">Sélection</div>
+      <h2 class="section-heading" style="margin-bottom:0">Best-sellers</h2>
+    </div>
+    <a href="#" class="btn2" style="padding: 10px 24px; font-size: 13px;">Tout voir →</a>
+  </div>
+  <div class="products-grid">
+    <div class="pcard">
+      <div class="pcard-img"><img src="https://z-cdn-media.chatglm.cn/files/2f4b08d8-f9e2-4b32-a92d-0b1cb0e1b5f1" alt="Renard Flexible"></div>
+      <div class="pcard-body">
+        <div class="pcard-cat">Porte-clés</div>
+        <div class="pcard-name">Renard Flexible</div>
+        <div class="pcard-bottom"><span class="pcard-price">15.000 TND</span><button class="pcard-add">+</button></div>
+      </div>
+    </div>
+    <div class="pcard">
+      <div class="pcard-img"><img src="https://z-cdn-media.chatglm.cn/files/d22a39c2-bcd1-4e6b-82cc-0c4a1c4d71f3" alt="Tigre Flexible"></div>
+      <div class="pcard-body">
+        <div class="pcard-cat">Porte-clés</div>
+        <div class="pcard-name">Tigre Flexible</div>
+        <div class="pcard-bottom"><span class="pcard-price">12.000 TND</span><button class="pcard-add">+</button></div>
+      </div>
+    </div>
+    <div class="pcard">
+      <div class="pcard-img"><img src="https://z-cdn-media.chatglm.cn/files/4de01d0b-c60a-4813-bcb5-5b3a7e6e19e4" alt="Support Pieuvre"></div>
+      <div class="pcard-body">
+        <div class="pcard-cat">Gadgets</div>
+        <div class="pcard-name">Support Pieuvre Articulé</div>
+        <div class="pcard-bottom"><span class="pcard-price">25.000 TND</span><button class="pcard-add">+</button></div>
+      </div>
+    </div>
+    <div class="pcard">
+      <div class="pcard-img"><img src="https://z-cdn-media.chatglm.cn/files/04025966-886b-468f-832f-c6e9b38db841" alt="Fleur Articulée"></div>
+      <div class="pcard-body">
+        <div class="pcard-cat">Décoration</div>
+        <div class="pcard-name">Fleur Articulée Jaune</div>
+        <div class="pcard-bottom"><span class="pcard-price">16.000 TND</span><button class="pcard-add">+</button></div>
+      </div>
+    </div>
+    <div class="pcard">
+      <div class="pcard-img"><img src="https://z-cdn-media.chatglm.cn/files/d865aab6-627e-448e-87db-0f4e7a8d5d6d" alt="Robot Mecha"></div>
+      <div class="pcard-body">
+        <div class="pcard-cat">Gadgets</div>
+        <div class="pcard-name">Support Robot Mecha</div>
+        <div class="pcard-bottom"><span class="pcard-price">40.000 TND</span><button class="pcard-add">+</button></div>
+      </div>
+    </div>
+    <div class="pcard">
+      <div class="pcard-img"><img src="https://z-cdn-media.chatglm.cn/files/5621ff44-e903-49dc-ac1b-9b7e0c93fd04" alt="Clicker Mario"></div>
+      <div class="pcard-body">
+        <div class="pcard-cat">Gadgets</div>
+        <div class="pcard-name">Clicker Champignon Mario</div>
+        <div class="pcard-bottom"><span class="pcard-price">12.000 TND</span><button class="pcard-add">+</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BANNER -->
+<section class="banner">
+  <div class="banner-text">
+    <h3 class="banner-title">Vous avez une idée unique ?</h3>
+    <p class="banner-desc">On l'imprime pour vous. Nom gravé, figurine personnalisée, pièce technique — envoyez-nous votre concept et on s'occupe du reste.</p>
+  </div>
+  <button class="banner-btn">Demander un devis →</button>
+</section>
+
+<!-- TRUST -->
+<section class="trust">
+  <div class="trust-grid">
+    <div class="trust-item"><div class="trust-icon">🖨️</div><div class="trust-title">Qualité premium</div><div class="trust-desc">Filaments PLA, PETG et TPU soigneusement sélectionnés pour chaque pièce.</div></div>
+    <div class="trust-item"><div class="trust-icon">🚚</div><div class="trust-title">Livraison Tunisie</div><div class="trust-desc">Expédition rapide partout en Tunisie avec paiement à la livraison.</div></div>
+    <div class="trust-item"><div class="trust-icon">💬</div><div class="trust-title">Support WhatsApp</div><div class="trust-desc">Réponse rapide sur WhatsApp pour toutes vos questions et commandes.</div></div>
+    <div class="trust-item"><div class="trust-icon">🎨</div><div class="trust-title">Personnalisation</div><div class="trust-desc">Couleurs, noms, designs — chaque objet peut être fait sur mesure.</div></div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div>
+      <div class="footer-logo">Thunder 3D <span style="color:var(--amber);">●</span></div>
+      <p class="footer-brand">Impression 3D artisanale depuis Nabeul, Tunisie. Chaque objet est imprimé avec passion.</p>
+    </div>
+    <div>
+      <div class="footer-col-title">Boutique</div>
+      <ul class="footer-links"><li><a href="#">Porte-clés</a></li><li><a href="#">Gadgets</a></li><li><a href="#">Décoration</a></li><li><a href="#">Anime</a></li></ul>
+    </div>
+    <div>
+      <div class="footer-col-title">Aide</div>
+      <ul class="footer-links"><li><a href="#">Livraison</a></li><li><a href="#">FAQ</a></li><li><a href="#">Retours</a></li><li><a href="#">Contact</a></li></ul>
+    </div>
+    <div>
+      <div class="footer-col-title">Suivez-nous</div>
+      <ul class="footer-links"><li><a href="#">Instagram</a></li><li><a href="#">Facebook</a></li><li><a href="#">WhatsApp</a></li></ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 Thunder 3D</span>
+    <span>Nabeul, Tunisie</span>
+  </div>
+</footer>
+
+</body>
+</html>
