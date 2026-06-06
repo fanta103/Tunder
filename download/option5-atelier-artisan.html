@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thunder 3D — Option 5 : Atelier Artisan</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #f9f5ee; --bg2: #f0ebe0; --bg3: #e6e0d2;
+    --text: #1c1917; --text2: #57534e; --text3: #a8a29e;
+    --terracotta: #c2410c; --terracotta2: #a33a0b; --terracotta-light: #fed7aa;
+    --dark: #1c1917; --border: #d6d3cd;
+    --warm: #78716c;
+  }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
+
+  /* === TOP BAR === */
+  .topbar { background: var(--dark); color: #d6d3cd; font-size: 12px; text-align: center; padding: 10px 16px; letter-spacing: 0.3px; }
+  .topbar strong { color: var(--terracotta-light); }
+
+  /* === NAV === */
+  .nav { position: sticky; top: 0; z-index: 100; background: var(--bg); border-bottom: 1px solid var(--border); }
+  .nav-inner { max-width: 1280px; margin: 0 auto; padding: 0 24px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
+  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .logo-mark { width: 40px; height: 40px; background: var(--terracotta); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .logo-mark svg { width: 22px; height: 22px; fill: white; }
+  .logo-name { font-family: 'Instrument Serif', serif; font-size: 24px; color: var(--text); }
+  .logo-name span { color: var(--terracotta); font-style: italic; }
+  .nav-links { display: flex; gap: 32px; }
+  .nav-links a { color: var(--text2); text-decoration: none; font-size: 14px; font-weight: 500; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--terracotta); }
+  .nav-icons { display: flex; gap: 16px; align-items: center; }
+  .nav-icon-btn { background: none; border: 1px solid var(--border); width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text2); font-size: 18px; transition: all 0.2s; }
+  .nav-icon-btn:hover { border-color: var(--terracotta); color: var(--terracotta); }
+
+  /* === HERO === */
+  .hero { max-width: 1280px; margin: 0 auto; padding: 48px 24px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; min-height: 80vh; }
+  .hero-left { display: flex; flex-direction: column; gap: 20px; }
+  .hero-label { display: inline-flex; align-items: center; gap: 8px; background: var(--terracotta-light); color: var(--terracotta); padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; letter-spacing: 0.5px; }
+  .hero-title { font-family: 'Instrument Serif', serif; font-size: clamp(36px, 5vw, 56px); line-height: 1.1; color: var(--dark); }
+  .hero-title em { font-style: italic; color: var(--terracotta); }
+  .hero-desc { font-size: 16px; line-height: 1.7; color: var(--text2); max-width: 440px; }
+  .hero-actions { display: flex; gap: 12px; align-items: center; margin-top: 4px; }
+  .btn-fill { background: var(--terracotta); color: white; padding: 12px 28px; border: none; font-family: inherit; font-size: 14px; font-weight: 600; border-radius: 10px; cursor: pointer; transition: all 0.3s; text-decoration: none; display: flex; align-items: center; gap: 8px; }
+  .btn-fill:hover { background: var(--terracotta2); transform: translateY(-1px); }
+  .btn-soft { background: var(--bg2); color: var(--text); padding: 12px 28px; border: 1px solid var(--border); font-family: inherit; font-size: 14px; font-weight: 500; border-radius: 10px; cursor: pointer; transition: all 0.3s; text-decoration: none; }
+  .btn-soft:hover { border-color: var(--terracotta); color: var(--terracotta); }
+  .hero-trust { display: flex; gap: 24px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .hero-trust-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text2); }
+  .hero-trust-item .icon { font-size: 16px; }
+  .hero-right { position: relative; }
+  .hero-img-main { width: 100%; border-radius: 16px; aspect-ratio: 4/5; object-fit: cover; }
+  .hero-img-float { position: absolute; bottom: -24px; left: -24px; width: 140px; border-radius: 12px; border: 4px solid var(--bg); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+  .hero-img-badge { position: absolute; top: 16px; right: 16px; background: rgba(28,25,23,0.8); backdrop-filter: blur(10px); color: white; padding: 10px 16px; border-radius: 10px; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .hero-img-badge .dot { width: 6px; height: 6px; background: #4ade80; border-radius: 50%; animation: pulse-dot 2s infinite; }
+  @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  /* === PROCESS === */
+  .process { padding: 100px 24px; max-width: 1280px; margin: 0 auto; }
+  .process-header { text-align: center; margin-bottom: 56px; }
+  .process-header .label { font-size: 12px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: var(--terracotta); margin-bottom: 8px; }
+  .process-header h2 { font-family: 'Instrument Serif', serif; font-size: 36px; }
+  .process-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+  .process-step { background: white; border: 1px solid var(--border); border-radius: 16px; padding: 28px 24px; text-align: center; transition: all 0.3s; }
+  .process-step:hover { border-color: var(--terracotta); transform: translateY(-4px); box-shadow: 0 8px 24px rgba(194,65,12,0.08); }
+  .process-step-num { font-family: 'Instrument Serif', serif; font-size: 48px; color: var(--terracotta-light); line-height: 1; margin-bottom: 8px; }
+  .process-step-icon { font-size: 28px; margin-bottom: 12px; }
+  .process-step-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+  .process-step-desc { font-size: 13px; color: var(--text2); line-height: 1.5; }
+
+  /* === CATEGORIES === */
+  .categories { padding: 60px 24px 80px; max-width: 1280px; margin: 0 auto; }
+  .cat-scroll { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 8px; }
+  .cat-chip { display: flex; align-items: center; gap: 10px; background: white; border: 1px solid var(--border); padding: 12px 20px; border-radius: 12px; white-space: nowrap; text-decoration: none; color: var(--text); font-size: 14px; font-weight: 500; transition: all 0.3s; }
+  .cat-chip:hover { border-color: var(--terracotta); color: var(--terracotta); background: var(--terracotta-light); }
+  .cat-chip .emoji { font-size: 20px; }
+
+  /* === PRODUCTS === */
+  .products { padding: 40px 24px 80px; max-width: 1280px; margin: 0 auto; }
+  .products-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; }
+  .products-header h2 { font-family: 'Instrument Serif', serif; font-size: 28px; }
+  .see-all { font-size: 14px; color: var(--terracotta); font-weight: 600; text-decoration: none; display: flex; align-items: center; gap: 4px; }
+  .see-all:hover { gap: 8px; }
+  .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+  .pcard { background: white; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; cursor: pointer; transition: all 0.3s; }
+  .pcard:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,0.06); border-color: var(--terracotta); }
+  .pcard-img { aspect-ratio: 1/1; overflow: hidden; background: var(--bg2); position: relative; }
+  .pcard-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s; }
+  .pcard:hover .pcard-img img { transform: scale(1.05); }
+  .pcard-tag { position: absolute; top: 10px; left: 10px; background: var(--terracotta); color: white; font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .pcard-body { padding: 14px 16px; }
+  .pcard-name { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+  .pcard-bottom { display: flex; justify-content: space-between; align-items: center; }
+  .pcard-price { font-size: 16px; font-weight: 700; color: var(--terracotta); }
+  .pcard-add { width: 34px; height: 34px; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; font-size: 16px; color: var(--text2); display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+  .pcard-add:hover { background: var(--terracotta); color: white; border-color: var(--terracotta); }
+
+  /* === STORY === */
+  .story { padding: 80px 24px; background: var(--dark); color: #e7e5e4; }
+  .story-inner { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: 1.2fr 1fr; gap: 64px; align-items: center; }
+  .story-label { font-size: 12px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: var(--terracotta-light); margin-bottom: 16px; }
+  .story-title { font-family: 'Instrument Serif', serif; font-size: 36px; margin-bottom: 16px; color: white; }
+  .story-text { font-size: 15px; color: #a8a29e; line-height: 1.8; margin-bottom: 24px; }
+  .story-img { width: 100%; border-radius: 16px; aspect-ratio: 4/3; object-fit: cover; opacity: 0.85; }
+
+  /* === FOOTER === */
+  .footer { background: var(--bg2); border-top: 1px solid var(--border); padding: 56px 24px 24px; }
+  .footer-inner { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; }
+  .footer-brand { font-size: 14px; color: var(--text3); line-height: 1.7; max-width: 260px; margin-top: 10px; }
+  .footer-col-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 14px; color: var(--text); }
+  .footer-links { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .footer-links a { color: var(--text3); text-decoration: none; font-size: 14px; transition: color 0.2s; }
+  .footer-links a:hover { color: var(--terracotta); }
+  .footer-bottom { max-width: 1280px; margin: 32px auto 0; padding-top: 20px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; font-size: 12px; color: var(--text3); }
+
+  @media (max-width: 768px) {
+    .hero { grid-template-columns: 1fr; min-height: auto; padding-top: 24px; gap: 32px; }
+    .hero-img-float { display: none; }
+    .nav-links { display: none; }
+    .process-grid { grid-template-columns: repeat(2, 1fr); }
+    .products-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .story-inner { grid-template-columns: 1fr; }
+    .footer-inner { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">🔥 Livraison partout en Tunisie — <strong>Paiement à la livraison</strong> — Commandez maintenant 🇹🇳</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="#" class="logo">
+      <div class="logo-mark"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+      <span class="logo-name">Thunder <span>3D</span></span>
+    </a>
+    <div class="nav-links">
+      <a href="#">Boutique</a>
+      <a href="#">Catégories</a>
+      <a href="#">Sur mesure</a>
+      <a href="#">Notre atelier</a>
+    </div>
+    <div class="nav-icons">
+      <button class="nav-icon-btn">🔍</button>
+      <button class="nav-icon-btn">🛒</button>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-left">
+    <div class="hero-label">🖨️ Fait main à Nabeul</div>
+    <h1 class="hero-title">Des objets <em>imprimés avec passion</em>, livrés chez vous</h1>
+    <p class="hero-desc">Porte-clés flexibles, figurines anime, déco maison et pièces sur mesure — chaque objet sort de nos imprimantes Bambu Lab à Nabeul.</p>
+    <div class="hero-actions">
+      <a href="#" class="btn-fill">🛒 Voir la boutique</a>
+      <a href="#" class="btn-soft">Commande spéciale</a>
+    </div>
+    <div class="hero-trust">
+      <div class="hero-trust-item"><span class="icon">🚚</span> Livraison 24h</div>
+      <div class="hero-trust-item"><span class="icon">💰</span> Paiement à la livraison</div>
+      <div class="hero-trust-item"><span class="icon">🇹🇳</span> 100% Tunisien</div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <img class="hero-img-main" src="https://z-cdn-media.chatglm.cn/files/d22a39c2-bcd1-4e6b-82cc-0c4a1c4d71f3" alt="Tigre Flexible 3D">
+    <img class="hero-img-float" src="https://z-cdn-media.chatglm.cn/files/5621ff44-e903-49dc-ac1b-9b7e0c93fd04" alt="Clicker Mario">
+    <div class="hero-img-badge"><span class="dot"></span> En stock</div>
+  </div>
+</section>
+
+<!-- PROCESS -->
+<section class="process">
+  <div class="process-header">
+    <div class="label">Comment ça marche</div>
+    <h2>Du filament à votre porte</h2>
+  </div>
+  <div class="process-grid">
+    <div class="process-step">
+      <div class="process-step-num">1</div>
+      <div class="process-step-icon">🎨</div>
+      <div class="process-step-title">Choisissez</div>
+      <div class="process-step-desc">Parcourez nos 41+ modèles ou demandez une pièce sur mesure</div>
+    </div>
+    <div class="process-step">
+      <div class="process-step-num">2</div>
+      <div class="process-step-icon">🖥️</div>
+      <div class="process-step-title">On imprime</div>
+      <div class="process-step-desc">Votre objet est imprimé dans notre atelier à Nabeul avec soin</div>
+    </div>
+    <div class="process-step">
+      <div class="process-step-num">3</div>
+      <div class="process-step-icon">📦</div>
+      <div class="process-step-title">On emballe</div>
+      <div class="process-step-desc">Chaque pièce est vérifiée et emballée avec attention</div>
+    </div>
+    <div class="process-step">
+      <div class="process-step-num">4</div>
+      <div class="process-step-icon">🚚</div>
+      <div class="process-step-title">On livre</div>
+      <div class="process-step-desc">Livraison rapide partout en Tunisie, payez à la réception</div>
+    </div>
+  </div>
+</section>
+
+<!-- CATEGORIES -->
+<section class="categories">
+  <div class="cat-scroll">
+    <a href="#" class="cat-chip"><span class="emoji">🔑</span> Porte-clés flexibles</a>
+    <a href="#" class="cat-chip"><span class="emoji">🎮</span> Gadgets & fidgets</a>
+    <a href="#" class="cat-chip"><span class="emoji">🏠</span> Maison & déco</a>
+    <a href="#" class="cat-chip"><span class="emoji">⚡</span> 3D personnalisé</a>
+    <a href="#" class="cat-chip"><span class="emoji">🎌</span> Anime & manga</a>
+    <a href="#" class="cat-chip"><span class="emoji">💎</span> Éditions spéciales</a>
+  </div>
+</section>
+
+<!-- PRODUCTS -->
+<section class="products">
+  <div class="products-header">
+    <h2>Best-sellers</h2>
+    <a href="#" class="see-all">Tout voir →</a>
+  </div>
+  <div class="products-grid">
+    <div class="pcard">
+      <div class="pcard-img"><img src="https://z-cdn-media.chatglm.cn/files/2f4b08d8-f9e2-4b32-a92d-0b1cb0e1b5f1" alt="Renard"><span class="pcard-tag">Populaire</span></div>
+      <div class="pcard-body"><div class="pcard-name">Renard Flexible</div><div class="pcard-bottom"><span class="pcard-price">15.000 TND</span><button class="pcard-add">+</button></div></div>
+    </div>
+    <div class="pcard">
+      <div class="pcard-img"><img src="https://z-cdn-media.chatglm.cn/files/d22a39c2-bcd1-4e6b-82cc-0c4a1c4d71f3" alt="Tigre"></div>
+      <div class="pcard-body"><div class="pcard-name">Tigre Flexible</div><div class="pcard-bottom"><span class="pcard-price">12.000 TND</span><button class="pcard-add">+</button></div></div>
+    </div>
+    <div class="pcard">
+      <div class="pcard-img"><img src="https://z-cdn-media.chatglm.cn/files/4de01d0b-c60a-4813-bcb5-5b3a7e6e19e4" alt="Pieuvre"><span class="pcard-tag">Nouveau</span></div>
+      <div class="pcard-body"><div class="pcard-name">Support Pieuvre Articulé</div><div class="pcard-bottom"><span class="pcard-price">25.000 TND</span><button class="pcard-add">+</button></div></div>
+    </div>
+    <div class="pcard">
+      <div class="pcard-img"><img src="https://z-cdn-media.chatglm.cn/files/04025966-886b-468f-832f-c6e9b38db841" alt="Fleur"></div>
+      <div class="pcard-body"><div class="pcard-name">Fleur Articulée Jaune</div><div class="pcard-bottom"><span class="pcard-price">16.000 TND</span><button class="pcard-add">+</button></div></div>
+    </div>
+    <div class="pcard">
+      <div class="pcard-img"><img src="https://z-cdn-media.chatglm.cn/files/d865aab6-627e-448e-87db-0f4e7a8d5d6d" alt="Robot"></div>
+      <div class="pcard-body"><div class="pcard-name">Support Robot Mecha</div><div class="pcard-bottom"><span class="pcard-price">40.000 TND</span><button class="pcard-add">+</button></div></div>
+    </div>
+    <div class="pcard">
+      <div class="pcard-img"><img src="https://z-cdn-media.chatglm.cn/files/5621ff44-e903-49dc-ac1b-9b7e0c93fd04" alt="Mario"></div>
+      <div class="pcard-body"><div class="pcard-name">Clicker Champignon Mario</div><div class="pcard-bottom"><span class="pcard-price">12.000 TND</span><button class="pcard-add">+</button></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- STORY -->
+<section class="story">
+  <div class="story-inner">
+    <div>
+      <div class="story-label">Notre atelier</div>
+      <h3 class="story-title">Fait main à Nabeul, avec des imprimantes Bambu Lab</h3>
+      <p class="story-text">Thunder 3D, c'est avant tout une passion. Chaque objet est imprimé dans notre atelier à Nabeul avec des filaments de qualité — PLA, PETG, TPU flexible. On teste chaque pièce avant de l'envoyer. Parce qu'un objet imprimé en 3D, ça doit être beau, solide, et fait avec soin.</p>
+      <a href="#" class="btn-fill" style="display:inline-flex;">En savoir plus →</a>
+    </div>
+    <img class="story-img" src="https://z-cdn-media.chatglm.cn/files/5e4b27d4-712b-41b0-b6d8-a0719e74a0d3" alt="Atelier Thunder 3D">
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div>
+      <a href="#" class="logo" style="display:inline-flex; margin-bottom:8px;">
+        <div class="logo-mark" style="width:32px;height:32px;"><svg viewBox="0 0 24 24" style="width:18px;height:18px;"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="white"/></svg></div>
+        <span class="logo-name" style="font-size:20px;">Thunder <span>3D</span></span>
+      </a>
+      <p class="footer-brand">Atelier d'impression 3D artisanal. Nabeul, Tunisie. Fait main avec ❤️</p>
+    </div>
+    <div>
+      <div class="footer-col-title">Boutique</div>
+      <ul class="footer-links"><li><a href="#">Porte-clés flexibles</a></li><li><a href="#">Gadgets & fidgets</a></li><li><a href="#">Maison & déco</a></li><li><a href="#">Anime & manga</a></li></ul>
+    </div>
+    <div>
+      <div class="footer-col-title">Aide</div>
+      <ul class="footer-links"><li><a href="#">Livraison</a></li><li><a href="#">FAQ</a></li><li><a href="#">Paiement</a></li><li><a href="#">Contact</a></li></ul>
+    </div>
+    <div>
+      <div class="footer-col-title">Suivez-nous</div>
+      <ul class="footer-links"><li><a href="#">Instagram</a></li><li><a href="#">Facebook</a></li><li><a href="#">WhatsApp</a></li></ul>
+    </div>
+  </div>
+  <div class="footer-bottom"><span>© 2026 Thunder 3D — Nabeul, Tunisie 🇹🇳</span><span>Imprimé avec passion</span></div>
+</footer>
+
+</body>
+</html>
