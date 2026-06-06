@@ -172,6 +172,16 @@ export function ProduitsTab() {
       setProductCosts(costData);
       setFilaments(filData);
       setMachines(machData);
+
+      // Auto-select machine if only one exists
+      if (machData.length === 1) {
+        const singleMachineId = machData[0].id;
+        setCostPrintJobs((prev) =>
+          prev.map((job) =>
+            job.machineId === null ? { ...job, machineId: singleMachineId } : job
+          )
+        );
+      }
     } catch {
       toast.error('Erreur de chargement');
     } finally {
@@ -307,6 +317,9 @@ export function ProduitsTab() {
   };
 
   // Print job management
+  // Get default machineId (auto-select if only one machine)
+  const defaultMachineId = machines.length === 1 ? machines[0].id : null;
+
   const addPrintJob = () => {
     const newIndex = costPrintJobs.length + 1;
     setCostPrintJobs((prev) => [
@@ -314,7 +327,7 @@ export function ProduitsTab() {
       {
         name: `Pièce ${newIndex}`,
         printTime: 0,
-        machineId: null,
+        machineId: defaultMachineId,
         source3mf: null,
         filaments: [{ filamentId: null, weight: 0, amsSlot: null }],
         expanded: true,
@@ -432,7 +445,7 @@ export function ProduitsTab() {
   const resetCostForm = () => {
     setCostProductId(null);
     setCostPrintJobs([
-      { name: 'Pièce 1', printTime: 0, machineId: null, source3mf: null, filaments: [{ filamentId: null, weight: 0, amsSlot: null }], expanded: true },
+      { name: 'Pièce 1', printTime: 0, machineId: defaultMachineId, source3mf: null, filaments: [{ filamentId: null, weight: 0, amsSlot: null }], expanded: true },
     ]);
     setCostPackaging(0);
     setCostGadget(0);
@@ -734,7 +747,7 @@ export function ProduitsTab() {
                           </p>
 
                           {/* Print Time & Machine */}
-                          <div className="grid grid-cols-2 gap-3">
+                          <div className={machines.length <= 1 ? 'space-y-3' : 'grid grid-cols-2 gap-3'}>
                             <div>
                               <Label className="text-slate-300 text-xs">Temps (h)</Label>
                               <Input
@@ -745,24 +758,34 @@ export function ProduitsTab() {
                                 className="bg-slate-700 border-slate-600 text-white mt-1"
                               />
                             </div>
-                            <div>
-                              <Label className="text-slate-300 text-xs">Machine</Label>
-                              <Select
-                                value={job.machineId?.toString() || ''}
-                                onValueChange={(v) => updatePrintJob(jobIndex, { machineId: Number(v) || null })}
-                              >
-                                <SelectTrigger className="bg-slate-700 border-slate-600 text-white mt-1 w-full">
-                                  <SelectValue placeholder="Choisir" />
-                                </SelectTrigger>
-                                <SelectContent className="bg-slate-800 border-slate-700">
-                                  {machines.map((m) => (
-                                    <SelectItem key={m.id} value={m.id.toString()} className="text-slate-200">
-                                      {m.name}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            </div>
+                            {machines.length > 1 ? (
+                              <div>
+                                <Label className="text-slate-300 text-xs">Machine</Label>
+                                <Select
+                                  value={job.machineId?.toString() || ''}
+                                  onValueChange={(v) => updatePrintJob(jobIndex, { machineId: Number(v) || null })}
+                                >
+                                  <SelectTrigger className="bg-slate-700 border-slate-600 text-white mt-1 w-full">
+                                    <SelectValue placeholder="Choisir" />
+                                  </SelectTrigger>
+                                  <SelectContent className="bg-slate-800 border-slate-700">
+                                    {machines.map((m) => (
+                                      <SelectItem key={m.id} value={m.id.toString()} className="text-slate-200">
+                                        {m.name}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            ) : machines.length === 1 ? (
+                              <div className="flex items-end">
+                                <div className="flex items-center gap-1.5 px-3 py-2 bg-slate-700/50 rounded-md mt-1 w-full">
+                                  <span className="text-xs text-slate-400">🖨️</span>
+                                  <span className="text-sm text-slate-300">{machines[0].name}</span>
+                                  <span className="text-[10px] text-slate-500 ml-auto">{formatTND(machines[0].hourlyRate)}/h</span>
+                                </div>
+                              </div>
+                            ) : null}
                           </div>
 
                           {/* Filaments for this job */}
