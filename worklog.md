@@ -128,3 +128,27 @@ Stage Summary:
 - Alt text on all product images includes "Impression 3D Tunisie" for image SEO
 - Sitemap includes homepage, /impression-3d-tunisie, /privacy, /terms, 6 category pages, and all product pages
 - Deployed to https://thunder3d.vercel.app
+---
+Task ID: 1
+Agent: Main Agent
+Task: Add multi-print-job cost calculator with .3MF import support
+
+Work Log:
+- Updated Prisma schema: removed old single-filament fields from ProductCost, added PrintJob and PrintFilament models
+- PrintJob: name, printTime, machineId, source3mf, linked to ProductCost
+- PrintFilament: filamentId, weight, amsSlot (null=single extruder, 0-3=AMS slot), linked to PrintJob
+- Created /api/stock/parse-3mf route: accepts .3MF file upload, parses ZIP archive, extracts print time and filament weights from Bambu Studio slice_info.config
+- File is parsed in memory and NEVER stored (privacy protection)
+- Updated /api/stock/product-costs GET/POST routes to handle nested print jobs and filaments
+- Updated /api/stock/product-costs/[id] PUT/DELETE routes for full CRUD
+- Rewrote produits-tab.tsx with new UI: collapsible print job cards, .3MF import button per job, multi-filament per job (AMS support), add/remove jobs and filament colors
+- Installed jszip package for .3MF parsing
+- Pushed schema to production database (tables print_jobs and print_filaments created)
+- Deployed to Vercel successfully
+
+Stage Summary:
+- One product can now have multiple print jobs (separate parts)
+- Each print job can have multiple filament colors (AMS multi-color)
+- .3MF file import auto-extracts print time and filament weight
+- Files are never stored - parsed in memory only
+- Existing product cost records retained their totalCost/suggestedPrice but lost detailed print job data (old columns removed)
