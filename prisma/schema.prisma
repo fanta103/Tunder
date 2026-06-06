@@ -145,3 +145,118 @@ model AbandonedCart {
   @@index([email])
   @@map("abandoned_carts")
 }
+
+// =============================================
+// STOCK MANAGEMENT MODELS (Mobile App)
+// =============================================
+
+model Filament {
+  id               Int      @id @default(autoincrement())
+  color            String
+  colorHex         String   @default("#FFFFFF")
+  type             String   // "PLA" | "PETG" | "ABS" | "TPU" | "ASA" | "Autre"
+  brand            String   @default("")
+  weightTotal      Int      // total weight in grams
+  weightRemaining  Int      // remaining weight in grams
+  price            Int      // purchase price in TND millimes
+  supplier         String?
+  purchaseDate     DateTime @default(now())
+  alertThreshold   Int      @default(100)
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@map("filaments")
+}
+
+model Machine {
+  id              Int       @id @default(autoincrement())
+  name            String
+  model           String    @default("")
+  purchaseDate    DateTime  @default(now())
+  purchasePrice   Int       // in TND millimes
+  totalHours      Float     @default(0)
+  hourlyRate      Int       @default(400) // millimes per hour
+  status          String    @default("active")
+  maintenanceNotes String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  maintenances    Maintenance[]
+
+  @@map("machines")
+}
+
+model Maintenance {
+  id          Int      @id @default(autoincrement())
+  machineId   Int
+  type        String   // "buse" | "nettoyage" | "calibration" | "plateau" | "autre"
+  description String
+  cost        Int      @default(0) // TND millimes
+  date        DateTime @default(now())
+  machine     Machine  @relation(fields: [machineId], references: [id], onDelete: Cascade)
+
+  @@map("maintenances")
+}
+
+model Supplier {
+  id        Int      @id @default(autoincrement())
+  name      String
+  type      String   // "filament" | "packaging" | "gadgets" | "pieces" | "autre"
+  contact   String?
+  phone     String?
+  email     String?
+  address   String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("suppliers")
+}
+
+model ProductCost {
+  id              Int      @id @default(autoincrement())
+  productId       Int
+  filamentWeight  Int      @default(0) // grams
+  filamentId      Int?
+  printTime       Float    @default(0) // hours
+  machineId       Int?
+  packagingCost   Int      @default(0) // TND millimes
+  gadgetCost      Int      @default(0) // TND millimes
+  electricityCost Int      @default(0) // TND millimes
+  marginPercent   Int      @default(50)
+  totalCost       Int      @default(0) // TND millimes (auto-calculated)
+  suggestedPrice  Int      @default(0) // TND millimes (auto-calculated)
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("product_costs")
+}
+
+model FinancialTransaction {
+  id          Int      @id @default(autoincrement())
+  type        String   // "income" | "expense"
+  category    String   // "vente" | "filament" | "electricite" | "packaging" | "gadget" | "machine" | "maintenance" | "livraison" | "autre"
+  amount      Int      // TND millimes
+  description String
+  date        DateTime @default(now())
+  orderId     Int?
+  createdAt   DateTime @default(now())
+
+  @@map("financial_transactions")
+}
+
+model ProductionQueue {
+  id          Int      @id @default(autoincrement())
+  productId   Int
+  quantity    Int      @default(1)
+  priority    String   @default("normal") // "urgent" | "high" | "normal" | "low"
+  reason      String   // "commande" | "stock"
+  orderId     Int?
+  status      String   @default("pending") // "pending" | "printing" | "done" | "cancelled"
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("production_queue")
+}

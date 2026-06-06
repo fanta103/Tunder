@@ -69,6 +69,11 @@ export function middleware(request: NextRequest) {
       return NextResponse.next();
     }
 
+    // Stock management API routes — skip auth (private management app)
+    if (pathname.startsWith('/api/stock/')) {
+      return NextResponse.next();
+    }
+
     // All other write operations require admin auth
     const adminSecret = process.env.ADMIN_SECRET;
     const authHeader = request.headers.get('Authorization');
