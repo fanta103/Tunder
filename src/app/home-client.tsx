@@ -77,7 +77,7 @@ export function HomeClient({ dehydratedState }: HomeClientProps) {
       />
 
       {/* SEO: Visible H1 for search engines */}
-      <div className="px-4 sm:px-6 lg:px-10 pt-2">
+      <div className="px-2 sm:px-3 lg:px-4 pt-2">
         <h1 className="text-lg sm:text-xl font-bold text-foreground">
           Impression 3D Tunisie — <span className="text-thunder-accent">Thunder 3D</span>
         </h1>
@@ -96,33 +96,35 @@ export function HomeClient({ dehydratedState }: HomeClientProps) {
           }} />
         </div>
 
-        {/* Flash Banner - full width */}
-        <div className="px-4 sm:px-6 lg:px-10 mt-3 sm:mt-4">
+        {/* Flash Banner - bord à bord with minimal padding */}
+        <div className="px-2 sm:px-3 lg:px-4 mt-3 sm:mt-4">
           <FlashBanner />
         </div>
 
-        {/* Pack Spéciale - full width */}
-        <div className="px-4 sm:px-6 lg:px-10 mt-3 sm:mt-4">
+        {/* Pack Spéciale - bord à bord */}
+        <div className="px-2 sm:px-3 lg:px-4 mt-3 sm:mt-4">
           <PackSpeciale />
         </div>
 
-        {/* Product section — full width, no sidebar */}
-        <div id="explorer" className="px-4 sm:px-6 lg:px-10 py-4 sm:py-6">
-          <ProductGrid />
+        {/* Product section — bord à bord with max-width for readability */}
+        <div id="explorer" className="px-2 sm:px-3 lg:px-4 py-4 sm:py-6">
+          <div className="max-w-[1600px] mx-auto">
+            <ProductGrid />
+          </div>
         </div>
 
-        {/* Reels section - full width */}
-        <div className="px-4 sm:px-6 lg:px-10">
+        {/* Reels section - true bord à bord, no horizontal padding */}
+        <div className="">
           <ReelsSection />
         </div>
 
         {/* Testimonials section */}
-        <div className="px-4 sm:px-6 lg:px-10">
+        <div className="px-2 sm:px-3 lg:px-4">
           <TestimonialsSection />
         </div>
 
         {/* Contact section */}
-        <div ref={contactRef} className="px-4 sm:px-6 lg:px-10">
+        <div ref={contactRef} className="px-2 sm:px-3 lg:px-4">
           <ContactSection />
         </div>
       </main>

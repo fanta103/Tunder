@@ -138,9 +138,9 @@ export function PackSpeciale() {
             </span>
           </div>
 
-          {/* Keychain grid */}
-          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-1.5 sm:gap-3 mb-4 sm:mb-6">
-            {eligibleProducts.slice(0, 12).map((product) => {
+          {/* Keychain grid — more columns for bord à bord */}
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-1.5 sm:gap-2 mb-4 sm:mb-6">
+            {eligibleProducts.slice(0, 16).map((product) => {
               const isSelected = selectedIds.includes(product.id);
               return (
                 <button

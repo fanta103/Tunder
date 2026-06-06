@@ -60,7 +60,7 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
 
   return (
     <header ref={navRef} className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-xl transition-theme">
-      <div className="mx-auto flex h-14 sm:h-16 max-w-7xl items-center gap-1 sm:gap-2 px-2 sm:px-4">
+      <div className="mx-auto flex h-14 sm:h-16 max-w-[1600px] items-center gap-1 sm:gap-2 px-2 sm:px-3 lg:px-4">
         {/* Mobile hamburger */}
         <Button
           variant="ghost"

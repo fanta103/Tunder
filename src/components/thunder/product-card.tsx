@@ -67,8 +67,8 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
     >
       {/* Link to product page for SEO and navigation */}
       <Link href={`/products/${product.slug}`} className="flex flex-col flex-1" aria-label={`Voir ${tDb(product, 'name')}`}>
-        {/* Image */}
-        <div className="relative aspect-square overflow-hidden bg-thunder-surface">
+        {/* Image — larger aspect ratio for more visual impact */}
+        <div className="relative aspect-[4/5] overflow-hidden bg-thunder-surface">
           {optimizedImgUrl && (optimizedImgUrl.startsWith('http') || optimizedImgUrl.startsWith('/')) ? (
             <Image
               src={optimizedImgUrl}
@@ -140,12 +140,12 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
         </div>
 
         {/* Info */}
-        <div className="flex flex-col gap-0.5 sm:gap-1 p-2.5 sm:p-3.5">
-          <h3 className="text-xs sm:text-sm font-semibold text-foreground line-clamp-2 leading-tight">
+        <div className="flex flex-col gap-0.5 sm:gap-1 p-2 sm:p-3">
+          <h3 className="text-[11px] sm:text-sm font-semibold text-foreground line-clamp-2 leading-tight">
             {tDb(product, 'name')}
           </h3>
           <div className="flex items-center gap-1.5 sm:gap-2 mt-0.5 sm:mt-1">
-            <span className="text-sm sm:text-lg font-bold text-thunder-accent">
+            <span className="text-sm sm:text-base font-bold text-thunder-accent">
               {product.price} {t('general.tnd')}
             </span>
             {hasPromo && (

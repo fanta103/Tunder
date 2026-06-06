@@ -216,10 +216,6 @@ model Supplier {
 model ProductCost {
   id              Int      @id @default(autoincrement())
   productId       Int
-  filamentWeight  Int      @default(0) // grams
-  filamentId      Int?
-  printTime       Float    @default(0) // hours
-  machineId       Int?
   packagingCost   Int      @default(0) // TND millimes
   gadgetCost      Int      @default(0) // TND millimes
   electricityCost Int      @default(0) // TND millimes
@@ -229,8 +225,35 @@ model ProductCost {
   notes           String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+  printJobs       PrintJob[]
 
   @@map("product_costs")
+}
+
+model PrintJob {
+  id            Int      @id @default(autoincrement())
+  productCostId Int
+  name          String   @default("") // e.g. "Corps", "Couvercle", "Pièce 1"
+  printTime     Float    @default(0) // hours
+  machineId     Int?
+  source3mf     String?  // original .3mf filename (not stored, just reference)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  productCost   ProductCost @relation(fields: [productCostId], references: [id], onDelete: Cascade)
+  filaments     PrintFilament[]
+
+  @@map("print_jobs")
+}
+
+model PrintFilament {
+  id         Int   @id @default(autoincrement())
+  printJobId Int
+  filamentId Int?
+  weight     Int   @default(0) // grams used
+  amsSlot    Int?  // null = single extruder, 0-3 = AMS slot
+  printJob   PrintJob @relation(fields: [printJobId], references: [id], onDelete: Cascade)
+
+  @@map("print_filaments")
 }
 
 model FinancialTransaction {

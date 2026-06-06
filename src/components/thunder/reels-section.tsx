@@ -173,15 +173,15 @@ export function ReelsSection() {
   // Don't render if no data yet or no video reels found
   if (!isVisible) {
     // Fixed height placeholder matching actual reels section to prevent CLS
-    return <section id="reels" ref={sectionRef} className="py-6 sm:py-8" style={{ minHeight: '320px' }} />;
+    return <section id="reels" ref={sectionRef} className="py-6 sm:py-8" style={{ minHeight: '400px' }} />;
   }
 
   if (reelsList.length === 0) return null;
 
   return (
-    <section id="reels" ref={sectionRef} className="py-8 sm:py-10">
-      {/* Section Header */}
-      <div className="flex items-center justify-between mb-5 sm:mb-7">
+    <section id="reels" ref={sectionRef} className="py-8 sm:py-12">
+      {/* Section Header — with its own padding */}
+      <div className="px-2 sm:px-3 lg:px-4 flex items-center justify-between mb-5 sm:mb-7">
         <div className="flex items-center gap-2 sm:gap-3">
           <div className="h-5 w-1 sm:h-6 sm:w-1 rounded-full bg-thunder-accent" />
           <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-foreground">Reels</h2>
@@ -219,20 +219,20 @@ export function ReelsSection() {
         </div>
       </div>
 
-      {/* Rotating carousel — VIDEO ONLY */}
+      {/* Rotating carousel — VIDEO ONLY, true bord à bord */}
       <div className="relative group/carousel"
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
       >
         <div
           ref={scrollRef}
-          className="flex gap-3 sm:gap-4 overflow-x-auto pb-2 snap-x snap-mandatory"
+          className="flex gap-3 sm:gap-4 overflow-x-auto pb-2 snap-x snap-mandatory px-2 sm:px-3 lg:px-4"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {reelsList.map((reel, i) => (
             <div
               key={`reel-${i}-${reel.title}`}
-              className="reel-card group relative aspect-[9/16] rounded-xl overflow-hidden bg-card cursor-pointer shrink-0 w-[160px] sm:w-[200px] lg:w-[230px] snap-start shadow-md hover:shadow-xl transition-shadow animate-fadeIn"
+              className="reel-card group relative aspect-[9/16] rounded-xl overflow-hidden bg-card cursor-pointer shrink-0 w-[140px] sm:w-[190px] md:w-[220px] lg:w-[260px] xl:w-[290px] snap-start shadow-md hover:shadow-xl transition-shadow animate-fadeIn"
               style={{ animationDelay: `${Math.min(i * 40, 400)}ms` }}
               onMouseEnter={() => setPlayingReel(i)}
               onMouseLeave={() => setPlayingReel(null)}
