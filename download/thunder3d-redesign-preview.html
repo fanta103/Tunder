@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thunder 3D — Aperçu Redesign</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* === RESET & BASE === */
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #09090b; --bg2: #18181b; --bg3: #27272a; --bg4: #3f3f46;
+    --text: #fafafa; --text2: #a1a1aa; --text3: #71717a; --text4: #52525b;
+    --accent: #f59e0b; --accent2: #fbbf24; --accent3: rgba(245,158,11,0.15); --accent4: rgba(245,158,11,0.08);
+    --red: #ef4444; --red2: #dc2626; --green: #22c55e; --green2: #16a34a;
+    --border: #27272a; --border2: #3f3f46;
+    --card: #18181b; --radius: 12px; --radius-lg: 16px;
+  }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; line-height: 1.5; }
+  img { display: block; max-width: 100%; }
+  a { text-decoration: none; color: inherit; }
+  button { cursor: pointer; font-family: inherit; }
+
+  /* === NAV === */
+  .nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: rgba(9,9,11,0.85); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); }
+  .nav-inner { height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; }
+  .nav-logo { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+  .nav-logo-bolt { color: var(--accent); }
+  .nav-links { display: none; gap: 24px; }
+  .nav-links a { font-size: 13px; font-weight: 500; color: var(--text3); transition: color 0.2s; }
+  .nav-links a:hover { color: var(--accent); }
+  .nav-right { display: flex; align-items: center; gap: 12px; }
+  .nav-cart { display: flex; align-items: center; gap: 4px; background: var(--accent); color: #000; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 50px; border: none; }
+  .nav-cart-count { background: #000; color: var(--accent); font-size: 9px; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+
+  /* === HERO CAROUSEL — FULL WIDTH === */
+  .hero-carousel { width: 100%; position: relative; overflow: hidden; margin-top: 56px; }
+  .hero-slide { width: 100%; aspect-ratio: 16/6; position: relative; }
+  .hero-slide img { width: 100%; height: 100%; object-fit: cover; }
+  .hero-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.3) 50%, rgba(0,0,0,0.15) 100%); }
+  .hero-content { position: absolute; bottom: 0; left: 0; right: 0; padding: 32px; }
+  .hero-cat { font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  .hero-title { font-size: 28px; font-weight: 800; color: white; margin-bottom: 4px; }
+  .hero-dots { display: flex; gap: 6px; margin-top: 16px; }
+  .hero-dot { width: 24px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.3); }
+  .hero-dot.active { background: var(--accent); width: 32px; }
+  .hero-arrows { position: absolute; top: 50%; left: 0; right: 0; transform: translateY(-50%); display: flex; justify-content: space-between; padding: 0 12px; pointer-events: none; }
+  .hero-arrow { width: 36px; height: 36px; border-radius: 50%; background: rgba(0,0,0,0.4); border: none; color: white; display: flex; align-items: center; justify-content: center; pointer-events: auto; backdrop-filter: blur(8px); }
+
+  /* === FLASH BANNER — FULL WIDTH === */
+  .flash-banner { width: 100%; background: linear-gradient(135deg, #dc2626 0%, #ef4444 40%, #f97316 100%); padding: 14px 16px; position: relative; overflow: hidden; }
+  .flash-banner::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(45deg, transparent, transparent 30px, rgba(255,255,255,0.03) 30px, rgba(255,255,255,0.03) 60px); }
+  .flash-inner { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; position: relative; }
+  .flash-pulse { width: 8px; height: 8px; background: #fde047; border-radius: 50%; animation: pulse 1.5s infinite; flex-shrink: 0; }
+  @keyframes pulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:0.5; transform:scale(1.4); } }
+  .flash-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; background: rgba(255,255,255,0.2); padding: 3px 10px; border-radius: 4px; color: white; }
+  .flash-text { font-size: 14px; font-weight: 700; color: white; }
+  .flash-discount { font-size: 20px; font-weight: 800; color: #fde047; }
+  .flash-detail { font-size: 12px; color: rgba(255,255,255,0.85); }
+  .flash-cta { background: white; color: #dc2626; font-size: 11px; font-weight: 700; padding: 6px 16px; border-radius: 50px; border: none; }
+
+  /* === PACK SPECIALE — FULL WIDTH === */
+  .pack-section { width: 100%; padding: 24px 16px; }
+  .pack-card { width: 100%; border: 2px solid rgba(245,158,11,0.25); border-radius: var(--radius-lg); background: linear-gradient(135deg, rgba(245,158,11,0.08), rgba(34,197,94,0.06)); padding: 20px; position: relative; overflow: hidden; }
+  .pack-card::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.03), transparent); animation: shimmer 3s infinite; }
+  @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+  .pack-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .pack-icon { width: 48px; height: 48px; border-radius: 14px; background: var(--accent3); border: 1px solid rgba(245,158,11,0.3); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+  .pack-title-wrap {}
+  .pack-labels { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+  .pack-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--green); }
+  .pack-badge { font-size: 9px; font-weight: 700; background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.3); padding: 2px 8px; border-radius: 50px; }
+  .pack-title { font-size: 18px; font-weight: 700; color: var(--text); }
+  .pack-desc { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .pack-progress { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .pack-progress-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--bg3); overflow: hidden; }
+  .pack-progress-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width 0.3s; }
+  .pack-progress-text { font-size: 12px; font-weight: 600; color: var(--text3); }
+  .pack-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .pack-item { border: 2px solid var(--border); border-radius: 10px; overflow: hidden; cursor: pointer; transition: all 0.2s; background: var(--card); position: relative; }
+  .pack-item:hover { border-color: var(--accent); }
+  .pack-item.selected { border-color: var(--accent); background: var(--accent4); box-shadow: 0 0 16px rgba(245,158,11,0.15); }
+  .pack-item-check { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 10px; color: #000; font-weight: 700; z-index: 2; }
+  .pack-item-img { aspect-ratio: 1/1; overflow: hidden; background: var(--bg3); }
+  .pack-item-img img { width: 100%; height: 100%; object-fit: cover; }
+  .pack-item-info { padding: 6px 8px; text-align: center; }
+  .pack-item-name { font-size: 10px; font-weight: 500; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pack-item-price { font-size: 12px; font-weight: 700; color: var(--accent); margin-top: 1px; }
+  .pack-gift { background: rgba(34,197,94,0.06); border: 1px solid rgba(34,197,94,0.2); border-radius: 10px; padding: 12px; }
+  .pack-gift-title { font-size: 12px; font-weight: 600; color: var(--green); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .pack-gift-options { display: flex; gap: 8px; }
+  .pack-gift-opt { flex: 1; display: flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1.5px solid var(--border2); border-radius: 8px; font-size: 11px; color: var(--text2); cursor: pointer; transition: all 0.2s; }
+  .pack-gift-opt:hover { border-color: var(--green); color: white; }
+  .pack-btn { width: 100%; margin-top: 12px; padding: 12px; background: var(--green); color: white; font-size: 14px; font-weight: 700; border: none; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background 0.2s; }
+  .pack-btn:hover { background: var(--green2); }
+
+  /* === CATEGORY PILLS — FULL WIDTH === */
+  .cat-section { width: 100%; padding: 16px; }
+  .cat-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+  .cat-pills::-webkit-scrollbar { display: none; }
+  .cat-pill { white-space: nowrap; padding: 8px 16px; border-radius: 50px; font-size: 12px; font-weight: 500; border: 1px solid var(--border2); color: var(--text3); background: transparent; transition: all 0.2s; flex-shrink: 0; }
+  .cat-pill:hover { border-color: var(--accent); color: var(--accent); }
+  .cat-pill.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 600; }
+
+  /* === PRODUCT GRID — FULL WIDTH, BIGGER CARDS === */
+  .products-section { width: 100%; padding: 0 16px 24px; }
+  .products-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .products-count { font-size: 12px; color: var(--text3); }
+  .products-sort { padding: 6px 12px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; color: var(--text2); font-size: 11px; font-family: inherit; }
+  .products-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .pcard { border-radius: var(--radius); overflow: hidden; background: var(--card); border: 1px solid var(--border); cursor: pointer; transition: all 0.3s; }
+  .pcard:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+  .pcard-img { aspect-ratio: 1/1; overflow: hidden; background: var(--bg3); position: relative; }
+  .pcard-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; }
+  .pcard:hover .pcard-img img { transform: scale(1.05); }
+  .pcard-discount { position: absolute; top: 8px; right: 8px; background: var(--red); color: white; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+  .pcard-badge { position: absolute; top: 8px; left: 8px; font-size: 9px; font-weight: 700; padding: 3px 8px; border-radius: 6px; letter-spacing: 0.5px; }
+  .badge-flash { background: rgba(249,115,22,0.9); color: white; }
+  .badge-promo { background: rgba(34,197,94,0.9); color: white; }
+  .badge-pop { background: rgba(245,158,11,0.9); color: #000; }
+  .badge-best { background: rgba(251,191,36,0.9); color: #000; }
+  .badge-new { background: rgba(255,255,255,0.9); color: #000; }
+  .pcard-colors { position: absolute; bottom: 8px; left: 8px; display: flex; gap: 3px; }
+  .pcard-color-dot { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.5); }
+  .pcard-add { position: absolute; bottom: 8px; right: 8px; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #000; border: none; font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.3); transition: transform 0.2s; }
+  .pcard-add:hover { transform: scale(1.1); }
+  .pcard-body { padding: 10px 12px; }
+  .pcard-name { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.3; margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .pcard-prices { display: flex; align-items: baseline; gap: 6px; }
+  .pcard-price { font-size: 16px; font-weight: 800; color: var(--accent); }
+  .pcard-original { font-size: 12px; color: var(--text4); text-decoration: line-through; }
+  .pcard-saved { font-size: 10px; color: var(--red); font-weight: 600; }
+  .load-more { display: block; margin: 16px auto 0; padding: 10px 32px; background: transparent; border: 1px solid var(--border2); color: var(--accent); font-size: 13px; font-weight: 600; border-radius: 50px; transition: all 0.2s; }
+  .load-more:hover { background: var(--accent3); border-color: var(--accent); }
+
+  /* === REELS — BIGGER SECTION, FULL WIDTH === */
+  .reels-section { width: 100%; padding: 24px 16px; }
+  .reels-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .reels-title { display: flex; align-items: center; gap: 8px; }
+  .reels-bar { width: 4px; height: 20px; border-radius: 2px; background: var(--accent); }
+  .reels-title h2 { font-size: 20px; font-weight: 700; }
+  .reels-count { font-size: 10px; background: var(--accent3); color: var(--accent); padding: 3px 10px; border-radius: 50px; font-weight: 600; }
+  .reels-nav { display: flex; gap: 6px; }
+  .reels-nav button { width: 32px; height: 32px; border-radius: 50%; background: var(--bg3); border: none; color: var(--text3); display: flex; align-items: center; justify-content: center; }
+  .reels-nav button:hover { background: var(--accent3); color: var(--accent); }
+  .reels-scroll { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+  .reels-scroll::-webkit-scrollbar { display: none; }
+  .reel-card { min-width: 170px; scroll-snap-align: start; flex-shrink: 0; aspect-ratio: 9/16; border-radius: var(--radius); overflow: hidden; position: relative; cursor: pointer; background: var(--bg3); transition: transform 0.3s; }
+  .reel-card:hover { transform: scale(1.02); }
+  .reel-card img { width: 100%; height: 100%; object-fit: cover; }
+  .reel-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 50%); pointer-events: none; }
+  .reel-play-btn { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 44px; height: 44px; border-radius: 50%; background: rgba(245,158,11,0.85); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s; pointer-events: none; border: 2px solid rgba(255,255,255,0.2); }
+  .reel-card:hover .reel-play-btn { opacity: 1; }
+  .reel-play-btn svg { width: 18px; height: 18px; fill: white; margin-left: 2px; }
+  .reel-label { position: absolute; bottom: 0; left: 0; right: 0; padding: 24px 12px 12px; pointer-events: none; }
+  .reel-label p { font-size: 12px; font-weight: 600; color: white; }
+  .reel-tag { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); border-radius: 50px; padding: 3px 8px; display: flex; align-items: center; gap: 3px; }
+  .reel-tag span { font-size: 9px; color: rgba(255,255,255,0.8); font-weight: 500; }
+  .reel-tag svg { width: 10px; height: 10px; fill: white; }
+
+  /* === TESTIMONIALS — FULL WIDTH === */
+  .testi-section { width: 100%; padding: 24px 16px; }
+  .testi-header { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+  .testi-header .reels-bar { height: 20px; }
+  .testi-header h2 { font-size: 20px; font-weight: 700; }
+  .testi-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .testi-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; transition: all 0.2s; }
+  .testi-card:hover { border-color: var(--accent); }
+  .testi-stars { color: var(--accent); font-size: 13px; margin-bottom: 8px; letter-spacing: 1px; }
+  .testi-text { font-size: 13px; color: var(--text2); line-height: 1.6; margin-bottom: 10px; font-style: italic; }
+  .testi-author { display: flex; align-items: center; gap: 8px; }
+  .testi-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+  .testi-name { font-size: 12px; font-weight: 600; }
+  .testi-product { font-size: 10px; color: var(--text4); }
+
+  /* === CONTACT — FULL WIDTH === */
+  .contact-section { width: 100%; padding: 24px 16px; }
+  .contact-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; }
+  .contact-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  .contact-desc { font-size: 13px; color: var(--text3); margin-bottom: 16px; line-height: 1.6; }
+  .contact-form { display: flex; flex-direction: column; gap: 10px; }
+  .contact-input { padding: 12px 14px; background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 13px; font-family: inherit; outline: none; transition: border-color 0.2s; }
+  .contact-input:focus { border-color: var(--accent); }
+  .contact-input::placeholder { color: var(--text4); }
+  .whatsapp-btn { padding: 14px; background: #25d366; color: white; font-size: 14px; font-weight: 700; border: none; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background 0.2s; }
+  .whatsapp-btn:hover { background: #20bd5a; }
+
+  /* === FOOTER — FULL WIDTH === */
+  .footer { width: 100%; background: var(--bg2); border-top: 1px solid var(--border); padding: 32px 16px 20px; margin-top: 16px; }
+  .footer-inner { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 24px; }
+  .footer-brand-name { font-size: 16px; font-weight: 800; margin-bottom: 6px; }
+  .footer-brand-name span { color: var(--accent); }
+  .footer-brand-text { font-size: 12px; color: var(--text4); line-height: 1.6; }
+  .footer-col-title { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  .footer-links { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .footer-links a { font-size: 12px; color: var(--text4); transition: color 0.2s; }
+  .footer-links a:hover { color: var(--accent); }
+  .footer-bottom { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; font-size: 10px; color: var(--text4); }
+
+  /* === RESPONSIVE TABLET === */
+  @media (min-width: 768px) {
+    .nav-inner { max-width: 100%; padding: 0 24px; }
+    .nav-links { display: flex; }
+    .pack-grid { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .products-grid { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .reel-card { min-width: 200px; }
+    .testi-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  }
+
+  /* === RESPONSIVE DESKTOP — FULL EDGE-TO-EDGE === */
+  @media (min-width: 1024px) {
+    .nav-inner { padding: 0 40px; }
+    .hero-slide { aspect-ratio: 21/7; }
+    .hero-content { padding: 48px 64px; }
+    .hero-title { font-size: 36px; }
+    .flash-inner { padding: 0 40px; }
+    .pack-section { padding: 24px 40px; }
+    .pack-grid { grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    .cat-section { padding: 16px 40px; }
+    .products-section { padding: 0 40px 32px; }
+    .products-grid { grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .reels-section { padding: 24px 40px; }
+    .reel-card { min-width: 220px; }
+    .testi-section { padding: 24px 40px; }
+    .testi-grid { grid-template-columns: repeat(2, 1fr); }
+    .contact-section { padding: 24px 40px; }
+    .contact-card { padding: 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; }
+    .footer-inner { max-width: 100%; padding: 0 40px; }
+    .footer-bottom { max-width: 100%; padding: 0 40px; }
+  }
+
+  /* === NOTES === */
+  .change-note { background: rgba(245,158,11,0.1); border: 1px dashed var(--accent); border-radius: 8px; padding: 8px 12px; font-size: 10px; color: var(--accent); margin: 8px 16px; display: flex; align-items: center; gap: 6px; }
+  .change-note::before { content: '▶'; }
+</style>
+</head>
+<body>
+
+<!-- ========== NAV ========== -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="#" class="nav-logo">Thunder<span class="nav-logo-bolt">3D</span></a>
+    <div class="nav-links">
+      <a href="#">Boutique</a>
+      <a href="#">Catégories</a>
+      <a href="#">Sur mesure</a>
+      <a href="#">Contact</a>
+    </div>
+    <div class="nav-right">
+      <button class="nav-cart">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <span class="nav-cart-count">0</span>
+        Panier
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- ========== HERO CAROUSEL — PLEINE LARGEUR ========== -->
+<section class="hero-carousel">
+  <div class="hero-slide">
+    <img src="https://res.cloudinary.com/dlphlsof9/image/upload/v1780361629/thunder3d/carousel/vwnaez8mzfzxdiwfx5iq.png" alt="Porte-clés 3D">
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <div class="hero-cat">Collection</div>
+      <div class="hero-title">Porte-clés Flexibles</div>
+    </div>
+  </div>
+  <div class="hero-arrows">
+    <button class="hero-arrow">‹</button>
+    <button class="hero-arrow">›</button>
+  </div>
+  <div style="position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:6px;">
+    <div class="hero-dot active"></div>
+    <div class="hero-dot"></div>
+    <div class="hero-dot"></div>
+  </div>
+</section>
+
+<div class="change-note">Hero : pleine largeur sans marge latérale — bords gauche/droite touchent l'écran</div>
+
+<!-- ========== FLASH BANNER — PLEINE LARGEUR ========== -->
+<section class="flash-banner">
+  <div class="flash-inner">
+    <span class="flash-pulse"></span>
+    <span class="flash-label">Offre Spéciale</span>
+    <span class="flash-text">Offre Flash de Lancement !</span>
+    <span class="flash-discount">-20%</span>
+    <span class="flash-detail">sur tous les Porte-clés 3D</span>
+    <button class="flash-cta">En profiter →</button>
+  </div>
+</section>
+
+<div class="change-note">Flash Banner : pleine largeur bord à bord, pas de max-w-7xl</div>
+
+<!-- ========== PACK SPECIALE — TOUS PRODUITS >10 TND ========== -->
+<section class="pack-section">
+  <div class="pack-card">
+    <div class="pack-header">
+      <div class="pack-icon">🎁</div>
+      <div class="pack-title-wrap">
+        <div class="pack-labels">
+          <span class="pack-label">Offre Spéciale</span>
+          <span class="pack-badge">Cadeau Gratuit</span>
+        </div>
+        <div class="pack-title">Pack Spéciale</div>
+        <div class="pack-desc">Choisissez 3 produits et recevez un cadeau gratuit !</div>
+      </div>
+    </div>
+
+    <div class="pack-progress">
+      <div class="pack-progress-bar"><div class="pack-progress-fill" style="width:33%"></div></div>
+      <span class="pack-progress-text">1/3</span>
+    </div>
+
+    <!-- ALL products > 10 TND (not just keychains) -->
+    <div class="pack-grid">
+      <!-- Keychains -->
+      <div class="pack-item selected">
+        <div class="pack-item-check">✓</div>
+        <div class="pack-item-img"><img src="https://z-cdn-media.chatglm.cn/files/2f4b08d8-f9e2-4b32-a92d-0b1cb0e1b5f1" alt="Renard"></div>
+        <div class="pack-item-info"><div class="pack-item-name">Renard Flexible</div><div class="pack-item-price">12 TND</div></div>
+      </div>
+      <div class="pack-item">
+        <div class="pack-item-img"><img src="https://z-cdn-media.chatglm.cn/files/d22a39c2-bcd1-4e6b-82cc-0c4a1c4d71f3" alt="Tigre"></div>
+        <div class="pack-item-info"><div class="pack-item-name">Tigre Flexible</div><div class="pack-item-price">12 TND</div></div>
+      </div>
+      <div class="pack-item">
+        <div class="pack-item-img"><img src="https://z-cdn-media.chatglm.cn/files/2f4b08d8-f9e2-4b32-a92d-0b1cb0e1b5f1" alt="Lion"></div>
+        <div class="pack-item-info"><div class="pack-item-name">Lion Flexible</div><div class="pack-item-price">12 TND</div></div>
+      </div>
+      <!-- Gadgets > 10 TND -->
+      <div class="pack-item">
+        <div class="pack-item-img"><img src="https://z-cdn-media.chatglm.cn/files/4de01d0b-c60a-4813-bcb5-5b3a7e6e19e4" alt="Pieuvre"></div>
+        <div class="pack-item-info"><div class="pack-item-name">Support Pieuvre</div><div class="pack-item-price">25 TND</div></div>
+      </div>
+      <div class="pack-item">
+        <div class="pack-item-img"><img src="https://z-cdn-media.chatglm.cn/files/5621ff44-e903-49dc-ac1b-9b7e0c93fd04" alt="Mario"></div>
+        <div class="pack-item-info"><div class="pack-item-name">Clicker Mario</div><div class="pack-item-price">12 TND</div></div>
+      </div>
+      <!-- Déco > 10 TND -->
+      <div class="pack-item">
+        <div class="pack-item-img"><img src="https://z-cdn-media.chatglm.cn/files/04025966-886b-468f-832f-c6e9b38db841" alt="Fleur"></div>
+        <div class="pack-item-info"><div class="pack-item-name">Fleur Articulée</div><div class="pack-item-price">16 TND</div></div>
+      </div>
+      <!-- Cadeaux > 10 TND -->
+      <div class="pack-item">
+        <div class="pack-item-img"><img src="https://z-cdn-media.chatglm.cn/files/d865aab6-627e-448e-87db-0f4e7a8d5d6d" alt="Tirelire"></div>
+        <div class="pack-item-info"><div class="pack-item-name">Tirelire Bateau</div><div class="pack-item-price">30 TND</div></div>
+      </div>
+      <div class="pack-item">
+        <div class="pack-item-img"><img src="https://z-cdn-media.chatglm.cn/files/4de01d0b-c60a-4813-bcb5-5b3a7e6e19e4" alt="Tableau"></div>
+        <div class="pack-item-info"><div class="pack-item-name">Tableau Islamique</div><div class="pack-item-price">30 TND</div></div>
+      </div>
+      <div class="pack-item">
+        <div class="pack-item-img"><img src="https://z-cdn-media.chatglm.cn/files/d865aab6-627e-448e-87db-0f4e7a8d5d6d" alt="Robot"></div>
+        <div class="pack-item-info"><div class="pack-item-name">Robot Mecha</div><div class="pack-item-price">25 TND</div></div>
+      </div>
+    </div>
+
+    <div class="pack-gift">
+      <div class="pack-gift-title">🎁 Choisissez votre cadeau gratuit</div>
+      <div class="pack-gift-options">
+        <div class="pack-gift-opt">🔑 Porte-clés personnalisé avec nom</div>
+        <div class="pack-gift-opt">🔖 Marque-page 3D</div>
+      </div>
+    </div>
+
+    <button class="pack-btn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      Constituer mon pack
+    </button>
+  </div>
+</section>
+
+<div class="change-note">Pack Spéciale : contient TOUS les produits > 10 TND (pas seulement les porte-clés) — 9 produits au lieu de 3</div>
+
+<!-- ========== CATEGORY PILLS — PLEINE LARGEUR ========== -->
+<section class="cat-section">
+  <div class="cat-pills">
+    <button class="cat-pill active">Tous les modèles</button>
+    <button class="cat-pill">🔑 Porte-clés</button>
+    <button class="cat-pill">🎁 Cadeaux</button>
+    <button class="cat-pill">🎨 Décoration</button>
+    <button class="cat-pill">⚙️ Gadgets</button>
+    <button class="cat-pill">🛠️ 3D sur Mesure</button>
+    <button class="cat-pill">✨ Éditions Spéciales</button>
+    <button class="cat-pill">⭐ Anime</button>
+  </div>
+</section>
+
+<div class="change-note">Catégories : pills plein écran, scrollables, plus grandes et plus lisibles</div>
+
+<!-- ========== PRODUCT GRID — PLUS GRANDES IMAGES ========== -->
+<section class="products-section">
+  <div class="products-toolbar">
+    <span class="products-count">12 produits</span>
+    <select class="products-sort">
+      <option>Plus populaires</option>
+      <option>Prix croissant</option>
+      <option>Prix décroissant</option>
+      <option>Nouveautés</option>
+    </select>
+  </div>
+
+  <div class="products-grid">
+    <!-- Product 1 -->
+    <div class="pcard">
+      <div class="pcard-img">
+        <img src="https://z-cdn-media.chatglm.cn/files/2f4b08d8-f9e2-4b32-a92d-0b1cb0e1b5f1" alt="Renard Flexible">
+        <span class="pcard-discount">-20%</span>
+        <span class="pcard-badge badge-flash">Flash</span>
+        <button class="pcard-add">+</button>
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-name">Renard Flexible</div>
+        <div class="pcard-prices">
+          <span class="pcard-price">12 TND</span>
+          <span class="pcard-original">15 TND</span>
+          <span class="pcard-saved">-3 TND</span>
+        </div>
+      </div>
+    </div>
+    <!-- Product 2 -->
+    <div class="pcard">
+      <div class="pcard-img">
+        <img src="https://z-cdn-media.chatglm.cn/files/d22a39c2-bcd1-4e6b-82cc-0c4a1c4d71f3" alt="Tigre Flexible">
+        <span class="pcard-discount">-20%</span>
+        <span class="pcard-badge badge-flash">Flash</span>
+        <button class="pcard-add">+</button>
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-name">Tigre Flexible — Taro</div>
+        <div class="pcard-prices">
+          <span class="pcard-price">12 TND</span>
+          <span class="pcard-original">15 TND</span>
+          <span class="pcard-saved">-3 TND</span>
+        </div>
+      </div>
+    </div>
+    <!-- Product 3 -->
+    <div class="pcard">
+      <div class="pcard-img">
+        <img src="https://z-cdn-media.chatglm.cn/files/2f4b08d8-f9e2-4b32-a92d-0b1cb0e1b5f1" alt="Lion Flexible">
+        <span class="pcard-discount">-20%</span>
+        <span class="pcard-badge badge-flash">Flash</span>
+        <button class="pcard-add">+</button>
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-name">Lion Flexible</div>
+        <div class="pcard-prices">
+          <span class="pcard-price">12 TND</span>
+          <span class="pcard-original">15 TND</span>
+          <span class="pcard-saved">-3 TND</span>
+        </div>
+      </div>
+    </div>
+    <!-- Product 4 -->
+    <div class="pcard">
+      <div class="pcard-img">
+        <img src="https://z-cdn-media.chatglm.cn/files/d865aab6-627e-448e-87db-0f4e7a8d5d6d" alt="Tirelire">
+        <span class="pcard-discount">-40%</span>
+        <span class="pcard-badge badge-promo">Promo</span>
+        <div class="pcard-colors">
+          <div class="pcard-color-dot" style="background:#8B4513"></div>
+          <div class="pcard-color-dot" style="background:#FA8072"></div>
+        </div>
+        <button class="pcard-add">+</button>
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-name">Tirelire Bateau Pirate</div>
+        <div class="pcard-prices">
+          <span class="pcard-price">30 TND</span>
+          <span class="pcard-original">50 TND</span>
+          <span class="pcard-saved">-20 TND</span>
+        </div>
+      </div>
+    </div>
+    <!-- Product 5 -->
+    <div class="pcard">
+      <div class="pcard-img">
+        <img src="https://z-cdn-media.chatglm.cn/files/4de01d0b-c60a-4813-bcb5-5b3a7e6e19e4" alt="Tableau">
+        <span class="pcard-discount">-33%</span>
+        <span class="pcard-badge badge-promo">Promo</span>
+        <button class="pcard-add">+</button>
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-name">Tableau Islamique Calligraphie</div>
+        <div class="pcard-prices">
+          <span class="pcard-price">30 TND</span>
+          <span class="pcard-original">45 TND</span>
+          <span class="pcard-saved">-15 TND</span>
+        </div>
+      </div>
+    </div>
+    <!-- Product 6 -->
+    <div class="pcard">
+      <div class="pcard-img">
+        <img src="https://z-cdn-media.chatglm.cn/files/04025966-886b-468f-832f-c6e9b38db841" alt="Fleur">
+        <span class="pcard-badge badge-pop">Populaire</span>
+        <button class="pcard-add">+</button>
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-name">Fleur Articulée Jaune</div>
+        <div class="pcard-prices">
+          <span class="pcard-price">16 TND</span>
+        </div>
+      </div>
+    </div>
+    <!-- Product 7 -->
+    <div class="pcard">
+      <div class="pcard-img">
+        <img src="https://z-cdn-media.chatglm.cn/files/4de01d0b-c60a-4813-bcb5-5b3a7e6e19e4" alt="Pieuvre">
+        <span class="pcard-badge badge-pop">Populaire</span>
+        <div class="pcard-colors">
+          <div class="pcard-color-dot" style="background:#FA8072"></div>
+          <div class="pcard-color-dot" style="background:#FFD700"></div>
+        </div>
+        <button class="pcard-add">+</button>
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-name">Support Pieuvre Articulé</div>
+        <div class="pcard-prices">
+          <span class="pcard-price">25 TND</span>
+        </div>
+      </div>
+    </div>
+    <!-- Product 8 -->
+    <div class="pcard">
+      <div class="pcard-img">
+        <img src="https://z-cdn-media.chatglm.cn/files/5621ff44-e903-49dc-ac1b-9b7e0c93fd04" alt="Mario">
+        <span class="pcard-badge badge-best">Best-seller</span>
+        <div class="pcard-colors">
+          <div class="pcard-color-dot" style="background:#DC2626"></div>
+          <div class="pcard-color-dot" style="background:#2563EB"></div>
+          <div class="pcard-color-dot" style="background:#EAB308"></div>
+        </div>
+        <button class="pcard-add">+</button>
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-name">Clicker Champignon Mario</div>
+        <div class="pcard-prices">
+          <span class="pcard-price">12 TND</span>
+        </div>
+      </div>
+    </div>
+    <!-- Product 9 -->
+    <div class="pcard">
+      <div class="pcard-img">
+        <img src="https://z-cdn-media.chatglm.cn/files/d865aab6-627e-448e-87db-0f4e7a8d5d6d" alt="Robot">
+        <span class="pcard-badge badge-pop">Populaire</span>
+        <button class="pcard-add">+</button>
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-name">Support Robot Mecha</div>
+        <div class="pcard-prices">
+          <span class="pcard-price">25 TND</span>
+        </div>
+      </div>
+    </div>
+    <!-- Product 10 -->
+    <div class="pcard">
+      <div class="pcard-img">
+        <img src="https://z-cdn-media.chatglm.cn/files/d865aab6-627e-448e-87db-0f4e7a8d5d6d" alt="Smartphone">
+        <span class="pcard-badge badge-new">Nouveau</span>
+        <button class="pcard-add">+</button>
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-name">Support Smartphone Miniature</div>
+        <div class="pcard-prices">
+          <span class="pcard-price">18 TND</span>
+        </div>
+      </div>
+    </div>
+    <!-- Product 11 -->
+    <div class="pcard">
+      <div class="pcard-img">
+        <img src="https://z-cdn-media.chatglm.cn/files/d865aab6-627e-448e-87db-0f4e7a8d5d6d" alt="Cube">
+        <span class="pcard-badge badge-pop">Populaire</span>
+        <button class="pcard-add">+</button>
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-name">Cube Puzzle Géométrique — Or</div>
+        <div class="pcard-prices">
+          <span class="pcard-price">22 TND</span>
+        </div>
+      </div>
+    </div>
+    <!-- Product 12 -->
+    <div class="pcard">
+      <div class="pcard-img">
+        <img src="https://z-cdn-media.chatglm.cn/files/4de01d0b-c60a-4813-bcb5-5b3a7e6e19e4" alt="Grand Tableau">
+        <span class="pcard-discount">-40%</span>
+        <span class="pcard-badge badge-promo">Promo</span>
+        <button class="pcard-add">+</button>
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-name">Tableau Islamique — Grand</div>
+        <div class="pcard-prices">
+          <span class="pcard-price">30 TND</span>
+          <span class="pcard-original">50 TND</span>
+          <span class="pcard-saved">-20 TND</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="load-more">Charger plus</button>
+</section>
+
+<div class="change-note">Produits : grille 2 cols mobile / 3 tablette / 4 desktop, images plus grandes, marges réduites, prix barré + économie visible</div>
+
+<!-- ========== REELS — SECTION PLUS GRANDE ========== -->
+<section class="reels-section">
+  <div class="reels-header">
+    <div class="reels-title">
+      <div class="reels-bar"></div>
+      <h2>Reels</h2>
+      <span class="reels-count">5 reels</span>
+    </div>
+    <div class="reels-nav">
+      <button>‹</button>
+      <button>›</button>
+    </div>
+  </div>
+  <div class="reels-scroll">
+    <div class="reel-card">
+      <img src="https://z-cdn-media.chatglm.cn/files/2f4b08d8-f9e2-4b32-a92d-0b1cb0e1b5f1" alt="Reel 1">
+      <div class="reel-overlay"></div>
+      <div class="reel-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      <div class="reel-tag"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Reel</span></div>
+      <div class="reel-label"><p>Renard Flexible</p></div>
+    </div>
+    <div class="reel-card">
+      <img src="https://z-cdn-media.chatglm.cn/files/d22a39c2-bcd1-4e6b-82cc-0c4a1c4d71f3" alt="Reel 2">
+      <div class="reel-overlay"></div>
+      <div class="reel-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      <div class="reel-tag"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Reel</span></div>
+      <div class="reel-label"><p>Tigre Articulé</p></div>
+    </div>
+    <div class="reel-card">
+      <img src="https://z-cdn-media.chatglm.cn/files/4de01d0b-c60a-4813-bcb5-5b3a7e6e19e4" alt="Reel 3">
+      <div class="reel-overlay"></div>
+      <div class="reel-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      <div class="reel-tag"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Reel</span></div>
+      <div class="reel-label"><p>Fleur en mouvement</p></div>
+    </div>
+    <div class="reel-card">
+      <img src="https://z-cdn-media.chatglm.cn/files/d865aab6-627e-448e-87db-0f4e7a8d5d6d" alt="Reel 4">
+      <div class="reel-overlay"></div>
+      <div class="reel-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      <div class="reel-tag"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Reel</span></div>
+      <div class="reel-label"><p>Bambu Lab en action</p></div>
+    </div>
+    <div class="reel-card">
+      <img src="https://z-cdn-media.chatglm.cn/files/5621ff44-e903-49dc-ac1b-9b7e0c93fd04" alt="Reel 5">
+      <div class="reel-overlay"></div>
+      <div class="reel-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+      <div class="reel-tag"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Reel</span></div>
+      <div class="reel-label"><p>Clicker Mario ASMR</p></div>
+    </div>
+  </div>
+</section>
+
+<div class="change-note">Reels : cartes plus larges (170→220px desktop), section plus spacieuse, padding augmenté</div>
+
+<!-- ========== TESTIMONIALS ========== -->
+<section class="testi-section">
+  <div class="testi-header">
+    <div class="reels-bar"></div>
+    <h2>Avis clients</h2>
+  </div>
+  <div class="testi-grid">
+    <div class="testi-card">
+      <div class="testi-stars">★★★★★</div>
+      <p class="testi-text">"Le renard flexible est incroyable ! Qualité d'impression top et ça bouge vraiment. Ma fille l'adore."</p>
+      <div class="testi-author">
+        <div class="testi-avatar" style="background:var(--accent3);color:var(--accent)">A</div>
+        <div><div class="testi-name">Ahmed</div><div class="testi-product">Renard Flexible — Tunis</div></div>
+      </div>
+    </div>
+    <div class="testi-card">
+      <div class="testi-stars">★★★★★</div>
+      <p class="testi-text">"J'ai commandé un tableau islamique en cadeau. Le résultat est magnifique et la livraison rapide !"</p>
+      <div class="testi-author">
+        <div class="testi-avatar" style="background:rgba(34,197,94,0.15);color:var(--green)">S</div>
+        <div><div class="testi-name">Sarra</div><div class="testi-product">Tableau Islamique — Sousse</div></div>
+      </div>
+    </div>
+    <div class="testi-card">
+      <div class="testi-stars">★★★★★</div>
+      <p class="testi-text">"Le pack 3 porte-clés est une super idée ! J'ai eu le marque-page gratuit. Parfait pour les cadeaux."</p>
+      <div class="testi-author">
+        <div class="testi-avatar" style="background:rgba(251,191,36,0.15);color:var(--accent2)">M</div>
+        <div><div class="testi-name">Mohamed</div><div class="testi-product">Pack Spéciale — Nabeul</div></div>
+      </div>
+    </div>
+    <div class="testi-card">
+      <div class="testi-stars">★★★★☆</div>
+      <p class="testi-text">"Clicker Mario trop satisfaisant ! Le mécanisme est fluide et les couleurs sont belles."</p>
+      <div class="testi-author">
+        <div class="testi-avatar" style="background:rgba(244,114,182,0.15);color:#f472b6">Y</div>
+        <div><div class="testi-name">Yassine</div><div class="testi-product">Clicker Mario — Bizerte</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== CONTACT ========== -->
+<section class="contact-section">
+  <div class="contact-card">
+    <div>
+      <div class="reels-bar" style="margin-bottom:8px"></div>
+      <div class="contact-title">Une idée ? Un projet ?</div>
+      <div class="contact-desc">Envoyez-nous un message sur WhatsApp ou remplissez le formulaire. On répond rapidement !</div>
+    </div>
+    <div class="contact-form">
+      <input class="contact-input" placeholder="Votre nom" type="text">
+      <input class="contact-input" placeholder="Numéro WhatsApp" type="tel">
+      <textarea class="contact-input" placeholder="Décrivez votre projet..." style="min-height:80px;resize:vertical"></textarea>
+      <button class="whatsapp-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 00-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        Envoyer sur WhatsApp
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ========== FOOTER — PLEINE LARGEUR ========== -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div>
+      <div class="footer-brand-name">Thunder<span>3D</span></div>
+      <p class="footer-brand-text">Impression 3D artisanale depuis Nabeul, Tunisie. Chaque objet imprimé avec passion.</p>
+    </div>
+    <div>
+      <div class="footer-col-title">Boutique</div>
+      <ul class="footer-links"><li><a href="#">Porte-clés</a></li><li><a href="#">Cadeaux</a></li><li><a href="#">Décoration</a></li><li><a href="#">Gadgets</a></li></ul>
+    </div>
+    <div>
+      <div class="footer-col-title">Aide</div>
+      <ul class="footer-links"><li><a href="#">Livraison</a></li><li><a href="#">FAQ</a></li><li><a href="#">Contact</a></li></ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 Thunder 3D</span>
+    <span>Nabeul, Tunisie 🇹🇳</span>
+  </div>
+</footer>
+
+</body>
+</html>
