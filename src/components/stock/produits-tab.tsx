@@ -27,6 +27,12 @@ import {
 } from '@/components/ui/select';
 import { toast } from 'sonner';
 
+// E-commerce prices: stored in TND directly (12 = 12 TND)
+function formatPrice(tnd: number): string {
+  return tnd.toFixed(3) + ' TND';
+}
+
+// Stock management prices: stored in millimes (45000 = 45 TND)
 function formatTND(millimes: number): string {
   return (millimes / 1000).toFixed(3) + ' TND';
 }
@@ -345,7 +351,7 @@ export function ProduitsTab() {
                       {/* Info */}
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">{p.name}</p>
-                        <p className="text-xs text-slate-400">{formatTND(p.price)}</p>
+                        <p className="text-xs text-slate-400">{formatPrice(p.price)}</p>
                       </div>
 
                       {/* Stock Controls */}

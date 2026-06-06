@@ -15,6 +15,12 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 
+// Format prices from e-commerce DB (stored in TND directly, e.g. 12 = 12 TND)
+function formatPrice(tnd: number): string {
+  return tnd.toFixed(3) + ' TND';
+}
+
+// Format prices from stock management DB (stored in millimes, e.g. 45000 = 45 TND)
 function formatTND(millimes: number): string {
   return (millimes / 1000).toFixed(3) + ' TND';
 }
@@ -98,7 +104,7 @@ export function DashboardTab() {
               </div>
               <span className="text-xs text-slate-400">Revenu total</span>
             </div>
-            <p className="text-lg font-bold text-emerald-400">{formatTND(data.totalRevenue)}</p>
+            <p className="text-lg font-bold text-emerald-400">{formatPrice(data.totalRevenue)}</p>
           </CardContent>
         </Card>
 
@@ -149,7 +155,7 @@ export function DashboardTab() {
             {data.monthlyRevenue.map((item) => (
               <div key={item.month} className="flex-1 flex flex-col items-center gap-1">
                 <span className="text-[10px] text-slate-400">
-                  {item.revenue > 0 ? formatTND(item.revenue) : '-'}
+                  {item.revenue > 0 ? formatPrice(item.revenue) : '-'}
                 </span>
                 <div
                   className="w-full rounded-t-md bg-gradient-to-t from-amber-500 to-amber-400 transition-all duration-500"
@@ -238,7 +244,7 @@ export function DashboardTab() {
                   <span className="text-xs font-bold text-slate-500 w-4">{i + 1}</span>
                   <span className="text-sm text-slate-300 flex-1 truncate">{p.name}</span>
                   <span className="text-xs text-slate-400">{p.totalSold} vendus</span>
-                  <span className="text-xs font-semibold text-emerald-400">{formatTND(p.price)}</span>
+                  <span className="text-xs font-semibold text-emerald-400">{formatPrice(p.price)}</span>
                 </div>
               ))}
             </div>

@@ -18,8 +18,9 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 
-function formatTND(millimes: number): string {
-  return (millimes / 1000).toFixed(3) + ' TND';
+// E-commerce prices are stored in TND directly (12 = 12 TND)
+function formatPrice(tnd: number): string {
+  return tnd.toFixed(3) + ' TND';
 }
 
 interface OrderItem {
@@ -206,7 +207,7 @@ export function CommandesTab() {
                       <p className="text-sm text-slate-300 mt-1">{order.customerName}</p>
                     </div>
                     <div className="text-right">
-                      <p className="font-bold text-amber-400">{formatTND(order.total)}</p>
+                      <p className="font-bold text-amber-400">{formatPrice(order.total)}</p>
                       <p className="text-[10px] text-slate-500">{formatDate(order.createdAt)}</p>
                     </div>
                   </div>
@@ -264,15 +265,15 @@ export function CommandesTab() {
                       <div className="text-xs space-y-1 bg-slate-900/50 rounded-md px-2.5 py-2">
                         <div className="flex justify-between text-slate-400">
                           <span>Sous-total</span>
-                          <span>{formatTND(order.subtotal)}</span>
+                          <span>{formatPrice(order.subtotal)}</span>
                         </div>
                         <div className="flex justify-between text-slate-400">
                           <span>Livraison</span>
-                          <span>{formatTND(order.deliveryFee)}</span>
+                          <span>{formatPrice(order.deliveryFee)}</span>
                         </div>
                         <div className="flex justify-between text-white font-semibold border-t border-slate-700 pt-1">
                           <span>Total</span>
-                          <span>{formatTND(order.total)}</span>
+                          <span>{formatPrice(order.total)}</span>
                         </div>
                       </div>
 
