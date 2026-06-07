@@ -69,8 +69,8 @@ export function PackSpeciale() {
   const isPackComplete = selectedIds.length === 3;
   const selectedGiftProduct = giftProducts.find(p => p.id === selectedGiftId);
   const isGiftValid = selectedGiftId !== null;
-  // Personalization only for products flagged as personalizable in admin
-  const isGiftPersonalizable = (selectedGiftProduct as any)?.personalizable === true;
+  // Personalization only for keychain gifts (porte-clés avec nom personnalisé)
+  const isGiftPersonalizable = selectedGiftProduct?.cat === 'keychain' && (selectedGiftProduct as any)?.personalizable === true;
 
   const handleAddPack = () => {
     if (!isPackComplete || !isGiftValid) return;

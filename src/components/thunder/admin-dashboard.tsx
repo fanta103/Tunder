@@ -934,21 +934,15 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                                   className="h-5 w-5"
                                   disabled={idx === 0}
                                   onClick={async () => {
-                                    const prevProduct = catProducts[idx - 1];
-                                    if (!prevProduct) return;
-                                    // Swap orders
-                                    const currentOrder = (product as any).order || idx;
-                                    const prevOrder = (prevProduct as any).order || (idx - 1);
+                                    // Move product up: swap with previous, then normalize ALL orders
+                                    const reordered = [...catProducts];
+                                    [reordered[idx - 1], reordered[idx]] = [reordered[idx], reordered[idx - 1]];
+                                    const orders = reordered.map((p, i) => ({ id: p.id, order: i }));
                                     try {
                                       await fetch('/api/products/reorder', {
                                         method: 'POST',
                                         headers: getAuthHeaders(),
-                                        body: JSON.stringify({
-                                          orders: [
-                                            { id: product.id, order: prevOrder },
-                                            { id: prevProduct.id, order: currentOrder },
-                                          ],
-                                        }),
+                                        body: JSON.stringify({ orders }),
                                       });
                                       queryClient.invalidateQueries({ queryKey: ['products'] });
                                       toast.success('Ordre mis à jour');
@@ -965,20 +959,15 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                                   className="h-5 w-5"
                                   disabled={idx === catProducts.length - 1}
                                   onClick={async () => {
-                                    const nextProduct = catProducts[idx + 1];
-                                    if (!nextProduct) return;
-                                    const currentOrder = (product as any).order || idx;
-                                    const nextOrder = (nextProduct as any).order || (idx + 1);
+                                    // Move product down: swap with next, then normalize ALL orders
+                                    const reordered = [...catProducts];
+                                    [reordered[idx], reordered[idx + 1]] = [reordered[idx + 1], reordered[idx]];
+                                    const orders = reordered.map((p, i) => ({ id: p.id, order: i }));
                                     try {
                                       await fetch('/api/products/reorder', {
                                         method: 'POST',
                                         headers: getAuthHeaders(),
-                                        body: JSON.stringify({
-                                          orders: [
-                                            { id: product.id, order: nextOrder },
-                                            { id: nextProduct.id, order: currentOrder },
-                                          ],
-                                        }),
+                                        body: JSON.stringify({ orders }),
                                       });
                                       queryClient.invalidateQueries({ queryKey: ['products'] });
                                       toast.success('Ordre mis à jour');

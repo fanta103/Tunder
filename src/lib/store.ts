@@ -72,7 +72,7 @@ export const useStore = create<StoreState>()(
             set({
               cart: cart.map((c) =>
                 `${c.id}-${c.color}-${c.customization || ''}` === itemKey
-                  ? { ...c, quantity: c.quantity + quantity }
+                  ? { ...c, quantity: c.quantity + quantity, packId: c.packId ?? item.packId }
                   : c
               ),
             });
@@ -90,21 +90,23 @@ export const useStore = create<StoreState>()(
         const item = cart.find((c) => `${c.id}-${c.color}-${c.customization || ''}` === itemKey);
         if (item) {
           let newCart = cart.filter((c) => `${c.id}-${c.color}-${c.customization || ''}` !== itemKey);
-          // If the removed item was part of a pack, also remove the gift with the same packId
+          // If the removed item was part of a pack, remove ALL items with the same packId
           const removedPackId = packId || item.packId;
           if (removedPackId) {
             newCart = newCart.filter((c) => c.packId !== removedPackId);
           }
-          // Restore stock for all removed items
-          const newStock = { ...stock };
-          // Restore stock for the main item
-          newStock[id] = (newStock[id] ?? 10) + item.quantity;
-          // Restore stock for any gift items removed (gifts have price 0 and unique IDs)
-          cart.forEach((c) => {
-            if (c.packId === removedPackId && `${c.id}-${c.color}-${c.customization || ''}` !== itemKey) {
-              // Don't restore stock for gift items (price === 0) since they were free
+          // Safety: also remove any orphaned free gifts (price 0) whose packId has no other items
+          newCart = newCart.filter((c) => {
+            if (c.price === 0 && c.packId) {
+              // Check if at least one non-gift item with this packId still exists
+              const hasPackItem = newCart.some(other => other.packId === c.packId && other.price > 0);
+              return hasPackItem;
             }
+            return true;
           });
+          // Restore stock for the main item
+          const newStock = { ...stock };
+          newStock[id] = (newStock[id] ?? 10) + item.quantity;
           set({ cart: newCart, stock: newStock });
         }
       },
