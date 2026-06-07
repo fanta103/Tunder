@@ -1,13 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { v2 as cloudinary } from 'cloudinary';
 
-// Configure Cloudinary
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME || 'dlphlsof9',
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-  secure: true,
-});
+// Cloudinary config
+const CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME || 'dlphlsof9';
+const UPLOAD_PRESET = process.env.CLOUDINARY_UPLOAD_PRESET || 'thunder3d_unsigned';
 
 // Max file size: 50MB (for videos)
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
@@ -41,15 +36,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
     }
 
-    // Verify Cloudinary credentials
-    if (!process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
-      console.error('Missing Cloudinary credentials: CLOUDINARY_API_KEY and/or CLOUDINARY_API_SECRET');
-      return NextResponse.json(
-        { error: 'Configuration Cloudinary manquante. Vérifiez les variables d\'environnement.' },
-        { status: 500 }
-      );
-    }
-
     // Parse form data
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
@@ -79,32 +65,49 @@ export async function POST(request: NextRequest) {
     const isVideo = file.type.startsWith('video/');
     const resourceType = isVideo ? 'video' : 'image';
 
-    // Convert file to base64 for Cloudinary upload
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-    const base64Data = `data:${file.type};base64,${buffer.toString('base64')}`;
+    // Build Cloudinary upload URL
+    const cloudinaryUrl = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${resourceType}/upload`;
 
-    // Upload to Cloudinary
-    const result = await cloudinary.uploader.upload(base64Data, {
-      folder: `thunder3d/${folder}`,
-      resource_type: resourceType,
-      // For images: auto-optimize
-      ...(isVideo
-        ? {}
-        : {
-            quality: 'auto:good',
-            fetch_format: 'auto',
-          }),
-      // Overwrite: false by default, use public_id to avoid duplicates
-      use_filename: true,
-      unique_filename: true,
+    // Create new FormData for Cloudinary (unsigned upload)
+    const cloudinaryForm = new FormData();
+    cloudinaryForm.append('file', file);
+    cloudinaryForm.append('upload_preset', UPLOAD_PRESET);
+    cloudinaryForm.append('folder', `thunder3d/${folder}`);
+
+    // Upload to Cloudinary via unsigned upload
+    const cloudinaryRes = await fetch(cloudinaryUrl, {
+      method: 'POST',
+      body: cloudinaryForm,
     });
+
+    if (!cloudinaryRes.ok) {
+      const errData = await cloudinaryRes.json().catch(() => ({}));
+      console.error('Cloudinary upload error:', errData);
+
+      // If upload preset not found, provide helpful error
+      const errMsg = errData?.error?.message || cloudinaryRes.statusText;
+      if (errMsg.includes('upload_preset') || errMsg.includes('Invalid')) {
+        return NextResponse.json(
+          {
+            error: `Upload preset "${UPLOAD_PRESET}" introuvable. Créez un upload preset unsigned nommé "${UPLOAD_PRESET}" dans Cloudinary Dashboard → Settings → Upload.`,
+            details: errMsg,
+          },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json(
+        { error: `Cloudinary: ${errMsg}` },
+        { status: 500 }
+      );
+    }
+
+    const result = await cloudinaryRes.json();
 
     return NextResponse.json({ url: result.secure_url }, { status: 200 });
   } catch (error: unknown) {
     console.error('Upload error:', error);
 
-    // Provide a helpful error message
     const message =
       error instanceof Error ? error.message : 'Erreur lors de l\'upload';
 
