@@ -25,7 +25,7 @@ export function PackSpeciale() {
 
   // Get gift products — products flagged as isGift in admin
   const giftProducts = useMemo(() => {
-    const dbGifts = rawProducts.filter(p => (p as any).isGift === true && p.stock > 0);
+    const dbGifts = rawProducts.filter(p => p.isGift === true && p.stock > 0);
     if (dbGifts.length > 0) return dbGifts;
     // Fallback: cheapest products with stock (these are the free gifts)
     return rawProducts
@@ -70,7 +70,7 @@ export function PackSpeciale() {
   const selectedGiftProduct = giftProducts.find(p => p.id === selectedGiftId);
   const isGiftValid = selectedGiftId !== null;
   // Personalization only for keychain gifts (porte-clés avec nom personnalisé)
-  const isGiftPersonalizable = selectedGiftProduct?.cat === 'keychain' && (selectedGiftProduct as any)?.personalizable === true;
+  const isGiftPersonalizable = selectedGiftProduct?.cat === 'keychain';
 
   const handleAddPack = () => {
     if (!isPackComplete || !isGiftValid) return;

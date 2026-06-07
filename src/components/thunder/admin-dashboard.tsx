@@ -910,7 +910,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                 {categories.filter(c => c.id !== 'all').map((cat) => {
                   const catProducts = products
                     .filter(p => p.cat === cat.id)
-                    .sort((a, b) => (a as any).order - (b as any).order || a.id - b.id);
+                    .sort((a, b) => a.order - b.order || a.id - b.id);
                   if (catProducts.length === 0) return null;
                   return (
                     <div key={cat.id} className="space-y-2">
@@ -923,7 +923,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                       </div>
                       <div className="space-y-1">
                         {catProducts.map((product, idx) => {
-                          const isGift = (product as any).isGift === true;
+                          const isGift = product.isGift === true;
                           return (
                             <div key={product.id} className={`flex items-center gap-2 rounded-lg border p-2 transition-colors ${isGift ? 'border-green-500/40 bg-green-500/5' : 'border-border bg-card'}`}>
                               {/* Order arrows */}
@@ -1021,31 +1021,31 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                               {/* Personalizable toggle */}
                               {isGift && (
                                 <Button
-                                  variant={(product as any).personalizable ? 'default' : 'outline'}
+                                  variant={product.personalizable ? 'default' : 'outline'}
                                   size="sm"
-                                  className={`h-6 text-[10px] gap-1 shrink-0 ${(product as any).personalizable ? 'bg-blue-500 hover:bg-blue-600 text-white' : 'border-blue-500/30 text-blue-500 hover:bg-blue-500/10'}`}
+                                  className={`h-6 text-[10px] gap-1 shrink-0 ${product.personalizable ? 'bg-blue-500 hover:bg-blue-600 text-white' : 'border-blue-500/30 text-blue-500 hover:bg-blue-500/10'}`}
                                   onClick={async () => {
                                     try {
                                       const res = await fetch('/api/products/personalizable', {
                                         method: 'POST',
                                         headers: getAuthHeaders(),
-                                        body: JSON.stringify({ productId: product.id, personalizable: !(product as any).personalizable }),
+                                        body: JSON.stringify({ productId: product.id, personalizable: !product.personalizable }),
                                       });
                                       checkAuthResponse(res);
                                       if (!res.ok) throw new Error();
                                       queryClient.invalidateQueries({ queryKey: ['products'] });
-                                      toast.success((product as any).personalizable ? 'Personnalisation retirée' : 'Personnalisation activée');
+                                      toast.success(product.personalizable ? 'Personnalisation retirée' : 'Personnalisation activée');
                                     } catch {
                                       toast.error('Erreur');
                                     }
                                   }}
                                 >
-                                  ✏️ {(product as any).personalizable ? 'Avec nom' : '+ Nom'}
+                                  ✏️ {product.personalizable ? 'Avec nom' : '+ Nom'}
                                 </Button>
                               )}
 
                               {/* Order number */}
-                              <span className="text-[10px] text-thunder-dimmed w-6 text-center shrink-0">{(product as any).order || idx}</span>
+                              <span className="text-[10px] text-thunder-dimmed w-6 text-center shrink-0">{product.order ?? idx}</span>
                             </div>
                           );
                         })}

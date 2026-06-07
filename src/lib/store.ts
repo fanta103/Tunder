@@ -89,22 +89,27 @@ export const useStore = create<StoreState>()(
         const itemKey = `${id}-${color}-${customization || ''}`;
         const item = cart.find((c) => `${c.id}-${c.color}-${c.customization || ''}` === itemKey);
         if (item) {
+          // Remove the specific item
           let newCart = cart.filter((c) => `${c.id}-${c.color}-${c.customization || ''}` !== itemKey);
-          // If the removed item was part of a pack, remove ALL items with the same packId
           const removedPackId = packId || item.packId;
+
+          // If the removed item was part of a pack:
+          // - Only remove the FREE GIFT (price 0) with the same packId
+          // - Keep the other paid pack items in the cart
           if (removedPackId) {
-            newCart = newCart.filter((c) => c.packId !== removedPackId);
+            newCart = newCart.filter((c) => !(c.packId === removedPackId && c.price === 0));
           }
-          // Safety: also remove any orphaned free gifts (price 0) whose packId has no other items
+
+          // Safety: remove any orphaned free gifts (price 0) whose packId has no paid items left
           newCart = newCart.filter((c) => {
             if (c.price === 0 && c.packId) {
-              // Check if at least one non-gift item with this packId still exists
               const hasPackItem = newCart.some(other => other.packId === c.packId && other.price > 0);
               return hasPackItem;
             }
             return true;
           });
-          // Restore stock for the main item
+
+          // Restore stock for the removed item only
           const newStock = { ...stock };
           newStock[id] = (newStock[id] ?? 10) + item.quantity;
           set({ cart: newCart, stock: newStock });

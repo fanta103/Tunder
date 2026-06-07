@@ -34,11 +34,13 @@ export interface ProductWithRelations {
   desc?: string;       // Optional: not included in slim mode
   descAr?: string | null;  // Optional: not included in slim mode
   stock: number;
+  order: number;       // Sort order within category
+  isGift: boolean;     // Whether this product is a free gift
+  personalizable: boolean;  // Whether this product supports name personalization
   createdAt?: string;  // Optional: not included in slim mode
   updatedAt?: string;  // Optional: not included in slim mode
   colors: ProductColorDB[];
   media?: ProductMediaDB[];  // Optional: not included in slim mode
-  personalizable?: boolean;  // Whether this product supports name personalization
 }
 
 export interface CategoryDB {
