@@ -193,7 +193,7 @@ export function ProductGrid() {
                   setSelectedCategory(cat.id);
                 }
               }}
-              className={`shrink-0 rounded-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base font-semibold transition-all whitespace-nowrap ${
+              className={`shrink-0 rounded-full px-3 sm:px-5 py-1.5 sm:py-2.5 text-xs sm:text-base font-semibold transition-all whitespace-nowrap ${
                 isActive
                   ? 'bg-thunder-accent text-white shadow-md shadow-thunder-accent/20'
                   : 'bg-card border border-border text-thunder-dimmed hover:border-thunder-accent/40 hover:bg-thunder-accent/5'
