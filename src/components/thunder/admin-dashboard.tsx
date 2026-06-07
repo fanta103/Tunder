@@ -160,35 +160,8 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
       .catch(() => {});
   }, []);
 
-  // Upload a file — try server API first, fallback to direct client-side Cloudinary upload
+  // Upload directly to Cloudinary from the browser (bypasses Vercel's 4.5MB body limit)
   const uploadFile = async (file: File, folder: string = 'products'): Promise<string> => {
-    // Try server-side upload first
-    try {
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('folder', folder);
-
-      const res = await fetch('/api/upload', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${adminToken}`,
-        },
-        body: formData,
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        return data.url;
-      }
-
-      // If server upload failed, try direct client-side upload
-      const errData = await res.json().catch(() => ({}));
-      console.warn('Server upload failed, trying direct Cloudinary upload:', errData);
-    } catch (err) {
-      console.warn('Server upload error, trying direct Cloudinary upload:', err);
-    }
-
-    // Direct client-side upload to Cloudinary (no server needed)
     if (!uploadConfig) {
       throw new Error('Configuration d\'upload non disponible. Réessayez dans quelques secondes.');
     }
@@ -210,7 +183,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
     if (!cloudinaryRes.ok) {
       const errData = await cloudinaryRes.json().catch(() => ({}));
       const errMsg = errData?.error?.message || 'Erreur Cloudinary';
-      throw new Error(`Upload échoué: ${errMsg}. Créez le preset "${uploadConfig.uploadPreset}" dans Cloudinary Dashboard → Settings → Upload.`);
+      throw new Error(`Upload échoué: ${errMsg}`);
     }
 
     const result = await cloudinaryRes.json();
