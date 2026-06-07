@@ -69,13 +69,16 @@ export function PackSpeciale() {
   const isPackComplete = selectedIds.length === 3;
   const selectedGiftProduct = giftProducts.find(p => p.id === selectedGiftId);
   const isGiftValid = selectedGiftId !== null;
-  // Personalization only for keychain gifts (porte-clés avec nom)
-  const isGiftPersonalizable = selectedGiftProduct?.cat === 'keychain';
+  // Personalization only for products flagged as personalizable in admin
+  const isGiftPersonalizable = (selectedGiftProduct as any)?.personalizable === true;
 
   const handleAddPack = () => {
     if (!isPackComplete || !isGiftValid) return;
 
-    // Add all 3 selected products to cart
+    // Generate a unique packId to link all items together
+    const packId = Date.now();
+
+    // Add all 3 selected products to cart with packId
     selectedIds.forEach(id => {
       const product = eligibleProducts.find(p => p.id === id);
       if (product) {
@@ -87,24 +90,26 @@ export function PackSpeciale() {
           color: defaultColor?.name || 'Standard',
           price: product.price,
           img: defaultColor?.img || product.img,
+          packId,
         });
       }
     });
 
-    // Add free gift
+    // Add free gift with same packId
     if (selectedGiftProduct) {
-      // Only add personalization for keychain gifts
+      // Only add personalization for personalizable gifts
       const shouldPersonalize = isGiftPersonalizable && personalizedName.trim();
       const giftName = shouldPersonalize
         ? `${tDb(selectedGiftProduct, 'name')} "${personalizedName.trim()}"`
         : tDb(selectedGiftProduct, 'name');
 
       addToCart({
-        id: Date.now(), // Unique ID for each gift
+        id: Date.now() + 1, // Unique ID for each gift (offset +1 to avoid clash with packId)
         name: `🎁 ${giftName}`,
         color: shouldPersonalize ? `${t('pack.personalizedName')}: ${personalizedName.trim()}` : 'Cadeau gratuit',
         price: 0,
         img: selectedGiftProduct.img || '',
+        packId,
       });
     }
 

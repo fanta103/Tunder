@@ -81,7 +81,7 @@ export default async function Home() {
         select: {
           id: true, name: true, nameAr: true, slug: true, cat: true,
           price: true, originalPrice: true, img: true, badge: true, badgeAr: true, stock: true,
-          order: true, isGift: true,
+          order: true, isGift: true, personalizable: true,
           colors: { orderBy: { id: 'asc' } },
           media: { select: { id: true, type: true, url: true, order: true }, orderBy: { order: 'asc' } },
         },
@@ -109,6 +109,7 @@ export default async function Home() {
       stock: p.stock,
       order: p.order,
       isGift: p.isGift,
+      personalizable: p.personalizable,
       colors: p.colors.map((c) => ({
         colorId: c.colorId,
         name: c.name,

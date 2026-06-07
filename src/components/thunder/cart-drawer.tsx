@@ -308,7 +308,7 @@ export function CartDrawer() {
                             variant="ghost"
                             size="icon"
                             className="h-6 w-6 text-destructive hover:text-destructive"
-                            onClick={() => removeFromCart(item.id, item.color, item.customization)}
+                            onClick={() => removeFromCart(item.id, item.color, item.customization, item.packId)}
                           >
                             <Trash2 className="h-3 w-3" />
                           </Button>

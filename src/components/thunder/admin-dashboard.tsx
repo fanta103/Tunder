@@ -1029,6 +1029,32 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                                 {isGift ? 'Cadeau' : '+ Cadeau'}
                               </Button>
 
+                              {/* Personalizable toggle */}
+                              {isGift && (
+                                <Button
+                                  variant={(product as any).personalizable ? 'default' : 'outline'}
+                                  size="sm"
+                                  className={`h-6 text-[10px] gap-1 shrink-0 ${(product as any).personalizable ? 'bg-blue-500 hover:bg-blue-600 text-white' : 'border-blue-500/30 text-blue-500 hover:bg-blue-500/10'}`}
+                                  onClick={async () => {
+                                    try {
+                                      const res = await fetch('/api/products/personalizable', {
+                                        method: 'POST',
+                                        headers: getAuthHeaders(),
+                                        body: JSON.stringify({ productId: product.id, personalizable: !(product as any).personalizable }),
+                                      });
+                                      checkAuthResponse(res);
+                                      if (!res.ok) throw new Error();
+                                      queryClient.invalidateQueries({ queryKey: ['products'] });
+                                      toast.success((product as any).personalizable ? 'Personnalisation retirée' : 'Personnalisation activée');
+                                    } catch {
+                                      toast.error('Erreur');
+                                    }
+                                  }}
+                                >
+                                  ✏️ {(product as any).personalizable ? 'Avec nom' : '+ Nom'}
+                                </Button>
+                              )}
+
                               {/* Order number */}
                               <span className="text-[10px] text-thunder-dimmed w-6 text-center shrink-0">{(product as any).order || idx}</span>
                             </div>

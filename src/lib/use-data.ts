@@ -38,6 +38,7 @@ export interface ProductWithRelations {
   updatedAt?: string;  // Optional: not included in slim mode
   colors: ProductColorDB[];
   media?: ProductMediaDB[];  // Optional: not included in slim mode
+  personalizable?: boolean;  // Whether this product supports name personalization
 }
 
 export interface CategoryDB {

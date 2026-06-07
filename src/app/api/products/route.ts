@@ -30,6 +30,7 @@ export async function GET(request: NextRequest) {
         stock: p.stock,
         order: p.order,
         isGift: p.isGift,
+        personalizable: p.personalizable,
         colors: p.colors.map((c) => ({
           colorId: c.colorId,
           name: c.name,

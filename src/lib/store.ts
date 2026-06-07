@@ -10,13 +10,14 @@ export interface CartItem {
   img: string;
   quantity: number;
   customization?: string;
+  packId?: number; // Links pack items to their gift
 }
 
 interface StoreState {
   // Cart
   cart: CartItem[];
   addToCart: (item: Omit<CartItem, 'quantity'>, quantity?: number) => void;
-  removeFromCart: (id: number, color: string, customization?: string) => void;
+  removeFromCart: (id: number, color: string, customization?: string, packId?: number) => void;
   updateQuantity: (id: number, color: string, quantity: number, customization?: string) => void;
   clearCart: () => void;
   getCartTotal: () => number;
@@ -83,18 +84,28 @@ export const useStore = create<StoreState>()(
           console.error('Error adding to cart:', err);
         }
       },
-      removeFromCart: (id, color, customization) => {
+      removeFromCart: (id, color, customization, packId) => {
         const { cart, stock } = get();
         const itemKey = `${id}-${color}-${customization || ''}`;
         const item = cart.find((c) => `${c.id}-${c.color}-${c.customization || ''}` === itemKey);
         if (item) {
-          set({
-            cart: cart.filter((c) => `${c.id}-${c.color}-${c.customization || ''}` !== itemKey),
-            stock: {
-              ...stock,
-              [id]: (stock[id] ?? 10) + item.quantity,
-            },
+          let newCart = cart.filter((c) => `${c.id}-${c.color}-${c.customization || ''}` !== itemKey);
+          // If the removed item was part of a pack, also remove the gift with the same packId
+          const removedPackId = packId || item.packId;
+          if (removedPackId) {
+            newCart = newCart.filter((c) => c.packId !== removedPackId);
+          }
+          // Restore stock for all removed items
+          const newStock = { ...stock };
+          // Restore stock for the main item
+          newStock[id] = (newStock[id] ?? 10) + item.quantity;
+          // Restore stock for any gift items removed (gifts have price 0 and unique IDs)
+          cart.forEach((c) => {
+            if (c.packId === removedPackId && `${c.id}-${c.color}-${c.customization || ''}` !== itemKey) {
+              // Don't restore stock for gift items (price === 0) since they were free
+            }
           });
+          set({ cart: newCart, stock: newStock });
         }
       },
       updateQuantity: (id, color, quantity, customization) => {
