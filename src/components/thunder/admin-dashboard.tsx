@@ -1284,28 +1284,28 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                     {reels.map((reel) => (
                       <Card key={reel.id} className="bg-card/50">
                         <CardContent className="p-3">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                              {/* Thumbnail preview */}
-                              <div className="h-14 w-10 rounded-md bg-thunder-accent/15 flex items-center justify-center overflow-hidden flex-shrink-0">
-                                {reel.poster ? (
-                                  <img src={reel.poster} alt="" className="h-full w-full object-cover" />
-                                ) : reel.type === 'image' && reel.url ? (
-                                  <img src={reel.url} alt="" className="h-full w-full object-cover" />
-                                ) : reel.type === 'video' ? (
-                                  <Video className="h-5 w-5 text-thunder-accent" />
-                                ) : (
-                                  <ImageIcon className="h-5 w-5 text-thunder-accent" />
-                                )}
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <p className="text-sm font-medium truncate">{reel.title || 'Sans titre'}</p>
-                                <p className="text-xs text-thunder-dimmed">{reel.type === 'video' ? 'Vidéo' : 'Image'} • Ordre: {reel.order}</p>
-                                {reel.poster && <p className="text-xs text-thunder-dimmed truncate">Poster ✓</p>}
-                              </div>
+                          <div className="flex items-center gap-3">
+                            {/* Thumbnail preview */}
+                            <div className="h-14 w-10 rounded-md bg-thunder-accent/15 flex items-center justify-center overflow-hidden flex-shrink-0">
+                              {reel.poster ? (
+                                <img src={reel.poster} alt="" className="h-full w-full object-cover" />
+                              ) : reel.type === 'image' && reel.url ? (
+                                <img src={reel.url} alt="" className="h-full w-full object-cover" />
+                              ) : reel.type === 'video' ? (
+                                <Video className="h-5 w-5 text-thunder-accent" />
+                              ) : (
+                                <ImageIcon className="h-5 w-5 text-thunder-accent" />
+                              )}
                             </div>
-                            <div className="flex items-center gap-1 ml-2">
-                              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => {
+                            {/* Info */}
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-medium truncate">{reel.title || 'Sans titre'}</p>
+                              <p className="text-xs text-thunder-dimmed">{reel.type === 'video' ? 'Vidéo' : 'Image'} • Ordre: {reel.order}</p>
+                              {reel.poster && <p className="text-xs text-thunder-dimmed truncate">Poster ✓</p>}
+                            </div>
+                            {/* Action buttons */}
+                            <div className="flex items-center gap-1 flex-shrink-0">
+                              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => {
                                 setEditingReel(reel);
                                 setReelForm({
                                   title: reel.title,
@@ -1316,9 +1316,9 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                                 });
                                 setReelDialogOpen(true);
                               }}>
-                                <Pencil className="h-3.5 w-3.5" />
+                                <Pencil className="h-4 w-4" />
                               </Button>
-                              <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={async () => {
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={async () => {
                                 if (!confirm('Supprimer ce reel ?')) return;
                                 try {
                                   const res = await fetch(`/api/reels/${reel.id}`, { method: 'DELETE', headers: getAuthHeaders() });
@@ -1330,7 +1330,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                                   toast.error('Erreur lors de la suppression');
                                 }
                               }}>
-                                <Trash2 className="h-3.5 w-3.5" />
+                                <Trash2 className="h-4 w-4" />
                               </Button>
                             </div>
                           </div>
