@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
     // Validate file type
     if (!ALLOWED_TYPES.includes(file.type)) {
       return NextResponse.json(
-        { error: `Type de fichier non supporté: ${file.type}. Formats acceptés: JPEG, PNG, WebP, GIF, SVG, MP4, WebM, MOV, AVI` },
+        { error: `Type de fichier non supporté: ${file.type}` },
         { status: 400 }
       );
     }
@@ -65,39 +65,15 @@ export async function POST(request: NextRequest) {
     const isVideo = file.type.startsWith('video/');
     const resourceType = isVideo ? 'video' : 'image';
 
-    // If Cloudinary API credentials are available, use signed upload (more secure)
-    if (process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET) {
-      const cloudinaryModule = await import('cloudinary');
-      const cloudinary = cloudinaryModule.v2;
-      cloudinary.config({
-        cloud_name: CLOUD_NAME,
-        api_key: process.env.CLOUDINARY_API_KEY,
-        api_secret: process.env.CLOUDINARY_API_SECRET,
-        secure: true,
-      });
-
-      const bytes = await file.arrayBuffer();
-      const buffer = Buffer.from(bytes);
-      const base64Data = `data:${file.type};base64,${buffer.toString('base64')}`;
-
-      const result = await cloudinary.uploader.upload(base64Data, {
-        folder: `thunder3d/${folder}`,
-        resource_type: resourceType,
-        ...(isVideo ? {} : { quality: 'auto:good', fetch_format: 'auto' }),
-        use_filename: true,
-        unique_filename: true,
-      });
-
-      return NextResponse.json({ url: result.secure_url }, { status: 200 });
-    }
-
-    // Fallback: unsigned upload via Cloudinary REST API
+    // Upload directly to Cloudinary via unsigned upload (REST API)
     const cloudinaryUrl = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${resourceType}/upload`;
 
     const cloudinaryForm = new FormData();
     cloudinaryForm.append('file', file);
     cloudinaryForm.append('upload_preset', UPLOAD_PRESET);
     cloudinaryForm.append('folder', `thunder3d/${folder}`);
+
+    console.log(`[upload] Uploading ${file.name} (${file.type}, ${(file.size / 1024).toFixed(0)}KB) to Cloudinary folder thunder3d/${folder}`);
 
     const cloudinaryRes = await fetch(cloudinaryUrl, {
       method: 'POST',
@@ -106,9 +82,9 @@ export async function POST(request: NextRequest) {
 
     if (!cloudinaryRes.ok) {
       const errData = await cloudinaryRes.json().catch(() => ({}));
-      console.error('Cloudinary upload error:', errData);
+      console.error('[upload] Cloudinary error:', JSON.stringify(errData));
 
-      const errMsg = errData?.error?.message || cloudinaryRes.statusText;
+      const errMsg = errData?.error?.message || `HTTP ${cloudinaryRes.status}`;
       return NextResponse.json(
         { error: `Cloudinary: ${errMsg}` },
         { status: 500 }
@@ -116,10 +92,12 @@ export async function POST(request: NextRequest) {
     }
 
     const result = await cloudinaryRes.json();
+    console.log(`[upload] Success: ${result.secure_url}`);
+
     return NextResponse.json({ url: result.secure_url }, { status: 200 });
   } catch (error: unknown) {
-    console.error('Upload error:', error);
-    const message = error instanceof Error ? error.message : 'Erreur lors de l\'upload';
+    console.error('[upload] Error:', error);
+    const message = error instanceof Error ? error.message : 'Erreur inconnue';
     return NextResponse.json(
       { error: `Échec de l'upload: ${message}` },
       { status: 500 }
@@ -129,11 +107,8 @@ export async function POST(request: NextRequest) {
 
 // GET: return upload config for client-side direct upload
 export async function GET() {
-  // Only expose the cloud name and preset (safe for client-side)
-  // Keep API keys secret
   return NextResponse.json({
     cloudName: CLOUD_NAME,
     uploadPreset: UPLOAD_PRESET,
-    hasServerUpload: !!(process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET),
   });
 }
