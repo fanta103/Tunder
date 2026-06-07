@@ -74,7 +74,6 @@ import {
 import { useSiteData, type ProductWithRelations, type CategoryDB, type DeliveryZoneDB } from '@/lib/use-data';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { motion, AnimatePresence } from 'framer-motion';
 
 interface AdminDashboardProps {
   open: boolean;
@@ -538,15 +537,20 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
         headers: getAuthHeaders(),
         body: JSON.stringify({
           name: product.name,
+          nameAr: product.nameAr || null,
           slug: product.slug,
           cat: product.cat,
           price: product.price,
           originalPrice: product.originalPrice,
           img: product.img,
           badge: product.badge,
+          badgeAr: product.badgeAr || null,
           desc: product.desc,
+          descAr: product.descAr || null,
           stock: newStock,
-          colors: product.colors.map((c) => ({ colorId: c.colorId, name: c.name, img: c.img })),
+          isGift: product.isGift || false,
+          personalizable: product.personalizable || false,
+          colors: product.colors.map((c) => ({ colorId: c.colorId, name: c.name, nameAr: c.nameAr || '', img: c.img })),
           media: (product.media || []).map((m) => ({ type: m.type, url: m.url, order: m.order })),
         }),
       });
@@ -795,13 +799,9 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        <AnimatePresence>
                           {filteredProducts.map((product) => (
-                            <motion.tr
+                            <TableRow
                               key={product.id}
-                              initial={{ opacity: 0 }}
-                              animate={{ opacity: 1 }}
-                              exit={{ opacity: 0 }}
                               className="border-b border-border hover:bg-thunder-hover/50 transition-colors"
                             >
                               <TableCell>
@@ -884,9 +884,8 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                                   </Button>
                                 </div>
                               </TableCell>
-                            </motion.tr>
+                            </TableRow>
                           ))}
-                        </AnimatePresence>
                       </TableBody>
                     </Table>
                     {filteredProducts.length === 0 && (
@@ -1278,17 +1277,15 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                           </div>
 
                           {selectedOrder === order.id && (
-                            <motion.div
-                              initial={{ opacity: 0, height: 0 }}
-                              animate={{ opacity: 1, height: 'auto' }}
-                              className="pt-2 border-t border-border space-y-2"
+                            <div
+                              className="pt-2 border-t border-border space-y-2 animate-fadeIn"
                             >
                               <p className="text-xs text-thunder-dimmed whitespace-pre-wrap">{order.items}</p>
                               <div className="flex items-center justify-between text-xs">
                                 <span>Sous-total: {order.subtotal} TND</span>
                                 <span>Livraison: {order.deliveryFee} TND</span>
                               </div>
-                            </motion.div>
+                            </div>
                           )}
 
                           <div className="flex items-center justify-between pt-1">

@@ -19,12 +19,20 @@ interface ProductCardProps {
 }
 
 const badgeColors: Record<string, string> = {
+  // French badges
   'Populaire': 'bg-thunder-accent/20 text-thunder-accent-light border-thunder-accent/30',
   'Nouveau': 'bg-green-500/20 text-green-400 border-green-500/30',
   'Best-seller': 'bg-amber-500/20 text-amber-400 border-amber-500/30',
   'Édition limitée': 'bg-rose-500/20 text-rose-400 border-rose-500/30',
   'Promo': 'bg-red-500/20 text-red-400 border-red-500/30',
   'Flash': 'bg-orange-500/20 text-orange-400 border-orange-500/30',
+  // Arabic badges — same styling with Arabic text
+  'شائع': 'bg-thunder-accent/20 text-thunder-accent-light border-thunder-accent/30',
+  'جديد': 'bg-green-500/20 text-green-400 border-green-500/30',
+  'الأكثر مبيعاً': 'bg-amber-500/20 text-amber-400 border-amber-500/30',
+  'إصدار محدود': 'bg-rose-500/20 text-rose-400 border-rose-500/30',
+  'تخفيض': 'bg-red-500/20 text-red-400 border-red-500/30',
+  'فلاش': 'bg-orange-500/20 text-orange-400 border-orange-500/30',
 };
 
 export function ProductCard({ product, priority = false }: ProductCardProps) {

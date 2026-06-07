@@ -153,6 +153,7 @@ export default async function Home() {
       <div className="sr-only">
         <section aria-label="Nos produits en impression 3D">
           <h2>Impression 3D Tunisie — Nos Produits</h2>
+
           <p>
             Découvrez notre collection de produits imprimés en 3D en Tunisie. Porte-clés flexibles, décoration 3D,
             gadgets, fidgets et pièces personnalisées. Livraison rapide partout en Tunisie avec paiement à la livraison.

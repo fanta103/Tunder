@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import {
   BarChart3,
   Spool,
@@ -9,11 +10,23 @@ import {
   MoreHorizontal,
   Zap,
 } from 'lucide-react';
-import { DashboardTab } from '@/components/stock/dashboard-tab';
-import { FilamentTab } from '@/components/stock/filament-tab';
-import { ProduitsTab } from '@/components/stock/produits-tab';
-import { CommandesTab } from '@/components/stock/commandes-tab';
-import { PlusTab } from '@/components/stock/plus-tab';
+
+// Lazy-load heavy tab components — only the active tab is loaded
+const DashboardTab = dynamic(() => import('@/components/stock/dashboard-tab').then(m => ({ default: m.DashboardTab })), {
+  loading: () => <div className="p-4 space-y-3"><div className="h-10 bg-slate-800 rounded-lg animate-pulse" /><div className="h-28 bg-slate-800 rounded-xl animate-pulse" /><div className="h-28 bg-slate-800 rounded-xl animate-pulse" /></div>,
+});
+const FilamentTab = dynamic(() => import('@/components/stock/filament-tab').then(m => ({ default: m.FilamentTab })), {
+  loading: () => <div className="p-4 space-y-3"><div className="h-10 bg-slate-800 rounded-lg animate-pulse" /></div>,
+});
+const ProduitsTab = dynamic(() => import('@/components/stock/produits-tab').then(m => ({ default: m.ProduitsTab })), {
+  loading: () => <div className="p-4 space-y-3"><div className="h-10 bg-slate-800 rounded-lg animate-pulse" /></div>,
+});
+const CommandesTab = dynamic(() => import('@/components/stock/commandes-tab').then(m => ({ default: m.CommandesTab })), {
+  loading: () => <div className="p-4 space-y-3"><div className="h-10 bg-slate-800 rounded-lg animate-pulse" /></div>,
+});
+const PlusTab = dynamic(() => import('@/components/stock/plus-tab').then(m => ({ default: m.PlusTab })), {
+  loading: () => <div className="p-4 space-y-3"><div className="h-10 bg-slate-800 rounded-lg animate-pulse" /></div>,
+});
 
 const tabs = [
   { id: 'dashboard', label: 'Tableau', icon: BarChart3, emoji: '📊' },

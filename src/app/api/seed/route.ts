@@ -33,6 +33,14 @@ const IMAGES: Record<string, string> = {
 
 export async function POST(request: NextRequest) {
   try {
+    // Disable seed route in production — prevents accidental data wipe on live site
+    if (process.env.NODE_ENV === 'production') {
+      return NextResponse.json(
+        { error: 'Seed route is disabled in production. Use admin dashboard instead.' },
+        { status: 403 }
+      );
+    }
+
     // Admin authentication
     const adminSecret = process.env.ADMIN_SECRET;
     const authHeader = request.headers.get('authorization');

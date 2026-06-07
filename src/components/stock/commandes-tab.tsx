@@ -97,13 +97,13 @@ export function CommandesTab() {
   const updateOrderStatus = async (orderId: number, newStatus: string) => {
     setUpdating(orderId);
     try {
+      // Get admin token from localStorage — NEVER use NEXT_PUBLIC_ env vars for secrets
+      const adminToken = typeof window !== 'undefined' ? localStorage.getItem('thunder3d-admin-token') : null;
       const res = await fetch(`/api/orders/${orderId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          ...(process.env.NEXT_PUBLIC_ADMIN_SECRET
-            ? { Authorization: `Bearer ${process.env.NEXT_PUBLIC_ADMIN_SECRET}` }
-            : {}),
+          ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
         },
         body: JSON.stringify({ status: newStatus }),
       });

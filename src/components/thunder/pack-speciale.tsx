@@ -113,6 +113,22 @@ export function PackSpeciale() {
         packId,
         isGiftItem: true, // Mark as free gift — skip stock decrease
       });
+    } else if (selectedGiftId !== null) {
+      // Fallback gift: no matching DB product, add a generic gift item
+      const fallbackNames: Record<number, string> = {
+        [-1]: t('pack.giftPersonalized') || 'Porte-clés personnalisé',
+        [-2]: t('pack.giftBookmark') || 'Signet 3D',
+      };
+      const fallbackName = fallbackNames[selectedGiftId] || 'Cadeau gratuit';
+      addToCart({
+        id: selectedGiftId, // Negative ID for fallback gifts
+        name: `🎁 ${fallbackName}`,
+        color: 'Cadeau gratuit',
+        price: 0,
+        img: '',
+        packId,
+        isGiftItem: true,
+      });
     }
 
     setGiftAdded(true);

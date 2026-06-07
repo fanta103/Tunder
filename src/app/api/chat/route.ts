@@ -196,10 +196,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Messages are required' }, { status: 400 });
     }
 
-    // Limit conversation history to prevent abuse
-    const trimmedMessages = messages.slice(-10);
+    // Only accept user-role messages from the client — reject system/assistant injections
+    const userOnlyMessages = messages
+      .filter((m: { role: string; content: string }) => m.role === 'user' && typeof m.content === 'string')
+      .slice(-10);
 
-    const lastMessage = trimmedMessages[trimmedMessages.length - 1]?.content || '';
+    if (userOnlyMessages.length === 0) {
+      return NextResponse.json({ error: 'No valid user messages provided' }, { status: 400 });
+    }
+
+    const lastMessage = userOnlyMessages[userOnlyMessages.length - 1]?.content || '';
 
     // Validate message exists and is not empty
     if (!lastMessage || typeof lastMessage !== 'string' || lastMessage.trim().length === 0) {
@@ -215,9 +221,10 @@ export async function POST(request: Request) {
     const sanitizedLastMessage = lastMessage.replace(/<[^>]*>/g, '');
 
     // 1. Try Groq AI API first (intelligent responses)
-    const aiResponse = await callGroqAPI(trimmedMessages.map((m: { role: string; content: string }) => ({
-      role: m.role,
-      content: typeof m.content === 'string' ? m.content.replace(/<[^>]*>/g, '') : '',
+    // Only send user messages to Groq — system prompt is already prepended server-side
+    const aiResponse = await callGroqAPI(userOnlyMessages.map((m: { role: string; content: string }) => ({
+      role: 'user',
+      content: m.content.replace(/<[^>]*>/g, ''),
     })));
 
     if (aiResponse) {

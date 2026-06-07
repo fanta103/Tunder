@@ -11,6 +11,7 @@ import { useStore } from '@/lib/store';
 import { toast } from 'sonner';
 import { useI18n, useTDb } from '@/lib/i18n';
 import { getProductModalUrl, getThumbnailUrl, isCloudinaryUrl } from '@/lib/cloudinary';
+import { getCategorySEOById } from '@/lib/category-seo';
 
 interface ProductColorDB {
   id: number;
@@ -183,7 +184,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
         <nav className="flex items-center gap-2 text-sm text-thunder-dimmed mb-4 sm:mb-6" aria-label="Breadcrumb">
           <Link href="/" className="hover:text-thunder-accent transition-colors">{t('nav.home')}</Link>
           <span>/</span>
-          <Link href={`/?cat=${product.cat}`} className="hover:text-thunder-accent transition-colors">{product.cat}</Link>
+          <Link href={`/categories/${getCategorySEOById(product.cat)?.slug || product.cat}`} className="hover:text-thunder-accent transition-colors">{product.cat}</Link>
           <span>/</span>
           <span className="text-foreground font-medium truncate">{product.name}</span>
         </nav>
@@ -261,7 +262,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
           {/* Product Info */}
           <div className="flex flex-col gap-4 sm:gap-5">
             {/* Category */}
-            <Link href={`/?cat=${product.cat}`} className="text-sm text-thunder-accent hover:underline w-fit">
+            <Link href={`/categories/${getCategorySEOById(product.cat)?.slug || product.cat}`} className="text-sm text-thunder-accent hover:underline w-fit">
               {product.cat}
             </Link>
 

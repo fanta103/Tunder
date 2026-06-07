@@ -32,7 +32,7 @@ export default function NotFound() {
             Retour à l&apos;accueil
           </Link>
           <Link
-            href="/?cat=keychain"
+            href="/categories/porte-cles-flexible"
             className="inline-flex items-center gap-2 px-6 py-3 border border-thunder-accent text-thunder-accent rounded-lg font-semibold hover:bg-thunder-accent/10 transition-colors"
           >
             <ShoppingBag className="h-4 w-4" />

@@ -43,7 +43,19 @@ export function middleware(request: NextRequest) {
     const pathname = request.nextUrl.pathname;
     const ip = getClientIp(request);
 
-    // Allow GET requests (public read) — except orders (contains PII)
+    // Stock management API routes — require admin auth for ALL methods (GET included)
+    // Must be checked BEFORE the public GET bypass to protect sensitive business data
+    if (pathname.startsWith('/api/stock/')) {
+      const adminSecret = process.env.ADMIN_SECRET;
+      const authHeader = request.headers.get('Authorization');
+      const token = authHeader?.replace('Bearer ', '');
+      if (!adminSecret || token !== adminSecret) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+      return NextResponse.next();
+    }
+
+    // Allow GET requests (public read) — except orders and stock (contains PII / sensitive data)
     if (method === 'GET') {
       // Orders API requires admin auth even for GET
       if (pathname === '/api/orders') {
@@ -74,17 +86,6 @@ export function middleware(request: NextRequest) {
         if (rl.limited) {
           return rateLimitResponse(rateLimitedPaths[pathname], rl.resetAt);
         }
-      }
-      return NextResponse.next();
-    }
-
-    // Stock management API routes — require admin auth
-    if (pathname.startsWith('/api/stock/')) {
-      const adminSecret = process.env.ADMIN_SECRET;
-      const authHeader = request.headers.get('Authorization');
-      const token = authHeader?.replace('Bearer ', '');
-      if (!adminSecret || token !== adminSecret) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
       }
       return NextResponse.next();
     }

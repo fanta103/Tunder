@@ -6,7 +6,7 @@ export function OrganizationJsonLd() {
     '@type': 'Organization',
     name: 'Thunder 3D',
     url: SITE_URL,
-    logo: 'https://thunder3d.vercel.app/logo.png',
+    logo: `${SITE_URL}/logo.png`,
     description: 'Impression 3D Tunisie — Thunder 3D, la boutique N°1 de gadgets imprimés en 3D en Tunisie. Porte-clés flexibles, décoration, fidgets et produits personnalisés.',
     address: {
       '@type': 'PostalAddress',
