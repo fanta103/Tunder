@@ -80,7 +80,7 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
 
   return (
     <header ref={navRef} className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-xl transition-theme">
-      <div className="mx-auto flex h-14 sm:h-16 max-w-[1600px] items-center gap-1 sm:gap-2 px-2 sm:px-3 lg:px-4">
+      <div className="mx-auto flex h-16 sm:h-18 lg:h-20 max-w-[1600px] items-center gap-1 sm:gap-2 px-2 sm:px-3 lg:px-4">
         {/* Mobile hamburger */}
         <Button
           variant="ghost"
@@ -94,15 +94,15 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
 
         {/* Logo — bigger text */}
         <Link href="/" className="flex items-center gap-1.5 sm:gap-2 mr-2 sm:mr-3 shrink-0" onClick={onHomeClick}>
-          <img src="/logo.png" alt="Thunder 3D" className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg" />
-          <span className="text-lg sm:text-xl font-bold hidden sm:block">
+          <img src="/logo.png" alt="Thunder 3D" className="h-9 w-9 sm:h-11 sm:w-11 lg:h-13 lg:w-13 rounded-lg" />
+          <span className="text-xl sm:text-2xl lg:text-3xl font-extrabold hidden sm:block tracking-tight">
             <span className="text-thunder-accent">Thunder</span>
             <span className="text-foreground">3D</span>
           </span>
         </Link>
 
         {/* Nav links - desktop — bigger text for readability */}
-        <nav className="hidden md:flex items-center gap-0.5">
+        <nav className="hidden md:flex items-center gap-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -119,9 +119,9 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
                     onContactClick();
                   }
                 }}
-                className="flex items-center gap-1.5 text-sm text-thunder-dimmed hover:text-thunder-accent px-2.5 py-1.5 rounded-md hover:bg-thunder-accent/5 transition-colors whitespace-nowrap"
+                className="flex items-center gap-1.5 text-base lg:text-lg font-medium text-thunder-dimmed hover:text-thunder-accent px-3 py-2 rounded-lg hover:bg-thunder-accent/5 transition-colors whitespace-nowrap"
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-4.5 w-4.5 lg:h-5 lg:w-5" />
                 {item.label}
               </Link>
             );
@@ -235,9 +235,9 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
                     }
                     setMobileSidebarOpen(false);
                   }}
-                  className="flex items-center gap-2 text-sm text-thunder-dimmed hover:text-thunder-accent h-10 px-3 py-2 rounded-md hover:bg-thunder-accent/5 transition-colors"
+                  className="flex items-center gap-3 text-base font-medium text-thunder-dimmed hover:text-thunder-accent h-11 px-4 py-2 rounded-lg hover:bg-thunder-accent/5 transition-colors"
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-5 w-5" />
                   {item.label}
                 </Link>
               );
