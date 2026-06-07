@@ -378,6 +378,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
   const [loadingReels, setLoadingReels] = useState(false);
   const [reelForm, setReelForm] = useState({ title: '', type: 'video', url: '', poster: '', order: 0 });
   const [reelDialogOpen, setReelDialogOpen] = useState(false);
+  const [editingReel, setEditingReel] = useState<{id: number; title: string; type: string; url: string; poster: string | null; order: number} | null>(null);
   const [batchUploading, setBatchUploading] = useState(false);
   const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0 });
 
@@ -1282,59 +1283,56 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                   <div className="space-y-2">
                     {reels.map((reel) => (
                       <Card key={reel.id} className="bg-card/50">
-                        <CardContent className="flex items-center justify-between p-3">
-                          <div className="flex items-center gap-3">
-                            <div className="h-10 w-10 rounded-md bg-thunder-accent/15 flex items-center justify-center">
-                              {reel.type === 'video' ? (
-                                <Video className="h-4 w-4 text-thunder-accent" />
-                              ) : (
-                                <ImageIcon className="h-4 w-4 text-thunder-accent" />
-                              )}
+                        <CardContent className="p-3">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              {/* Thumbnail preview */}
+                              <div className="h-14 w-10 rounded-md bg-thunder-accent/15 flex items-center justify-center overflow-hidden flex-shrink-0">
+                                {reel.poster ? (
+                                  <img src={reel.poster} alt="" className="h-full w-full object-cover" />
+                                ) : reel.type === 'image' && reel.url ? (
+                                  <img src={reel.url} alt="" className="h-full w-full object-cover" />
+                                ) : reel.type === 'video' ? (
+                                  <Video className="h-5 w-5 text-thunder-accent" />
+                                ) : (
+                                  <ImageIcon className="h-5 w-5 text-thunder-accent" />
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="text-sm font-medium truncate">{reel.title || 'Sans titre'}</p>
+                                <p className="text-xs text-thunder-dimmed">{reel.type === 'video' ? 'Vidéo' : 'Image'} • Ordre: {reel.order}</p>
+                                {reel.poster && <p className="text-xs text-thunder-dimmed truncate">Poster ✓</p>}
+                              </div>
                             </div>
-                            <div className="min-w-0 flex-1">
-                              <p className="text-sm font-medium truncate">{reel.title}</p>
-                              <p className="text-xs text-thunder-dimmed truncate">{reel.type} • {reel.url}</p>
-                              {reel.poster && <p className="text-xs text-thunder-dimmed truncate">Poster: {reel.poster}</p>}
-                            </div>
-                            <div className="h-8 w-8 rounded-md bg-thunder-surface flex items-center justify-center">
-                              <span className="text-xs text-thunder-accent font-bold">{reel.order}</span>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-1 ml-2">
-                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={async () => {
-                              const newOrder = prompt('Nouvel ordre :', String(reel.order));
-                              if (newOrder !== null) {
+                            <div className="flex items-center gap-1 ml-2">
+                              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => {
+                                setEditingReel(reel);
+                                setReelForm({
+                                  title: reel.title,
+                                  type: reel.type,
+                                  url: reel.url,
+                                  poster: reel.poster || '',
+                                  order: reel.order,
+                                });
+                                setReelDialogOpen(true);
+                              }}>
+                                <Pencil className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={async () => {
+                                if (!confirm('Supprimer ce reel ?')) return;
                                 try {
-                                  const res = await fetch(`/api/reels/${reel.id}`, {
-                                    method: 'PUT',
-                                    headers: getAuthHeaders(),
-                                    body: JSON.stringify({ order: parseInt(newOrder) }),
-                                  });
+                                  const res = await fetch(`/api/reels/${reel.id}`, { method: 'DELETE', headers: getAuthHeaders() });
                                   checkAuthResponse(res);
                                   if (!res.ok) throw new Error();
-                                  toast.success('Ordre mis à jour');
+                                  toast.success('Reel supprimé');
                                   loadReels();
                                 } catch {
-                                  toast.error('Erreur lors de la mise à jour');
+                                  toast.error('Erreur lors de la suppression');
                                 }
-                              }
-                            }}>
-                              <Pencil className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={async () => {
-                              if (!confirm('Supprimer ce reel ?')) return;
-                              try {
-                                const res = await fetch(`/api/reels/${reel.id}`, { method: 'DELETE', headers: getAuthHeaders() });
-                                checkAuthResponse(res);
-                                if (!res.ok) throw new Error();
-                                toast.success('Reel supprimé');
-                                loadReels();
-                              } catch {
-                                toast.error('Erreur lors de la suppression');
-                              }
-                            }}>
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
+                              }}>
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
                           </div>
                         </CardContent>
                       </Card>
@@ -1548,11 +1546,14 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
         </Tabs>
         )}
 
-        {/* Reel Dialog */}
-        <Dialog open={reelDialogOpen} onOpenChange={setReelDialogOpen}>
+        {/* Reel Dialog (Create + Edit) */}
+        <Dialog open={reelDialogOpen} onOpenChange={(open) => {
+          setReelDialogOpen(open);
+          if (!open) setEditingReel(null);
+        }}>
           <DialogContent className="sm:max-w-lg">
             <DialogHeader>
-              <DialogTitle>Ajouter un reel</DialogTitle>
+              <DialogTitle>{editingReel ? 'Modifier le reel' : 'Ajouter un reel'}</DialogTitle>
             </DialogHeader>
             <div className="space-y-3">
               <div className="space-y-1.5">
@@ -1577,7 +1578,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">URL *</Label>
+                <Label className="text-xs">Média ({reelForm.type === 'video' ? 'Vidéo' : 'Image'}) *</Label>
                 <div className="flex gap-2">
                   <Input
                     value={reelForm.url}
@@ -1607,10 +1608,20 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                     </Button>
                   </label>
                 </div>
+                {/* Preview of current media */}
+                {reelForm.url && (
+                  <div className="mt-1.5 rounded-md overflow-hidden border border-border/50">
+                    {reelForm.type === 'video' ? (
+                      <video src={reelForm.url} className="w-full max-h-32 object-contain bg-black" muted />
+                    ) : (
+                      <img src={reelForm.url} alt="" className="w-full max-h-32 object-contain bg-thunder-surface" />
+                    )}
+                  </div>
+                )}
               </div>
               {reelForm.type === 'video' && (
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Poster (image)</Label>
+                  <Label className="text-xs">Poster (image miniature)</Label>
                   <div className="flex gap-2">
                     <Input
                       value={reelForm.poster}
@@ -1640,6 +1651,12 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                       </Button>
                     </label>
                   </div>
+                  {/* Preview of poster */}
+                  {reelForm.poster && (
+                    <div className="mt-1.5 rounded-md overflow-hidden border border-border/50">
+                      <img src={reelForm.poster} alt="" className="w-full max-h-24 object-contain bg-thunder-surface" />
+                    </div>
+                  )}
                 </div>
               )}
               <div className="space-y-1.5">
@@ -1655,27 +1672,56 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                 className="w-full bg-thunder-accent hover:bg-thunder-accent-light text-white gap-2"
                 onClick={async () => {
                   if (!reelForm.url) {
-                    toast.error('Veuillez fournir une URL');
+                    toast.error('Veuillez fournir une URL ou uploader un fichier');
                     return;
                   }
                   try {
-                    const res = await fetch('/api/reels', {
-                      method: 'POST',
-                      headers: getAuthHeaders(),
-                      body: JSON.stringify(reelForm),
-                    });
-                    checkAuthResponse(res);
-                    if (!res.ok) throw new Error();
-                    toast.success('Reel créé');
+                    if (editingReel) {
+                      // Update existing reel
+                      const res = await fetch(`/api/reels/${editingReel.id}`, {
+                        method: 'PUT',
+                        headers: getAuthHeaders(),
+                        body: JSON.stringify({
+                          title: reelForm.title,
+                          type: reelForm.type,
+                          url: reelForm.url,
+                          poster: reelForm.poster || null,
+                          order: reelForm.order,
+                        }),
+                      });
+                      checkAuthResponse(res);
+                      if (!res.ok) throw new Error();
+                      toast.success('Reel modifié');
+                    } else {
+                      // Create new reel
+                      const res = await fetch('/api/reels', {
+                        method: 'POST',
+                        headers: getAuthHeaders(),
+                        body: JSON.stringify(reelForm),
+                      });
+                      checkAuthResponse(res);
+                      if (!res.ok) throw new Error();
+                      toast.success('Reel créé');
+                    }
                     setReelDialogOpen(false);
+                    setEditingReel(null);
                     loadReels();
                   } catch {
-                    toast.error('Erreur lors de la création du reel');
+                    toast.error(editingReel ? 'Erreur lors de la modification' : 'Erreur lors de la création');
                   }
                 }}
               >
-                <Plus className="h-4 w-4" />
-                Créer le reel
+                {editingReel ? (
+                  <>
+                    <Pencil className="h-4 w-4" />
+                    Enregistrer les modifications
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4" />
+                    Créer le reel
+                  </>
+                )}
               </Button>
             </div>
           </DialogContent>
