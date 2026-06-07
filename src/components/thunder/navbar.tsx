@@ -216,10 +216,10 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
         </div>
       </div>
 
-      {/* Mobile nav menu — full-width, scrollable, 2-column grid */}
+      {/* Mobile nav menu — full-width, single column for full names */}
       {mobileSidebarOpen && (
-        <div className="lg:hidden border-t border-border bg-background/95 backdrop-blur-xl shadow-xl">
-          <div className="grid grid-cols-2 gap-1 p-2 sm:p-3">
+        <div className="lg:hidden border-t border-border bg-background/95 backdrop-blur-xl shadow-xl max-h-[70vh] overflow-y-auto">
+          <div className="flex flex-col p-2 sm:p-3 gap-0.5">
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
@@ -237,10 +237,12 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
                     }
                     setMobileSidebarOpen(false);
                   }}
-                  className="flex items-center gap-2 text-sm font-medium text-thunder-dimmed hover:text-thunder-accent px-3 py-2.5 rounded-lg hover:bg-thunder-accent/5 transition-colors"
+                  className="flex items-center gap-3 text-sm font-medium text-thunder-dimmed hover:text-thunder-accent px-3 py-2.5 rounded-lg hover:bg-thunder-accent/5 transition-colors"
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{item.label}</span>
+                  <div className="h-8 w-8 rounded-lg bg-thunder-accent/10 flex items-center justify-center shrink-0">
+                    <Icon className="h-4 w-4 text-thunder-accent" />
+                  </div>
+                  <span>{item.label}</span>
                 </Link>
               );
             })}

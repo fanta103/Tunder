@@ -69,8 +69,11 @@ export function PackSpeciale() {
   const isPackComplete = selectedIds.length === 3;
   const selectedGiftProduct = giftProducts.find(p => p.id === selectedGiftId);
   const isGiftValid = selectedGiftId !== null;
-  // Personalization only for keychain gifts (porte-clés avec nom personnalisé)
-  const isGiftPersonalizable = selectedGiftProduct?.cat === 'keychain';
+  // Personalization for: keychain gifts OR products flagged personalizable OR products with "Personnalisé" in name
+  const isGiftPersonalizable = selectedGiftProduct
+    && (selectedGiftProduct.cat === 'keychain'
+      || selectedGiftProduct.personalizable === true
+      || selectedGiftProduct.name.toLowerCase().includes('personnali'));
 
   const handleAddPack = () => {
     if (!isPackComplete || !isGiftValid) return;

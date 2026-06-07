@@ -112,13 +112,23 @@ export function ProductGrid() {
       Speciale: '✨',
       Anime: '⭐',
     };
+    // Short names for mobile (without emoji prefix, compact)
+    const shortNameMap: Record<string, string> = {
+      keychain: 'Porte-clés',
+      homedecor: 'Décoration',
+      gadgets: 'Gadgets',
+      custom3d: '3D Perso',
+      Speciale: 'Spéciale',
+      Anime: 'Anime',
+    };
     return [
-      { id: 'all', name: t('nav.home') === 'الرئيسية' ? 'الكل' : 'Tous' },
+      { id: 'all', name: 'Tous', shortName: 'Tous' },
       ...categories
         .filter((c) => c.id !== 'all')
         .map((c) => ({
           id: c.id,
           name: `${emojiMap[c.id] || ''} ${tDb(c, 'name')}`,
+          shortName: `${emojiMap[c.id] || ''} ${shortNameMap[c.id] || tDb(c, 'name')}`,
         })),
     ];
   }, [categories]);
@@ -200,7 +210,8 @@ export function ProductGrid() {
                   : 'bg-card border border-border text-thunder-dimmed hover:border-thunder-accent/40 hover:bg-thunder-accent/5'
               }`}
             >
-              {cat.name}
+              <span className="sm:hidden">{cat.shortName || cat.name}</span>
+              <span className="hidden sm:inline">{cat.name}</span>
             </Link>
           );
         })}
