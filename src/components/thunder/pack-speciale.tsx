@@ -69,6 +69,8 @@ export function PackSpeciale() {
   const isPackComplete = selectedIds.length === 3;
   const selectedGiftProduct = giftProducts.find(p => p.id === selectedGiftId);
   const isGiftValid = selectedGiftId !== null;
+  // Personalization only for keychain gifts (porte-clés avec nom)
+  const isGiftPersonalizable = selectedGiftProduct?.cat === 'keychain';
 
   const handleAddPack = () => {
     if (!isPackComplete || !isGiftValid) return;
@@ -91,14 +93,16 @@ export function PackSpeciale() {
 
     // Add free gift
     if (selectedGiftProduct) {
-      const giftName = personalizedName.trim()
+      // Only add personalization for keychain gifts
+      const shouldPersonalize = isGiftPersonalizable && personalizedName.trim();
+      const giftName = shouldPersonalize
         ? `${tDb(selectedGiftProduct, 'name')} "${personalizedName.trim()}"`
         : tDb(selectedGiftProduct, 'name');
 
       addToCart({
         id: Date.now(), // Unique ID for each gift
         name: `🎁 ${giftName}`,
-        color: personalizedName.trim() ? `${t('pack.personalizedName')}: ${personalizedName.trim()}` : 'Cadeau gratuit',
+        color: shouldPersonalize ? `${t('pack.personalizedName')}: ${personalizedName.trim()}` : 'Cadeau gratuit',
         price: 0,
         img: selectedGiftProduct.img || '',
       });
@@ -309,8 +313,8 @@ export function PackSpeciale() {
                 </div>
               )}
 
-              {/* Personalized name input */}
-              {selectedGiftId && (
+              {/* Personalized name input — ONLY for keychain gifts */}
+              {selectedGiftId && isGiftPersonalizable && (
                 <div className="space-y-1.5 animate-slideUp">
                   <Label className="text-xs font-semibold text-foreground">
                     {t('pack.nameToCustomize')}
