@@ -362,6 +362,8 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
   const [loadingReels, setLoadingReels] = useState(false);
   const [reelForm, setReelForm] = useState({ title: '', type: 'video', url: '', poster: '', order: 0 });
   const [reelDialogOpen, setReelDialogOpen] = useState(false);
+  const [batchUploading, setBatchUploading] = useState(false);
+  const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0 });
 
   // Seeding state
   const [seeding, setSeeding] = useState(false);
@@ -1164,6 +1166,83 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                       <Film className="h-4 w-4" />
                       Actualiser
                     </Button>
+                    {/* Batch upload multiple reels */}
+                    <label className="cursor-pointer">
+                      <input
+                        type="file"
+                        accept="video/*,image/*"
+                        multiple
+                        className="hidden"
+                        onChange={async (e) => {
+                          const files = Array.from(e.target.files || []);
+                          if (files.length === 0) return;
+
+                          setBatchUploading(true);
+                          setBatchProgress({ current: 0, total: files.length });
+
+                          let successCount = 0;
+                          let errorCount = 0;
+
+                          for (let i = 0; i < files.length; i++) {
+                            const file = files[i];
+                            setBatchProgress({ current: i + 1, total: files.length });
+
+                            try {
+                              // Upload file to Cloudinary
+                              const url = await uploadFile(file, 'reels');
+                              const isVideo = file.type.startsWith('video/');
+
+                              // Create reel in DB
+                              const res = await fetch('/api/reels', {
+                                method: 'POST',
+                                headers: getAuthHeaders(),
+                                body: JSON.stringify({
+                                  title: file.name.replace(/\.[^/.]+$/, ''),
+                                  type: isVideo ? 'video' : 'image',
+                                  url,
+                                  poster: null,
+                                  order: reels.length + i,
+                                }),
+                              });
+
+                              if (!res.ok) throw new Error();
+                              successCount++;
+                            } catch (err) {
+                              console.error(`Failed to upload reel ${file.name}:`, err);
+                              errorCount++;
+                            }
+                          }
+
+                          setBatchUploading(false);
+                          setBatchProgress({ current: 0, total: 0 });
+
+                          if (successCount > 0) {
+                            toast.success(`${successCount} reel(s) ajouté(s)${errorCount > 0 ? `, ${errorCount} échoué(s)` : ''}`);
+                          } else {
+                            toast.error('Échec de l\'upload de tous les reels');
+                          }
+                          loadReels();
+
+                          // Reset input so same files can be re-selected
+                          e.target.value = '';
+                        }}
+                      />
+                      <Button size="sm" variant="outline" className="gap-1" disabled={batchUploading} asChild>
+                        <span>
+                          {batchUploading ? (
+                            <>
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                              {batchProgress.current}/{batchProgress.total}
+                            </>
+                          ) : (
+                            <>
+                              <Upload className="h-4 w-4" />
+                              Upload multiple
+                            </>
+                          )}
+                        </span>
+                      </Button>
+                    </label>
                     <Button size="sm" className="bg-thunder-accent hover:bg-thunder-accent-light text-white gap-1" onClick={() => { setReelForm({ title: '', type: 'video', url: '', poster: '', order: reels.length }); setReelDialogOpen(true); }}>
                       <Plus className="h-4 w-4" />
                       Ajouter
