@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { Plus, Tag } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -35,6 +36,48 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
   const hasPromo = product.originalPrice && product.originalPrice > product.price;
   const discount = hasPromo ? Math.round(((product.originalPrice! - product.price) / product.originalPrice!) * 100) : 0;
 
+  // Collect all images: main image + color images for rotation on hover
+  const allImages = (() => {
+    const imgs: string[] = [];
+    if (product.img) imgs.push(product.img);
+    if (product.colors && product.colors.length > 0) {
+      product.colors.forEach((c) => {
+        if (c.img && c.img !== product.img && !imgs.includes(c.img)) {
+          imgs.push(c.img);
+        }
+      });
+    }
+    return imgs;
+  })();
+
+  const [currentImgIndex, setCurrentImgIndex] = useState(0);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  const startRotation = useCallback(() => {
+    if (allImages.length <= 1) return;
+    // Clear any existing interval
+    if (intervalRef.current) clearInterval(intervalRef.current);
+    intervalRef.current = setInterval(() => {
+      setCurrentImgIndex((prev) => (prev + 1) % allImages.length);
+    }, 800); // Rotate every 800ms
+  }, [allImages.length]);
+
+  const stopRotation = useCallback(() => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+    setCurrentImgIndex(0); // Reset to main image
+  }, []);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
+  }, []);
+
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
@@ -57,13 +100,17 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
     toast.success(`"${tDb(product, 'name')}" ${t('productCard.added')}`);
   };
 
-  // Use optimized Cloudinary URL — skip Next.js image proxy since Cloudinary already optimizes
-  const optimizedImgUrl = product.img ? getProductCardUrl(product.img) : '';
+  // Current image URL
+  const currentImg = allImages[currentImgIndex] || product.img;
+  const optimizedImgUrl = currentImg ? getProductCardUrl(currentImg) : '';
   const shouldUnoptimize = isCloudinaryUrl(optimizedImgUrl);
 
   return (
     <div
+      ref={cardRef}
       className="group relative flex flex-col rounded-xl border border-border bg-card overflow-hidden hover:border-thunder-accent/40 hover:shadow-lg hover:shadow-thunder-accent/5 transition-all animate-fadeIn"
+      onMouseEnter={startRotation}
+      onMouseLeave={stopRotation}
     >
       {/* Link to product page for SEO and navigation */}
       <Link href={`/products/${product.slug}`} className="flex flex-col flex-1" aria-label={`Voir ${tDb(product, 'name')}`}>
@@ -71,14 +118,14 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
         <div className="relative aspect-[4/5] overflow-hidden bg-thunder-surface">
           {optimizedImgUrl && (optimizedImgUrl.startsWith('http') || optimizedImgUrl.startsWith('/')) ? (
             <Image
+              key={currentImg} // Force re-render when image changes for smooth transition
               src={optimizedImgUrl}
               alt={`${tDb(product, 'name')} — Impression 3D Tunisie`}
               fill
-              className="object-cover product-img-zoom"
+              className="object-cover product-img-zoom transition-opacity duration-300"
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
               loading={priority ? 'eager' : 'lazy'}
               fetchPriority={priority ? 'high' : undefined}
-              // Skip Next.js proxy for Cloudinary images — they're already optimized
               unoptimized={shouldUnoptimize}
             />
           ) : null}
@@ -87,6 +134,22 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
           >
             🖨️
           </div>
+
+          {/* Image rotation dots indicator — only show when hovering and multiple images */}
+          {allImages.length > 1 && (
+            <div className="absolute bottom-8 left-0 right-0 flex justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+              {allImages.map((_, idx) => (
+                <div
+                  key={idx}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                    idx === currentImgIndex
+                      ? 'w-4 bg-white'
+                      : 'w-1.5 bg-white/50'
+                  }`}
+                />
+              ))}
+            </div>
+          )}
 
           {/* Promo discount badge */}
           {hasPromo && (
