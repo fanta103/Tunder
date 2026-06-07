@@ -7,6 +7,9 @@ import Link from 'next/link';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://thunder3d.vercel.app';
 
+// Revalidate every 60 seconds so admin product order changes are reflected
+export const revalidate = 60;
+
 interface PageProps {
   params: Promise<{ slug: string }>;
 }

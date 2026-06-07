@@ -18,18 +18,23 @@ export function PackSpeciale() {
   const { t } = useI18n();
   const tDb = useTDb();
 
-  // Get all products with price > 10 TND (not just keychains)
+  // Get all products with price > 10 TND (not just keychains), sorted by admin order
   const eligibleProducts = useMemo(() => {
-    return rawProducts.filter(p => p.price > 10 && p.stock > 0);
+    return rawProducts
+      .filter(p => p.price > 10 && p.stock > 0)
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.id - b.id);
   }, [rawProducts]);
 
-  // Get gift products — products flagged as isGift in admin
+  // Get gift products — products flagged as isGift in admin, sorted by order
   const giftProducts = useMemo(() => {
-    const dbGifts = rawProducts.filter(p => p.isGift === true && p.stock > 0);
+    const dbGifts = rawProducts
+      .filter(p => p.isGift === true && p.stock > 0)
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.id - b.id);
     if (dbGifts.length > 0) return dbGifts;
     // Fallback: cheapest products with stock (these are the free gifts)
     return rawProducts
       .filter(p => p.price <= 10 && p.stock > 0)
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.id - b.id)
       .slice(0, 6);
   }, [rawProducts]);
 

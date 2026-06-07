@@ -41,11 +41,17 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   const carouselSlides = useMemo<CarouselSlide[]>(() => {
     if (products.length === 0 || categories.length === 0) return [];
 
+    // Group products by category and sort each group by admin order
     const categoryProducts = new Map<string, typeof products>();
     products.forEach((p) => {
       const list = categoryProducts.get(p.cat) || [];
       list.push(p);
       categoryProducts.set(p.cat, list);
+    });
+    // Sort each category's products by order field
+    categoryProducts.forEach((list, key) => {
+      list.sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.id - b.id);
+      categoryProducts.set(key, list);
     });
 
     return categories
