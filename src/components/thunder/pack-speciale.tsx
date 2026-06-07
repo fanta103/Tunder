@@ -69,11 +69,9 @@ export function PackSpeciale() {
   const isPackComplete = selectedIds.length === 3;
   const selectedGiftProduct = giftProducts.find(p => p.id === selectedGiftId);
   const isGiftValid = selectedGiftId !== null;
-  // Personalization for: keychain gifts OR products flagged personalizable OR products with "Personnalisé" in name
-  const isGiftPersonalizable = selectedGiftProduct
-    && (selectedGiftProduct.cat === 'keychain'
-      || selectedGiftProduct.personalizable === true
-      || selectedGiftProduct.name.toLowerCase().includes('personnali'));
+  // Personalization ONLY for "Porte-clés avec Nom Personnalisé" — show name field
+  // All other gifts are added directly without a name input
+  const isGiftPersonalizable = !!selectedGiftProduct && selectedGiftProduct.name.toLowerCase().includes('personnali');
 
   const handleAddPack = () => {
     if (!isPackComplete || !isGiftValid) return;
@@ -100,7 +98,7 @@ export function PackSpeciale() {
 
     // Add free gift with same packId
     if (selectedGiftProduct) {
-      // Only add personalization for personalizable gifts
+      // Only add personalization for "Porte-clés avec Nom Personnalisé"
       const shouldPersonalize = isGiftPersonalizable && personalizedName.trim();
       const giftName = shouldPersonalize
         ? `${tDb(selectedGiftProduct, 'name')} "${personalizedName.trim()}"`
@@ -321,7 +319,7 @@ export function PackSpeciale() {
                 </div>
               )}
 
-              {/* Personalized name input — ONLY for keychain gifts */}
+              {/* Personalized name input — ONLY for "Porte-clés avec Nom Personnalisé" */}
               {selectedGiftId && isGiftPersonalizable && (
                 <div className="space-y-1.5 animate-slideUp">
                   <Label className="text-xs font-semibold text-foreground">
