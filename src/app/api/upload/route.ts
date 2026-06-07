@@ -65,16 +65,40 @@ export async function POST(request: NextRequest) {
     const isVideo = file.type.startsWith('video/');
     const resourceType = isVideo ? 'video' : 'image';
 
-    // Build Cloudinary upload URL
+    // If Cloudinary API credentials are available, use signed upload (more secure)
+    if (process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET) {
+      const cloudinaryModule = await import('cloudinary');
+      const cloudinary = cloudinaryModule.v2;
+      cloudinary.config({
+        cloud_name: CLOUD_NAME,
+        api_key: process.env.CLOUDINARY_API_KEY,
+        api_secret: process.env.CLOUDINARY_API_SECRET,
+        secure: true,
+      });
+
+      const bytes = await file.arrayBuffer();
+      const buffer = Buffer.from(bytes);
+      const base64Data = `data:${file.type};base64,${buffer.toString('base64')}`;
+
+      const result = await cloudinary.uploader.upload(base64Data, {
+        folder: `thunder3d/${folder}`,
+        resource_type: resourceType,
+        ...(isVideo ? {} : { quality: 'auto:good', fetch_format: 'auto' }),
+        use_filename: true,
+        unique_filename: true,
+      });
+
+      return NextResponse.json({ url: result.secure_url }, { status: 200 });
+    }
+
+    // Fallback: unsigned upload via Cloudinary REST API
     const cloudinaryUrl = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${resourceType}/upload`;
 
-    // Create new FormData for Cloudinary (unsigned upload)
     const cloudinaryForm = new FormData();
     cloudinaryForm.append('file', file);
     cloudinaryForm.append('upload_preset', UPLOAD_PRESET);
     cloudinaryForm.append('folder', `thunder3d/${folder}`);
 
-    // Upload to Cloudinary via unsigned upload
     const cloudinaryRes = await fetch(cloudinaryUrl, {
       method: 'POST',
       body: cloudinaryForm,
@@ -84,18 +108,7 @@ export async function POST(request: NextRequest) {
       const errData = await cloudinaryRes.json().catch(() => ({}));
       console.error('Cloudinary upload error:', errData);
 
-      // If upload preset not found, provide helpful error
       const errMsg = errData?.error?.message || cloudinaryRes.statusText;
-      if (errMsg.includes('upload_preset') || errMsg.includes('Invalid')) {
-        return NextResponse.json(
-          {
-            error: `Upload preset "${UPLOAD_PRESET}" introuvable. Créez un upload preset unsigned nommé "${UPLOAD_PRESET}" dans Cloudinary Dashboard → Settings → Upload.`,
-            details: errMsg,
-          },
-          { status: 500 }
-        );
-      }
-
       return NextResponse.json(
         { error: `Cloudinary: ${errMsg}` },
         { status: 500 }
@@ -103,17 +116,24 @@ export async function POST(request: NextRequest) {
     }
 
     const result = await cloudinaryRes.json();
-
     return NextResponse.json({ url: result.secure_url }, { status: 200 });
   } catch (error: unknown) {
     console.error('Upload error:', error);
-
-    const message =
-      error instanceof Error ? error.message : 'Erreur lors de l\'upload';
-
+    const message = error instanceof Error ? error.message : 'Erreur lors de l\'upload';
     return NextResponse.json(
       { error: `Échec de l'upload: ${message}` },
       { status: 500 }
     );
   }
+}
+
+// GET: return upload config for client-side direct upload
+export async function GET() {
+  // Only expose the cloud name and preset (safe for client-side)
+  // Keep API keys secret
+  return NextResponse.json({
+    cloudName: CLOUD_NAME,
+    uploadPreset: UPLOAD_PRESET,
+    hasServerUpload: !!(process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET),
+  });
 }

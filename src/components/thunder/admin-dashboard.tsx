@@ -150,28 +150,71 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
 
   // Upload state
   const [uploadingField, setUploadingField] = useState<string | null>(null);
+  const [uploadConfig, setUploadConfig] = useState<{ cloudName: string; uploadPreset: string } | null>(null);
 
-  // Upload a file to Cloudinary via our API
+  // Load upload config once
+  useEffect(() => {
+    fetch('/api/upload')
+      .then(r => r.json())
+      .then(data => setUploadConfig({ cloudName: data.cloudName, uploadPreset: data.uploadPreset }))
+      .catch(() => {});
+  }, []);
+
+  // Upload a file — try server API first, fallback to direct client-side Cloudinary upload
   const uploadFile = async (file: File, folder: string = 'products'): Promise<string> => {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('folder', folder);
+    // Try server-side upload first
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('folder', folder);
 
-    const res = await fetch('/api/upload', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${adminToken}`,
-      },
-      body: formData,
-    });
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${adminToken}`,
+        },
+        body: formData,
+      });
 
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      throw new Error(data.error || 'Erreur lors de l\'upload');
+      if (res.ok) {
+        const data = await res.json();
+        return data.url;
+      }
+
+      // If server upload failed, try direct client-side upload
+      const errData = await res.json().catch(() => ({}));
+      console.warn('Server upload failed, trying direct Cloudinary upload:', errData);
+    } catch (err) {
+      console.warn('Server upload error, trying direct Cloudinary upload:', err);
     }
 
-    const data = await res.json();
-    return data.url;
+    // Direct client-side upload to Cloudinary (no server needed)
+    if (!uploadConfig) {
+      throw new Error('Configuration d\'upload non disponible. Réessayez dans quelques secondes.');
+    }
+
+    const isVideo = file.type.startsWith('video/');
+    const resourceType = isVideo ? 'video' : 'image';
+    const cloudinaryUrl = `https://api.cloudinary.com/v1_1/${uploadConfig.cloudName}/${resourceType}/upload`;
+
+    const cloudinaryForm = new FormData();
+    cloudinaryForm.append('file', file);
+    cloudinaryForm.append('upload_preset', uploadConfig.uploadPreset);
+    cloudinaryForm.append('folder', `thunder3d/${folder}`);
+
+    const cloudinaryRes = await fetch(cloudinaryUrl, {
+      method: 'POST',
+      body: cloudinaryForm,
+    });
+
+    if (!cloudinaryRes.ok) {
+      const errData = await cloudinaryRes.json().catch(() => ({}));
+      const errMsg = errData?.error?.message || 'Erreur Cloudinary';
+      throw new Error(`Upload échoué: ${errMsg}. Créez le preset "${uploadConfig.uploadPreset}" dans Cloudinary Dashboard → Settings → Upload.`);
+    }
+
+    const result = await cloudinaryRes.json();
+    return result.secure_url;
   };
 
   // Handle file upload for a specific field

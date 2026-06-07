@@ -58,7 +58,7 @@ const nextConfig: NextConfig = {
               "img-src 'self' data: blob: https://res.cloudinary.com https://z-cdn-media.chatglm.cn https://makerworld.bblmw.com https://www.google-analytics.com https://www.facebook.com https://cdn.jsdelivr.net",
               "font-src 'self' https://fonts.gstatic.com",
               "media-src 'self' blob: https://res.cloudinary.com",
-              "connect-src 'self' https://res.cloudinary.com https://api.groq.com https://api.resend.com https://api.brevo.com https://www.google-analytics.com https://vitals.vercel-insights.com",
+              "connect-src 'self' https://res.cloudinary.com https://api.cloudinary.com https://api.groq.com https://api.resend.com https://api.brevo.com https://www.google-analytics.com https://vitals.vercel-insights.com",
               "frame-src https://www.facebook.com https://web.facebook.com",
               "object-src 'none'",
               "base-uri 'self'",
