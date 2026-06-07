@@ -130,17 +130,17 @@ const translations = {
     // Pack Speciale
     'pack.specialOffer': 'Offre Spéciale',
     'pack.freeGift': 'Cadeau Gratuit',
-    'pack.title': 'Pack Spéciale Porte-clés',
-    'pack.description': 'Choisissez 3 porte-clés et un cadeau gratuit sera ajouté à votre panier !',
+    'pack.title': 'Pack Spéciale',
+    'pack.description': 'Choisissez 3 produits et un cadeau gratuit sera ajouté à votre panier !',
     'pack.chooseGift': 'Choisissez votre cadeau gratuit !',
-    'pack.nameToCustomize': 'Nom à personnaliser sur le porte-clés *',
+    'pack.nameToCustomize': 'Nom à personnaliser *',
     'pack.nameExample': 'Ex: Liliane',
-    'pack.nameHint': 'Le nom sera gravé sur votre porte-clés personnalisé',
+    'pack.nameHint': 'Le nom sera gravé sur votre cadeau personnalisé',
     'pack.added': 'Ajouté !',
     'pack.addPack': 'Ajouter le pack au panier',
-    'pack.max3': 'Maximum 3 porte-clés dans le pack!',
+    'pack.max3': 'Maximum 3 produits dans le pack!',
     'pack.packAdded': 'Pack spécial ajouté au panier avec cadeau gratuit !',
-    'pack.giftPersonalized': 'Cadeau Gratuit - Porte-clés avec Nom',
+    'pack.giftPersonalized': 'Cadeau Gratuit - Personnalisé avec Nom',
     'pack.giftBookmark': 'Cadeau Gratuit - Marque-pages',
     'pack.personalizedName': 'Personnalisé',
     // Contact
@@ -165,6 +165,7 @@ const translations = {
     'general.rupture': 'Rupture',
     'general.previous': 'Précédent',
     'general.next': 'Suivant',
+    'general.loadMore': 'Charger plus',
   },
   ar: {
     // Navbar
@@ -292,17 +293,17 @@ const translations = {
     // Pack Speciale
     'pack.specialOffer': 'عرض خاص',
     'pack.freeGift': 'هدية مجانية',
-    'pack.title': 'باقة مفاتيح خاصة',
-    'pack.description': 'اختر 3 مفاتيح وستضاف هدية مجانية إلى سلتك!',
+    'pack.title': 'باقة خاصة',
+    'pack.description': 'اختر 3 منتجات وستضاف هدية مجانية إلى سلتك!',
     'pack.chooseGift': 'اختر هديتك المجانية!',
     'pack.nameToCustomize': 'الاسم المراد تخصيصه على المفتاح *',
     'pack.nameExample': 'مثال: ليلى',
     'pack.nameHint': 'سيتم نقش الاسم على مفتاحك المخصص',
     'pack.added': 'تمت الإضافة!',
     'pack.addPack': 'أضف الباقة إلى السلة',
-    'pack.max3': 'الحد الأقصى 3 مفاتيح في الباقة!',
+    'pack.max3': 'الحد الأقصى 3 منتجات في الباقة!',
     'pack.packAdded': 'تمت إضافة الباقة الخاصة إلى السلة مع هدية مجانية!',
-    'pack.giftPersonalized': 'هدية مجانية - مفتاح باسم',
+    'pack.giftPersonalized': 'هدية مجانية - مخصص باسم',
     'pack.giftBookmark': 'هدية مجانية - إشارة مرجعية',
     'pack.personalizedName': 'مخصص',
     // Contact
@@ -327,6 +328,7 @@ const translations = {
     'general.rupture': 'نفذ',
     'general.previous': 'السابق',
     'general.next': 'التالي',
+    'general.loadMore': 'تحميل المزيد',
   },
 };
 
