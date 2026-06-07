@@ -36,7 +36,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
   const hasPromo = product.originalPrice && product.originalPrice > product.price;
   const discount = hasPromo ? Math.round(((product.originalPrice! - product.price) / product.originalPrice!) * 100) : 0;
 
-  // Collect all images: main image + color images for rotation on hover
+  // Collect ALL images: main image + color images + media images for rotation on hover
   const allImages = (() => {
     const imgs: string[] = [];
     if (product.img) imgs.push(product.img);
@@ -44,6 +44,14 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
       product.colors.forEach((c) => {
         if (c.img && c.img !== product.img && !imgs.includes(c.img)) {
           imgs.push(c.img);
+        }
+      });
+    }
+    // Also include media images (ProductMedia)
+    if (product.media && product.media.length > 0) {
+      product.media.forEach((m) => {
+        if (m.type === 'image' && m.url && !imgs.includes(m.url)) {
+          imgs.push(m.url);
         }
       });
     }
@@ -60,7 +68,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
     if (intervalRef.current) clearInterval(intervalRef.current);
     intervalRef.current = setInterval(() => {
       setCurrentImgIndex((prev) => (prev + 1) % allImages.length);
-    }, 800); // Rotate every 800ms
+    }, 1000); // Rotate every 1000ms
   }, [allImages.length]);
 
   const stopRotation = useCallback(() => {

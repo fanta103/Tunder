@@ -128,7 +128,7 @@ export function ProductGrid() {
         {/* Mobile category pills skeleton */}
         <div className="flex gap-2 overflow-hidden pb-3 mb-4">
           {Array.from({ length: 7 }).map((_, i) => (
-            <Skeleton key={i} className="h-7 w-16 rounded-full shrink-0" />
+            <Skeleton key={i} className="h-9 w-24 rounded-full shrink-0" />
           ))}
         </div>
         {/* Toolbar skeleton */}
@@ -193,10 +193,10 @@ export function ProductGrid() {
                   setSelectedCategory(cat.id);
                 }
               }}
-              className={`shrink-0 rounded-full px-2.5 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-medium transition-all whitespace-nowrap ${
+              className={`shrink-0 rounded-full px-4 sm:px-5 py-2 sm:py-2.5 text-sm sm:text-base font-semibold transition-all whitespace-nowrap ${
                 isActive
-                  ? 'bg-thunder-accent text-white'
-                  : 'bg-card border border-border text-thunder-dimmed hover:border-thunder-accent/40'
+                  ? 'bg-thunder-accent text-white shadow-md shadow-thunder-accent/20'
+                  : 'bg-card border border-border text-thunder-dimmed hover:border-thunder-accent/40 hover:bg-thunder-accent/5'
               }`}
             >
               {cat.name}

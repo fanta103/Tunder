@@ -177,11 +177,11 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
           <LanguageToggle />
           <ThemeToggle />
 
-          {/* Admin button — always visible */}
+          {/* Admin button — quasi-invisible, only visible on hover */}
           <Button
             variant="ghost"
             size="icon"
-            className="h-9 w-9 text-thunder-dimmed/40 hover:text-thunder-accent transition-colors"
+            className="h-9 w-9 text-thunder-dimmed/20 hover:text-thunder-accent opacity-20 hover:opacity-100 transition-opacity"
             onClick={() => setAdminOpen(true)}
             aria-label="Administration"
           >

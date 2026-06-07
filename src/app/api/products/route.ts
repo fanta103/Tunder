@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
       orderBy: [{ order: 'asc' }, { id: 'asc' }],
       include: {
         colors: { orderBy: { id: 'asc' } },
-        media: slim ? false : { orderBy: { order: 'asc' } },
+        media: { orderBy: { order: 'asc' } },
       },
     });
 
@@ -35,6 +35,12 @@ export async function GET(request: NextRequest) {
           name: c.name,
           nameAr: c.nameAr,
           img: c.img,
+        })),
+        media: p.media.map((m) => ({
+          id: m.id,
+          type: m.type,
+          url: m.url,
+          order: m.order,
         })),
       }));
       return NextResponse.json(slimProducts);

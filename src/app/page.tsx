@@ -83,6 +83,7 @@ export default async function Home() {
           price: true, originalPrice: true, img: true, badge: true, badgeAr: true, stock: true,
           order: true, isGift: true,
           colors: { orderBy: { id: 'asc' } },
+          media: { select: { id: true, type: true, url: true, order: true }, orderBy: { order: 'asc' } },
         },
         orderBy: [{ order: 'asc' }, { id: 'asc' }],
       }),
@@ -113,6 +114,12 @@ export default async function Home() {
         name: c.name,
         nameAr: c.nameAr,
         img: c.img,
+      })),
+      media: p.media.map((m) => ({
+        id: m.id,
+        type: m.type,
+        url: m.url,
+        order: m.order,
       })),
     }));
 
