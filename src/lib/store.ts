@@ -11,6 +11,7 @@ export interface CartItem {
   quantity: number;
   customization?: string;
   packId?: number; // Links pack items to their gift
+  isGiftItem?: boolean; // Marks free gift items
 }
 
 interface StoreState {
@@ -64,8 +65,14 @@ export const useStore = create<StoreState>()(
       // Cart
       cart: [],
       addToCart: (item, quantity = 1) => {
-        const { cart, decreaseStock } = get();
+        const { cart, decreaseStock, getStock } = get();
         try {
+          // Stock check: don't add if insufficient stock (skip for free gifts)
+          if (item.price > 0 && !item.isGiftItem) {
+            const currentStock = getStock(item.id);
+            if (currentStock < quantity) return;
+          }
+
           const itemKey = `${item.id}-${item.color}-${item.customization || ''}`;
           const existing = cart.find((c) => `${c.id}-${c.color}-${c.customization || ''}` === itemKey);
           if (existing) {
@@ -79,7 +86,10 @@ export const useStore = create<StoreState>()(
           } else {
             set({ cart: [...cart, { ...item, quantity }] });
           }
-          decreaseStock(item.id, quantity);
+          // Only decrease stock for real products, not free gifts
+          if (item.price > 0 && !item.isGiftItem) {
+            decreaseStock(item.id, quantity);
+          }
         } catch (err) {
           console.error('Error adding to cart:', err);
         }
@@ -109,9 +119,11 @@ export const useStore = create<StoreState>()(
             return true;
           });
 
-          // Restore stock for the removed item only
+          // Restore stock for the removed item only (skip free gifts and unknown IDs)
           const newStock = { ...stock };
-          newStock[id] = (newStock[id] ?? 10) + item.quantity;
+          if (id in newStock && !item.isGiftItem) {
+            newStock[id] = (newStock[id] ?? 0) + item.quantity;
+          }
           set({ cart: newCart, stock: newStock });
         }
       },
@@ -120,22 +132,30 @@ export const useStore = create<StoreState>()(
         const itemKey = `${id}-${color}-${customization || ''}`;
         const item = cart.find((c) => `${c.id}-${c.color}-${c.customization || ''}` === itemKey);
         if (!item) return;
+        // If quantity is 0 or less, remove the item instead
+        if (quantity <= 0) {
+          get().removeFromCart(id, color, customization || undefined, item.packId);
+          return;
+        }
         const diff = quantity - item.quantity;
         set({
           cart: cart.map((c) =>
             `${c.id}-${c.color}-${c.customization || ''}` === itemKey ? { ...c, quantity } : c
           ),
-          stock: {
+          stock: id in stock ? {
             ...stock,
-            [id]: Math.max(0, (stock[id] ?? 10) - diff),
-          },
+            [id]: Math.max(0, (stock[id] ?? 0) - diff),
+          } : stock,
         });
       },
       clearCart: () => {
         const { cart, stock } = get();
         const newStock = { ...stock };
+        // Only restore stock for real products that exist in stock map
         cart.forEach((item) => {
-          newStock[item.id] = (newStock[item.id] ?? 10) + item.quantity;
+          if (item.id in newStock && !item.isGiftItem && item.price > 0) {
+            newStock[item.id] = (newStock[item.id] ?? 0) + item.quantity;
+          }
         });
         set({ cart: [], stock: newStock });
       },
@@ -182,23 +202,28 @@ export const useStore = create<StoreState>()(
       stock: defaultStock,
       initStock: (stockMap) => {
         const current = get().stock;
-        // Only init if stock is empty or has missing keys
-        const needsInit = Object.keys(stockMap).some((key) => !(key in current));
-        if (needsInit || Object.keys(current).length === 0) {
-          set({ stock: { ...stockMap, ...current } });
-        }
+        const cart = get().cart;
+        // Always re-init from server data, adjusting for items currently in cart
+        const adjustedStock = { ...stockMap };
+        cart.forEach((item) => {
+          if (item.id in adjustedStock && !item.isGiftItem && item.price > 0) {
+            adjustedStock[item.id] = Math.max(0, adjustedStock[item.id] - item.quantity);
+          }
+        });
+        set({ stock: adjustedStock });
       },
       decreaseStock: (id, qty) => {
         const { stock } = get();
+        if (!(id in stock)) return; // Skip unknown product IDs
         set({
           stock: {
             ...stock,
-            [id]: Math.max(0, (stock[id] ?? 10) - qty),
+            [id]: Math.max(0, stock[id] - qty),
           },
         });
       },
       getStock: (id) => {
-        return get().stock[id] ?? 10;
+        return get().stock[id] ?? 0;
       },
       resetStock: () => set({ stock: defaultStock }),
     }),

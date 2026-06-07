@@ -62,11 +62,11 @@ export default async function CategoryPage({ params }: PageProps) {
     products = await db.product.findMany({
       where: { cat: catId },
       select: {
-        id: true, name: true, slug: true, cat: true, price: true,
-        originalPrice: true, img: true, badge: true, stock: true,
+        id: true, name: true, nameAr: true, slug: true, cat: true, price: true,
+        originalPrice: true, img: true, badge: true, badgeAr: true, stock: true,
         colors: { orderBy: { id: 'asc' } },
       },
-      orderBy: { id: 'asc' },
+      orderBy: [{ order: 'asc' }, { id: 'asc' }],
     });
   } catch {}
 

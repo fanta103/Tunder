@@ -105,12 +105,13 @@ export function PackSpeciale() {
         : tDb(selectedGiftProduct, 'name');
 
       addToCart({
-        id: Date.now() + 1, // Unique ID for each gift (offset +1 to avoid clash with packId)
+        id: selectedGiftProduct.id, // Real product ID for stock tracking
         name: `🎁 ${giftName}`,
         color: shouldPersonalize ? `${t('pack.personalizedName')}: ${personalizedName.trim()}` : 'Cadeau gratuit',
         price: 0,
         img: selectedGiftProduct.img || '',
         packId,
+        isGiftItem: true, // Mark as free gift — skip stock decrease
       });
     }
 

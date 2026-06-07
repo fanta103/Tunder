@@ -12,6 +12,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://thunder3d.vercel.a
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -93,12 +94,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" dir="ltr" suppressHydrationWarning>
+    <html lang="fr" dir="ltr" suppressHydrationWarning className={inter.variable}>
       <head>
         {/* Preconnect to Cloudinary for faster image loading */}
         <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://res.cloudinary.com" />
-        {/* Server-side preload for LCP hero image — the carousel is client-rendered so its Image/priority won't preload in SSR */}
+        {/* Server-side preload for LCP hero image */}
         <link
           rel="preload"
           as="image"

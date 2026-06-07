@@ -6,6 +6,14 @@ import { db } from '@/lib/db';
 // Also accepts { normalize: true } to normalize all product orders across all categories
 export async function POST(request: NextRequest) {
   try {
+    // Admin authentication — defense in depth
+    const adminSecret = process.env.ADMIN_SECRET;
+    const authHeader = request.headers.get('authorization');
+    const token = authHeader?.replace('Bearer ', '');
+    if (!adminSecret || token !== adminSecret) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const body = await request.json();
     const { orders, normalize } = body as { orders?: { id: number; order: number }[]; normalize?: boolean };
 

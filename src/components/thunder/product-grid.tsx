@@ -131,7 +131,7 @@ export function ProductGrid() {
           shortName: `${emojiMap[c.id] || ''} ${shortNameMap[c.id] || tDb(c, 'name')}`,
         })),
     ];
-  }, [categories]);
+  }, [categories, tDb]);
 
   if (isProductsLoading) {
     return (

@@ -4,6 +4,14 @@ import { db } from '@/lib/db';
 // POST /api/products/gifts — Toggle product as gift
 export async function POST(request: NextRequest) {
   try {
+    // Admin authentication — defense in depth
+    const adminSecret = process.env.ADMIN_SECRET;
+    const authHeader = request.headers.get('authorization');
+    const token = authHeader?.replace('Bearer ', '');
+    if (!adminSecret || token !== adminSecret) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const body = await request.json();
     const { productId, isGift } = body as { productId: number; isGift: boolean };
 
