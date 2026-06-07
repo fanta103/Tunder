@@ -906,6 +906,28 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
               <div className="p-4 space-y-4">
                 <div className="flex items-center justify-between mb-2">
                   <p className="text-sm text-thunder-dimmed">Réordonner les produits dans chaque catégorie et gérer les cadeaux gratuits</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-xs gap-1.5 shrink-0 border-thunder-accent/30 text-thunder-accent hover:bg-thunder-accent/10"
+                    onClick={async () => {
+                      try {
+                        const res = await fetch('/api/products/reorder', {
+                          method: 'POST',
+                          headers: getAuthHeaders(),
+                          body: JSON.stringify({ normalize: true }),
+                        });
+                        if (!res.ok) throw new Error();
+                        const data = await res.json();
+                        queryClient.invalidateQueries({ queryKey: ['products'] });
+                        toast.success(`Ordres normalisés (${data.normalized} produits mis à jour)`);
+                      } catch {
+                        toast.error('Erreur de normalisation');
+                      }
+                    }}
+                  >
+                    Normaliser tout
+                  </Button>
                 </div>
                 {categories.filter(c => c.id !== 'all').map((cat) => {
                   const catProducts = products
@@ -939,15 +961,19 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                                     [reordered[idx - 1], reordered[idx]] = [reordered[idx], reordered[idx - 1]];
                                     const orders = reordered.map((p, i) => ({ id: p.id, order: i }));
                                     try {
-                                      await fetch('/api/products/reorder', {
+                                      const res = await fetch('/api/products/reorder', {
                                         method: 'POST',
                                         headers: getAuthHeaders(),
                                         body: JSON.stringify({ orders }),
                                       });
-                                      queryClient.invalidateQueries({ queryKey: ['products'] });
+                                      if (!res.ok) {
+                                        const data = await res.json().catch(() => ({}));
+                                        throw new Error(data.error || 'Erreur API');
+                                      }
+                                      await queryClient.invalidateQueries({ queryKey: ['products'] });
                                       toast.success('Ordre mis à jour');
-                                    } catch {
-                                      toast.error('Erreur');
+                                    } catch (e: any) {
+                                      toast.error(e.message || 'Erreur');
                                     }
                                   }}
                                 >
@@ -964,15 +990,19 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                                     [reordered[idx], reordered[idx + 1]] = [reordered[idx + 1], reordered[idx]];
                                     const orders = reordered.map((p, i) => ({ id: p.id, order: i }));
                                     try {
-                                      await fetch('/api/products/reorder', {
+                                      const res = await fetch('/api/products/reorder', {
                                         method: 'POST',
                                         headers: getAuthHeaders(),
                                         body: JSON.stringify({ orders }),
                                       });
-                                      queryClient.invalidateQueries({ queryKey: ['products'] });
+                                      if (!res.ok) {
+                                        const data = await res.json().catch(() => ({}));
+                                        throw new Error(data.error || 'Erreur API');
+                                      }
+                                      await queryClient.invalidateQueries({ queryKey: ['products'] });
                                       toast.success('Ordre mis à jour');
-                                    } catch {
-                                      toast.error('Erreur');
+                                    } catch (e: any) {
+                                      toast.error(e.message || 'Erreur');
                                     }
                                   }}
                                 >

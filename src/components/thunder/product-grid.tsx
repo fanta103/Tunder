@@ -33,6 +33,7 @@ function toProduct(p: ProductWithRelations): Product {
     stock: p.stock,
     colors: p.colors.map((c) => ({ id: c.colorId, name: c.name, nameAr: c.nameAr ?? undefined, img: c.img })),
     media: (p.media || []).map((m) => ({ type: m.type as 'image' | 'video', url: m.url })),
+    order: p.order,
   };
 }
 
@@ -46,7 +47,7 @@ export function ProductGrid() {
   const [visibleCount, setVisibleCount] = useState(12);
 
   // Convert products
-  const products = useMemo(() => rawProducts.map(toProduct).sort((a, b) => ((a as any).order || 0) - ((b as any).order || 0) || a.id - b.id), [rawProducts]);
+  const products = useMemo(() => rawProducts.map(toProduct).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.id - b.id), [rawProducts]);
 
   // Reset visible count when category or search changes
   useEffect(() => {

@@ -2,11 +2,49 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 
 // POST /api/products/reorder — Save product order for a category
+// Body: { orders: [{ id: number, order: number }] }
+// Also accepts { normalize: true } to normalize all product orders across all categories
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { orders } = body as { orders: { id: number; order: number }[] };
+    const { orders, normalize } = body as { orders?: { id: number; order: number }[]; normalize?: boolean };
 
+    // Normalize mode: fix all products with duplicate/missing order values within each category
+    if (normalize) {
+      const products = await db.product.findMany({
+        select: { id: true, cat: true, order: true },
+        orderBy: [{ order: 'asc' }, { id: 'asc' }],
+      });
+
+      // Group by category
+      const byCat: Record<string, { id: number; order: number }[]> = {};
+      products.forEach(p => {
+        if (!byCat[p.cat]) byCat[p.cat] = [];
+        byCat[p.cat].push({ id: p.id, order: p.order });
+      });
+
+      // Normalize each category: assign sequential 0, 1, 2, ...
+      const allUpdates: { id: number; order: number }[] = [];
+      for (const [cat, items] of Object.entries(byCat)) {
+        items.forEach((item, idx) => {
+          if (item.order !== idx) {
+            allUpdates.push({ id: item.id, order: idx });
+          }
+        });
+      }
+
+      if (allUpdates.length > 0) {
+        await db.$transaction(
+          allUpdates.map(({ id, order }) =>
+            db.product.update({ where: { id }, data: { order } })
+          )
+        );
+      }
+
+      return NextResponse.json({ success: true, normalized: allUpdates.length });
+    }
+
+    // Standard reorder mode
     if (!orders || !Array.isArray(orders)) {
       return NextResponse.json({ error: 'Invalid orders data' }, { status: 400 });
     }

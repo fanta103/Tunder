@@ -68,6 +68,7 @@ export interface Product {
   media: ProductMedia[];
   stock?: number;
   colors?: ProductColor[];
+  order?: number;
 }
 
 // Carousel slide
