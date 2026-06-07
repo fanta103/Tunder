@@ -46,7 +46,7 @@ export function ProductGrid() {
   const [visibleCount, setVisibleCount] = useState(12);
 
   // Convert products
-  const products = useMemo(() => rawProducts.map(toProduct), [rawProducts]);
+  const products = useMemo(() => rawProducts.map(toProduct).sort((a, b) => ((a as any).order || 0) - ((b as any).order || 0) || a.id - b.id), [rawProducts]);
 
   // Reset visible count when category or search changes
   useEffect(() => {

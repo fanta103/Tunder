@@ -67,6 +67,9 @@ import {
   Image as ImageIcon,
   Film,
   Video,
+  ArrowUp,
+  ArrowDown,
+  Gift,
 } from 'lucide-react';
 import { useSiteData, type ProductWithRelations, type CategoryDB, type DeliveryZoneDB } from '@/lib/use-data';
 import { useQueryClient } from '@tanstack/react-query';
@@ -720,10 +723,14 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
 
         <Tabs defaultValue="products" className="flex flex-col h-[calc(100vh-4rem)]">
           <div className="px-4 pt-2">
-            <TabsList className="w-full grid grid-cols-5">
+            <TabsList className="w-full grid grid-cols-6">
               <TabsTrigger value="products" className="text-xs gap-1">
                 <Package className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Produits</span>
+              </TabsTrigger>
+              <TabsTrigger value="order" className="text-xs gap-1">
+                <ArrowUp className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Ordre</span>
               </TabsTrigger>
               <TabsTrigger value="categories" className="text-xs gap-1">
                 <FolderOpen className="h-3.5 w-3.5" />
@@ -889,6 +896,148 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                     )}
                   </div>
                 )}
+              </div>
+            </ScrollArea>
+          </TabsContent>
+
+          {/* Order Tab — Réordonner les produits par catégorie + gérer les cadeaux */}
+          <TabsContent value="order" className="flex-1 overflow-hidden m-0">
+            <ScrollArea className="h-[calc(100vh-10rem)]">
+              <div className="p-4 space-y-4">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-sm text-thunder-dimmed">Réordonner les produits dans chaque catégorie et gérer les cadeaux gratuits</p>
+                </div>
+                {categories.filter(c => c.id !== 'all').map((cat) => {
+                  const catProducts = products
+                    .filter(p => p.cat === cat.id)
+                    .sort((a, b) => (a as any).order - (b as any).order || a.id - b.id);
+                  if (catProducts.length === 0) return null;
+                  return (
+                    <div key={cat.id} className="space-y-2">
+                      <div className="flex items-center gap-2 sticky top-0 bg-background/95 py-1 z-10">
+                        <div className="h-6 w-6 rounded bg-thunder-accent/15 flex items-center justify-center">
+                          <span className="text-xs text-thunder-accent font-bold">{cat.order}</span>
+                        </div>
+                        <h3 className="text-sm font-semibold">{cat.name}</h3>
+                        <span className="text-xs text-thunder-dimmed">({catProducts.length} produits)</span>
+                      </div>
+                      <div className="space-y-1">
+                        {catProducts.map((product, idx) => {
+                          const isGift = (product as any).isGift === true;
+                          return (
+                            <div key={product.id} className={`flex items-center gap-2 rounded-lg border p-2 transition-colors ${isGift ? 'border-green-500/40 bg-green-500/5' : 'border-border bg-card'}`}>
+                              {/* Order arrows */}
+                              <div className="flex flex-col gap-0.5 shrink-0">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-5 w-5"
+                                  disabled={idx === 0}
+                                  onClick={async () => {
+                                    const prevProduct = catProducts[idx - 1];
+                                    if (!prevProduct) return;
+                                    // Swap orders
+                                    const currentOrder = (product as any).order || idx;
+                                    const prevOrder = (prevProduct as any).order || (idx - 1);
+                                    try {
+                                      await fetch('/api/products/reorder', {
+                                        method: 'POST',
+                                        headers: getAuthHeaders(),
+                                        body: JSON.stringify({
+                                          orders: [
+                                            { id: product.id, order: prevOrder },
+                                            { id: prevProduct.id, order: currentOrder },
+                                          ],
+                                        }),
+                                      });
+                                      queryClient.invalidateQueries({ queryKey: ['products'] });
+                                      toast.success('Ordre mis à jour');
+                                    } catch {
+                                      toast.error('Erreur');
+                                    }
+                                  }}
+                                >
+                                  <ArrowUp className="h-3 w-3" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-5 w-5"
+                                  disabled={idx === catProducts.length - 1}
+                                  onClick={async () => {
+                                    const nextProduct = catProducts[idx + 1];
+                                    if (!nextProduct) return;
+                                    const currentOrder = (product as any).order || idx;
+                                    const nextOrder = (nextProduct as any).order || (idx + 1);
+                                    try {
+                                      await fetch('/api/products/reorder', {
+                                        method: 'POST',
+                                        headers: getAuthHeaders(),
+                                        body: JSON.stringify({
+                                          orders: [
+                                            { id: product.id, order: nextOrder },
+                                            { id: nextProduct.id, order: currentOrder },
+                                          ],
+                                        }),
+                                      });
+                                      queryClient.invalidateQueries({ queryKey: ['products'] });
+                                      toast.success('Ordre mis à jour');
+                                    } catch {
+                                      toast.error('Erreur');
+                                    }
+                                  }}
+                                >
+                                  <ArrowDown className="h-3 w-3" />
+                                </Button>
+                              </div>
+
+                              {/* Product image */}
+                              {product.img && (product.img.startsWith('http') || product.img.startsWith('/')) ? (
+                                <img src={product.img} alt={product.name} className="h-8 w-8 rounded object-cover shrink-0" />
+                              ) : (
+                                <div className="h-8 w-8 rounded bg-thunder-surface flex items-center justify-center text-xs shrink-0">📦</div>
+                              )}
+
+                              {/* Product name */}
+                              <span className="text-xs font-medium flex-1 min-w-0 truncate">{product.name}</span>
+
+                              {/* Price */}
+                              <span className="text-xs font-bold text-thunder-accent shrink-0">{product.price} TND</span>
+
+                              {/* Gift toggle */}
+                              <Button
+                                variant={isGift ? 'default' : 'outline'}
+                                size="sm"
+                                className={`h-6 text-[10px] gap-1 shrink-0 ${isGift ? 'bg-green-500 hover:bg-green-600 text-white' : 'border-green-500/30 text-green-500 hover:bg-green-500/10'}`}
+                                onClick={async () => {
+                                  try {
+                                    const res = await fetch('/api/products/gifts', {
+                                      method: 'POST',
+                                      headers: getAuthHeaders(),
+                                      body: JSON.stringify({ productId: product.id, isGift: !isGift }),
+                                    });
+                                    checkAuthResponse(res);
+                                    if (!res.ok) throw new Error();
+                                    queryClient.invalidateQueries({ queryKey: ['products'] });
+                                    toast.success(isGift ? 'Cadeau retiré' : 'Produit ajouté comme cadeau');
+                                  } catch {
+                                    toast.error('Erreur');
+                                  }
+                                }}
+                              >
+                                <Gift className="h-3 w-3" />
+                                {isGift ? 'Cadeau' : '+ Cadeau'}
+                              </Button>
+
+                              {/* Order number */}
+                              <span className="text-[10px] text-thunder-dimmed w-6 text-center shrink-0">{(product as any).order || idx}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </ScrollArea>
           </TabsContent>

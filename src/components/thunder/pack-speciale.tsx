@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { Gift, Plus, Check, ShoppingCart } from 'lucide-react';
+import { Gift, Plus, Check, ShoppingCart, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -11,11 +11,6 @@ import { useStore } from '@/lib/store';
 import { toast } from 'sonner';
 import { useI18n, useTDb } from '@/lib/i18n';
 import { getProductCardUrl } from '@/lib/cloudinary';
-
-const GIFT_OPTIONS = [
-  { id: 'porte-cles-nom', nameKey: 'pack.giftPersonalized', emoji: '🔑' },
-  { id: 'marque-pages', nameKey: 'pack.giftBookmark', emoji: '🔖' },
-];
 
 export function PackSpeciale() {
   const { products: rawProducts, categories, isProductsLoading } = useSiteData();
@@ -28,9 +23,33 @@ export function PackSpeciale() {
     return rawProducts.filter(p => p.price > 10 && p.stock > 0);
   }, [rawProducts]);
 
+  // Get gift products — products flagged as isGift in admin
+  const giftProducts = useMemo(() => {
+    const dbGifts = rawProducts.filter(p => (p as any).isGift === true && p.stock > 0);
+    if (dbGifts.length > 0) return dbGifts;
+    // Fallback: cheapest products with stock (these are the free gifts)
+    return rawProducts
+      .filter(p => p.price <= 10 && p.stock > 0)
+      .slice(0, 6);
+  }, [rawProducts]);
+
+  // Calculate items per row based on grid columns
+  // Grid: grid-cols-3 sm:4 md:5 lg:6 xl:8
+  const getItemsPerRow = () => {
+    if (typeof window === 'undefined') return 8;
+    const width = window.innerWidth;
+    if (width >= 1280) return 8;
+    if (width >= 1024) return 6;
+    if (width >= 768) return 5;
+    if (width >= 640) return 4;
+    return 3;
+  };
+
+  const ROWS_INITIAL = 2;
+  const [visibleCount, setVisibleCount] = useState(() => getItemsPerRow() * ROWS_INITIAL);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [giftAdded, setGiftAdded] = useState(false);
-  const [selectedGift, setSelectedGift] = useState<string>('');
+  const [selectedGiftId, setSelectedGiftId] = useState<number | null>(null);
   const [personalizedName, setPersonalizedName] = useState('');
 
   const toggleSelect = (id: number) => {
@@ -48,12 +67,13 @@ export function PackSpeciale() {
   };
 
   const isPackComplete = selectedIds.length === 3;
-  const isGiftValid = selectedGift && (selectedGift !== 'porte-cles-nom' || personalizedName.trim());
+  const selectedGiftProduct = giftProducts.find(p => p.id === selectedGiftId);
+  const isGiftValid = selectedGiftId !== null;
 
   const handleAddPack = () => {
     if (!isPackComplete || !isGiftValid) return;
 
-    // Add all 3 keychains to cart
+    // Add all 3 selected products to cart
     selectedIds.forEach(id => {
       const product = eligibleProducts.find(p => p.id === id);
       if (product) {
@@ -70,17 +90,19 @@ export function PackSpeciale() {
     });
 
     // Add free gift
-    const giftName = selectedGift === 'porte-cles-nom'
-      ? `${t('pack.giftPersonalized')} "${personalizedName.trim()}"`
-      : `${t('pack.giftBookmark')}`;
+    if (selectedGiftProduct) {
+      const giftName = personalizedName.trim()
+        ? `${tDb(selectedGiftProduct, 'name')} "${personalizedName.trim()}"`
+        : tDb(selectedGiftProduct, 'name');
 
-    addToCart({
-      id: Date.now(), // Unique ID for each gift
-      name: giftName,
-      color: selectedGift === 'porte-cles-nom' ? `${t('pack.personalizedName')}: ${personalizedName.trim()}` : t('pack.giftBookmark'),
-      price: 0,
-      img: '',  // Empty img triggers the emoji fallback in cart-drawer
-    });
+      addToCart({
+        id: Date.now(), // Unique ID for each gift
+        name: `🎁 ${giftName}`,
+        color: personalizedName.trim() ? `${t('pack.personalizedName')}: ${personalizedName.trim()}` : 'Cadeau gratuit',
+        price: 0,
+        img: selectedGiftProduct.img || '',
+      });
+    }
 
     setGiftAdded(true);
     toast.success(t('pack.packAdded'));
@@ -89,11 +111,13 @@ export function PackSpeciale() {
     setTimeout(() => {
       setSelectedIds([]);
       setGiftAdded(false);
-      setSelectedGift('');
+      setSelectedGiftId(null);
       setPersonalizedName('');
       setCartOpen(true);
     }, 1500);
   };
+
+  const hasMore = visibleCount < eligibleProducts.length;
 
   if (isProductsLoading || eligibleProducts.length < 3) return null;
 
@@ -138,9 +162,9 @@ export function PackSpeciale() {
             </span>
           </div>
 
-          {/* Keychain grid — more columns for bord à bord */}
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-1.5 sm:gap-2 mb-4 sm:mb-6">
-            {eligibleProducts.slice(0, 16).map((product) => {
+          {/* Product grid — 2 rows initially */}
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-1.5 sm:gap-2 mb-2 sm:mb-3">
+            {eligibleProducts.slice(0, visibleCount).map((product) => {
               const isSelected = selectedIds.includes(product.id);
               return (
                 <button
@@ -184,6 +208,21 @@ export function PackSpeciale() {
             })}
           </div>
 
+          {/* Charger plus */}
+          {hasMore && (
+            <div className="flex justify-center mb-4 sm:mb-6">
+              <Button
+                variant="outline"
+                size="sm"
+                className="border-thunder-accent/30 text-thunder-accent hover:bg-thunder-accent/10 text-xs sm:text-sm gap-1.5"
+                onClick={() => setVisibleCount(prev => prev + getItemsPerRow() * 2)}
+              >
+                <ChevronDown className="h-3.5 w-3.5" />
+                {t('general.loadMore') || 'Charger plus'}
+              </Button>
+            </div>
+          )}
+
           {/* Gift selection - shown when pack is complete */}
           {isPackComplete && (
             <div className="rounded-xl border border-green-500/30 bg-green-500/5 p-3 sm:p-4 space-y-3 animate-slideUp">
@@ -194,29 +233,84 @@ export function PackSpeciale() {
                 </p>
               </div>
 
-              {/* Gift options */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {GIFT_OPTIONS.map((gift) => (
+              {/* Gift options — with product images */}
+              {giftProducts.length > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
+                  {giftProducts.map((gift) => {
+                    const isSelected = selectedGiftId === gift.id;
+                    return (
+                      <button
+                        key={gift.id}
+                        onClick={() => setSelectedGiftId(gift.id)}
+                        className={`relative flex flex-col items-center gap-2 rounded-xl border-2 p-2 sm:p-3 transition-all text-center ${
+                          isSelected
+                            ? 'border-green-500 bg-green-500/10 shadow-md'
+                            : 'border-border bg-card hover:border-green-500/30'
+                        }`}
+                      >
+                        {/* Selected check */}
+                        {isSelected && (
+                          <div className="absolute -top-1.5 -right-1.5 h-5 w-5 sm:h-6 sm:w-6 rounded-full bg-green-500 flex items-center justify-center shadow-md z-10 animate-scaleIn">
+                            <Check className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-white" />
+                          </div>
+                        )}
+
+                        {/* Gift image */}
+                        <div className="w-full aspect-square rounded-lg overflow-hidden bg-thunder-surface">
+                          {gift.img && (gift.img.startsWith('http') || gift.img.startsWith('/')) ? (
+                            <img
+                              src={getProductCardUrl(gift.img)}
+                              alt={tDb(gift, 'name')}
+                              className="h-full w-full object-cover"
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          ) : (
+                            <div className="h-full w-full flex items-center justify-center text-2xl">🎁</div>
+                          )}
+                        </div>
+
+                        {/* Gift name */}
+                        <div className="w-full min-w-0">
+                          <p className="text-[9px] sm:text-xs font-medium text-foreground truncate">{tDb(gift, 'name')}</p>
+                          <p className="text-[9px] sm:text-[10px] font-bold text-green-500">Gratuit</p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                /* Fallback if no gift products found */
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <button
-                    key={gift.id}
-                    onClick={() => setSelectedGift(gift.id)}
+                    onClick={() => setSelectedGiftId(-1)}
                     className={`flex items-center gap-3 rounded-lg border-2 p-3 transition-all text-left ${
-                      selectedGift === gift.id
+                      selectedGiftId === -1
                         ? 'border-green-500 bg-green-500/10 shadow-md'
                         : 'border-border bg-card hover:border-green-500/30'
                     }`}
                   >
-                    <span className="text-2xl">{gift.emoji}</span>
-                    <span className="text-sm font-medium text-foreground">{t(gift.nameKey)}</span>
-                    {selectedGift === gift.id && (
-                      <Check className="h-4 w-4 text-green-500 ml-auto shrink-0" />
-                    )}
+                    <span className="text-2xl">🔑</span>
+                    <span className="text-sm font-medium text-foreground">{t('pack.giftPersonalized')}</span>
+                    {selectedGiftId === -1 && <Check className="h-4 w-4 text-green-500 ml-auto shrink-0" />}
                   </button>
-                ))}
-              </div>
+                  <button
+                    onClick={() => setSelectedGiftId(-2)}
+                    className={`flex items-center gap-3 rounded-lg border-2 p-3 transition-all text-left ${
+                      selectedGiftId === -2
+                        ? 'border-green-500 bg-green-500/10 shadow-md'
+                        : 'border-border bg-card hover:border-green-500/30'
+                    }`}
+                  >
+                    <span className="text-2xl">🔖</span>
+                    <span className="text-sm font-medium text-foreground">{t('pack.giftBookmark')}</span>
+                    {selectedGiftId === -2 && <Check className="h-4 w-4 text-green-500 ml-auto shrink-0" />}
+                  </button>
+                </div>
+              )}
 
-              {/* Personalized name input for porte-clés */}
-              {selectedGift === 'porte-cles-nom' && (
+              {/* Personalized name input */}
+              {selectedGiftId && (
                 <div className="space-y-1.5 animate-slideUp">
                   <Label className="text-xs font-semibold text-foreground">
                     {t('pack.nameToCustomize')}
@@ -238,8 +332,8 @@ export function PackSpeciale() {
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-2 border-t border-green-500/20">
                 <div>
                   <p className="text-xs text-thunder-dimmed">
-                    {selectedIds.map(id => tDb(eligibleProducts.find(p => p.id === id) || { name: '' }, 'name')).join(' + ')} + 🎁 {t(GIFT_OPTIONS.find(g => g.id === selectedGift)?.nameKey || 'pack.freeGift')}
-                    {selectedGift === 'porte-cles-nom' && personalizedName && ` "${personalizedName}"`}
+                    {selectedIds.map(id => tDb(eligibleProducts.find(p => p.id === id) || { name: '' }, 'name')).join(' + ')} + 🎁 {selectedGiftProduct ? tDb(selectedGiftProduct, 'name') : 'Cadeau'}
+                    {personalizedName && ` "${personalizedName}"`}
                   </p>
                 </div>
                 <Button

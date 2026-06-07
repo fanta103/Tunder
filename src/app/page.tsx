@@ -81,9 +81,10 @@ export default async function Home() {
         select: {
           id: true, name: true, nameAr: true, slug: true, cat: true,
           price: true, originalPrice: true, img: true, badge: true, badgeAr: true, stock: true,
+          order: true, isGift: true,
           colors: { orderBy: { id: 'asc' } },
         },
-        orderBy: { id: 'asc' },
+        orderBy: [{ order: 'asc' }, { id: 'asc' }],
       }),
       db.category.findMany({
         select: { id: true, name: true, nameAr: true, icon: true, order: true },
@@ -105,6 +106,8 @@ export default async function Home() {
       badge: p.badge,
       badgeAr: p.badgeAr,
       stock: p.stock,
+      order: p.order,
+      isGift: p.isGift,
       colors: p.colors.map((c) => ({
         colorId: c.colorId,
         name: c.name,

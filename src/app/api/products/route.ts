@@ -7,7 +7,7 @@ export async function GET(request: NextRequest) {
     const slim = searchParams.get('slim');
 
     const products = await db.product.findMany({
-      orderBy: { id: 'asc' },
+      orderBy: [{ order: 'asc' }, { id: 'asc' }],
       include: {
         colors: { orderBy: { id: 'asc' } },
         media: slim ? false : { orderBy: { order: 'asc' } },
@@ -28,6 +28,8 @@ export async function GET(request: NextRequest) {
         badge: p.badge,
         badgeAr: p.badgeAr,
         stock: p.stock,
+        order: p.order,
+        isGift: p.isGift,
         colors: p.colors.map((c) => ({
           colorId: c.colorId,
           name: c.name,

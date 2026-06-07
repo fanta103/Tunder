@@ -31,10 +31,31 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
   const { getCartCount, setCartOpen, searchQuery, setSearchQuery, mobileSidebarOpen, setMobileSidebarOpen, setAdminOpen, setSelectedCategory } = useStore();
   const { t } = useI18n();
   const cartCount = getCartCount();
-  const [searchFocused, setSearchFocused] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLDivElement>(null);
 
   const navItems = navItemConfig.map(item => ({ ...item, label: t(item.labelKey) }));
+
+  // Focus input when search opens
+  useEffect(() => {
+    if (searchOpen && searchInputRef.current) {
+      searchInputRef.current.focus();
+    }
+  }, [searchOpen]);
+
+  // Close search on outside click
+  useEffect(() => {
+    if (!searchOpen) return;
+    const handleClick = (e: MouseEvent) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
+        setSearchOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [searchOpen]);
 
   // Close mobile nav on outside click
   useEffect(() => {
@@ -54,7 +75,6 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
     } else if (id === 'contact') {
       onContactClick();
     }
-    // For category links, let the <Link> handle navigation naturally
     setMobileSidebarOpen(false);
   };
 
@@ -72,20 +92,19 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
           {mobileSidebarOpen ? <X className="h-4 w-4 sm:h-5 sm:w-5" /> : <Menu className="h-4 w-4 sm:h-5 sm:w-5" />}
         </Button>
 
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-1.5 sm:gap-2 mr-1 sm:mr-2 shrink-0" onClick={onHomeClick}>
-          <img src="/logo.png" alt="Thunder 3D" className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg" />
-          <span className="text-base sm:text-lg font-bold hidden sm:block">
+        {/* Logo — bigger text */}
+        <Link href="/" className="flex items-center gap-1.5 sm:gap-2 mr-2 sm:mr-3 shrink-0" onClick={onHomeClick}>
+          <img src="/logo.png" alt="Thunder 3D" className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg" />
+          <span className="text-lg sm:text-xl font-bold hidden sm:block">
             <span className="text-thunder-accent">Thunder</span>
             <span className="text-foreground">3D</span>
           </span>
         </Link>
 
-        {/* Nav links - desktop — Using <Link> for SEO crawlability */}
+        {/* Nav links - desktop — bigger text for readability */}
         <nav className="hidden md:flex items-center gap-0.5">
           {navItems.map((item) => {
             const Icon = item.icon;
-            // Use real <Link> for crawlability, with onClick for client-side behavior
             return (
               <Link
                 key={item.id}
@@ -100,29 +119,59 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
                     onContactClick();
                   }
                 }}
-                className="flex items-center gap-1 text-xs text-thunder-dimmed hover:text-thunder-accent px-2 py-1.5 rounded-md hover:bg-thunder-accent/5 transition-colors"
+                className="flex items-center gap-1.5 text-sm text-thunder-dimmed hover:text-thunder-accent px-2.5 py-1.5 rounded-md hover:bg-thunder-accent/5 transition-colors whitespace-nowrap"
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="h-4 w-4" />
                 {item.label}
               </Link>
             );
           })}
         </nav>
 
-        {/* Search */}
-        <div className={`relative flex-1 max-w-xs mx-1 sm:mx-2 transition-all ${searchFocused ? 'scale-[1.02]' : ''}`}>
-          <Search className="absolute left-2 sm:left-3 top-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 -translate-y-1/2 text-thunder-dimmed" />
-          <Input
-            placeholder={t('nav.search')}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onFocus={() => setSearchFocused(true)}
-            onBlur={() => setSearchFocused(false)}
-            className="pl-7 sm:pl-9 h-8 sm:h-9 bg-card border-border focus:border-thunder-accent transition-all text-xs sm:text-sm"
-          />
+        {/* Search — icon only, expands on click */}
+        <div ref={searchContainerRef} className="relative ml-auto flex items-center">
+          {searchOpen ? (
+            <div className="flex items-center gap-2 animate-fadeIn">
+              <Input
+                ref={searchInputRef}
+                placeholder={t('nav.search')}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-40 sm:w-56 h-8 sm:h-9 bg-card border-border focus:border-thunder-accent text-xs sm:text-sm"
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setSearchOpen(false);
+                    setSearchQuery('');
+                  }
+                }}
+              />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 shrink-0"
+                onClick={() => {
+                  setSearchOpen(false);
+                  setSearchQuery('');
+                }}
+                aria-label="Fermer recherche"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          ) : (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 sm:h-9 sm:w-9 shrink-0"
+              onClick={() => setSearchOpen(true)}
+              aria-label={t('nav.search')}
+            >
+              <Search className="h-4 w-4 sm:h-5 sm:w-5" />
+            </Button>
+          )}
         </div>
 
-        <div className="flex items-center gap-0.5 sm:gap-1 ml-auto">
+        <div className="flex items-center gap-0.5 sm:gap-1">
           <LanguageToggle />
           <ThemeToggle />
 
@@ -145,7 +194,7 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
             onClick={() => setCartOpen(true)}
             aria-label={t('nav.cart')}
           >
-            <ShoppingCart className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <ShoppingCart className="h-4 w-4 sm:h-5 sm:w-5" />
             {cartCount > 0 && (
               <Badge className="absolute -top-1 -right-1 h-4 min-w-4 sm:h-5 sm:min-w-5 px-0.5 sm:px-1 bg-thunder-accent text-white text-[9px] sm:text-[10px] flex items-center justify-center badge-glow">
                 {cartCount}
@@ -186,9 +235,9 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
                     }
                     setMobileSidebarOpen(false);
                   }}
-                  className="flex items-center gap-2 text-xs sm:text-sm text-thunder-dimmed hover:text-thunder-accent h-9 px-3 py-2 rounded-md hover:bg-thunder-accent/5 transition-colors"
+                  className="flex items-center gap-2 text-sm text-thunder-dimmed hover:text-thunder-accent h-10 px-3 py-2 rounded-md hover:bg-thunder-accent/5 transition-colors"
                 >
-                  <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  <Icon className="h-4 w-4" />
                   {item.label}
                 </Link>
               );
