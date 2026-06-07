@@ -1,0 +1,120 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+
+// POST /api/db-migrate — Add missing columns to the Neon database
+// This runs raw SQL to add columns that prisma db push may have missed
+export async function POST(request: NextRequest) {
+  try {
+    // Admin authentication
+    const adminSecret = process.env.ADMIN_SECRET;
+    const authHeader = request.headers.get('authorization');
+    const token = authHeader?.replace('Bearer ', '');
+
+    if (!adminSecret || token !== adminSecret) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const results: string[] = [];
+
+    // Add 'order' column to products if missing
+    try {
+      await db.$executeRawUnsafe(`
+        ALTER TABLE products ADD COLUMN IF NOT EXISTS "order" INTEGER NOT NULL DEFAULT 0;
+      `);
+      results.push('Added order column to products');
+    } catch (e: any) {
+      if (e.message?.includes('already exists')) {
+        results.push('order column already exists');
+      } else {
+        results.push(`order: ${e.message}`);
+      }
+    }
+
+    // Add 'isGift' column to products if missing
+    try {
+      await db.$executeRawUnsafe(`
+        ALTER TABLE products ADD COLUMN IF NOT EXISTS "isGift" BOOLEAN NOT NULL DEFAULT false;
+      `);
+      results.push('Added isGift column to products');
+    } catch (e: any) {
+      if (e.message?.includes('already exists')) {
+        results.push('isGift column already exists');
+      } else {
+        results.push(`isGift: ${e.message}`);
+      }
+    }
+
+    // Add 'personalizable' column to products if missing
+    try {
+      await db.$executeRawUnsafe(`
+        ALTER TABLE products ADD COLUMN IF NOT EXISTS "personalizable" BOOLEAN NOT NULL DEFAULT false;
+      `);
+      results.push('Added personalizable column to products');
+    } catch (e: any) {
+      if (e.message?.includes('already exists')) {
+        results.push('personalizable column already exists');
+      } else {
+        results.push(`personalizable: ${e.message}`);
+      }
+    }
+
+    // Add 'nameAr' column to categories if missing
+    try {
+      await db.$executeRawUnsafe(`
+        ALTER TABLE categories ADD COLUMN IF NOT EXISTS "nameAr" TEXT;
+      `);
+      results.push('Checked nameAr in categories');
+    } catch (e: any) {
+      results.push(`categories.nameAr: ${e.message}`);
+    }
+
+    // Add 'order' column to categories if missing
+    try {
+      await db.$executeRawUnsafe(`
+        ALTER TABLE categories ADD COLUMN IF NOT EXISTS "order" INTEGER NOT NULL DEFAULT 0;
+      `);
+      results.push('Checked order in categories');
+    } catch (e: any) {
+      results.push(`categories.order: ${e.message}`);
+    }
+
+    // Verify
+    const testProduct = await db.product.findFirst({
+      select: { id: true, order: true, isGift: true, personalizable: true },
+    });
+
+    return NextResponse.json({
+      success: true,
+      results,
+      verification: testProduct
+        ? { id: testProduct.id, order: testProduct.order, isGift: testProduct.isGift, personalizable: testProduct.personalizable }
+        : 'No products found',
+    });
+  } catch (error: any) {
+    console.error('Migration error:', error);
+    return NextResponse.json({ error: error.message || 'Migration failed' }, { status: 500 });
+  }
+}
+
+// GET /api/db-migrate — Check current column status
+export async function GET() {
+  try {
+    const products = await db.product.findMany({
+      select: { id: true, order: true, isGift: true, personalizable: true },
+      take: 3,
+    });
+
+    return NextResponse.json({
+      totalProducts: products.length,
+      columns: {
+        order: products.every(p => p.order !== undefined && p.order !== null) ? 'EXISTS' : 'MISSING',
+        isGift: products.every(p => p.isGift !== undefined && p.isGift !== null) ? 'EXISTS' : 'MISSING',
+        personalizable: products.every(p => p.personalizable !== undefined && p.personalizable !== null) ? 'EXISTS' : 'MISSING',
+      },
+      sample: products,
+    });
+  } catch (error: any) {
+    console.error('Check error:', error);
+    return NextResponse.json({ error: error.message || 'Check failed' }, { status: 500 });
+  }
+}

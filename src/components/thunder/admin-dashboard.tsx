@@ -366,6 +366,26 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
   // Seeding state
   const [seeding, setSeeding] = useState(false);
 
+  // DB Migration state
+  const [migrating, setMigrating] = useState(false);
+
+  // Migrate DB — add missing columns to Neon
+  const handleMigrate = async () => {
+    setMigrating(true);
+    try {
+      const res = await fetch('/api/db-migrate', { method: 'POST', headers: getAuthHeaders() });
+      checkAuthResponse(res);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Erreur');
+      toast.success(`Migration OK: ${data.results?.join(', ')}`);
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erreur lors de la migration');
+    } finally {
+      setMigrating(false);
+    }
+  };
+
   // Load reels
   const loadReels = async () => {
     setLoadingReels(true);
@@ -773,6 +793,10 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                   <Button size="sm" className="bg-thunder-accent hover:bg-thunder-accent-light text-white gap-1" onClick={handleNewProduct}>
                     <Plus className="h-4 w-4" />
                     Ajouter
+                  </Button>
+                  <Button size="sm" variant="outline" className="gap-1" onClick={handleMigrate} disabled={migrating}>
+                    {migrating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Database className="h-4 w-4" />}
+                    Migrate
                   </Button>
                   <Button size="sm" variant="outline" className="gap-1" onClick={handleSeed} disabled={seeding}>
                     {seeding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Database className="h-4 w-4" />}
