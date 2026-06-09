@@ -1289,9 +1289,9 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                             {/* Thumbnail preview */}
                             <div className="h-14 w-10 rounded-md bg-thunder-accent/15 flex items-center justify-center overflow-hidden flex-shrink-0">
                               {reel.poster ? (
-                                <img src={reel.poster} alt="" className="h-full w-full object-cover" />
+                                <img src={reel.poster} alt={`Reel: ${reel.title || 'Miniature'}`} className="h-full w-full object-cover" />
                               ) : reel.type === 'image' && reel.url ? (
-                                <img src={reel.url} alt="" className="h-full w-full object-cover" />
+                                <img src={reel.url} alt={`Reel: ${reel.title || 'Aperçu'}`} className="h-full w-full object-cover" />
                               ) : reel.type === 'video' ? (
                                 <Video className="h-5 w-5 text-thunder-accent" />
                               ) : (
@@ -1615,7 +1615,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                     {reelForm.type === 'video' ? (
                       <video src={reelForm.url} className="w-full max-h-32 object-contain bg-black" muted />
                     ) : (
-                      <img src={reelForm.url} alt="" className="w-full max-h-32 object-contain bg-thunder-surface" />
+                      <img src={reelForm.url} alt="Aperçu du média" className="w-full max-h-32 object-contain bg-thunder-surface" />
                     )}
                   </div>
                 )}
@@ -1655,7 +1655,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                   {/* Preview of poster */}
                   {reelForm.poster && (
                     <div className="mt-1.5 rounded-md overflow-hidden border border-border/50">
-                      <img src={reelForm.poster} alt="" className="w-full max-h-24 object-contain bg-thunder-surface" />
+                      <img src={reelForm.poster} alt="Aperçu du poster" className="w-full max-h-24 object-contain bg-thunder-surface" />
                     </div>
                   )}
                 </div>

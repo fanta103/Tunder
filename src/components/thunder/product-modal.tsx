@@ -396,19 +396,19 @@ export function ProductModal() {
                   />
                 );
               })()}
-              {isZoomed && currentMedia?.type !== 'video' && (
+              {isZoomed && (() => { const m = product.media?.[Math.min(mediaIndex, (product.media?.length ?? 1) - 1)]; return m?.type !== 'video'; })() && (
                 <div className="absolute top-2 right-2">
                   <ZoomIn className="h-4 w-4 text-white/60" />
                 </div>
               )}
               {/* Video badge when current media is video */}
-              {currentMedia?.type === 'video' && (
+              {(() => { const m = product.media?.[Math.min(mediaIndex, (product.media?.length ?? 1) - 1)]; return m?.type === 'video'; })() && (
                 <div className="absolute top-2 left-2 bg-black/60 backdrop-blur-sm text-white text-[10px] font-medium px-2 py-0.5 rounded-full flex items-center gap-1">
                   <Film className="h-3 w-3" /> Video
                 </div>
               )}
               {/* Navigation arrows for media */}
-              {hasMedia && product.media.length > 1 && (
+              {(product.media && product.media.length > 0) && product.media.length > 1 && (
                 <>
                   <Button
                     variant="ghost"
@@ -424,7 +424,7 @@ export function ProductModal() {
                     size="icon"
                     className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 bg-black/40 text-white hover:bg-black/60"
                     onClick={() => setMediaIndex((i) => Math.min(i + 1, (product.media?.length ?? 1) - 1))}
-                    disabled={safeIndex >= (product.media?.length ?? 1) - 1}
+                    disabled={Math.min(mediaIndex, (product.media?.length ?? 1) - 1) >= (product.media?.length ?? 1) - 1}
                   >
                     <ChevronRight className="h-4 w-4" />
                   </Button>
@@ -448,7 +448,7 @@ export function ProductModal() {
                         <Film className="h-5 w-5 text-thunder-accent" />
                       </div>
                     ) : (
-                      <img src={getThumbnailUrl(m.url)} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" onError={(e) => { const t = e.target as HTMLImageElement; t.src = product.img || ''; }} />
+                      <img src={getThumbnailUrl(m.url)} alt={`${product.name} - image ${i + 1}`} className="h-full w-full object-cover" loading="lazy" decoding="async" onError={(e) => { const t = e.target as HTMLImageElement; t.src = product.img || ''; }} />
                     )}
                   </button>
                 ))}

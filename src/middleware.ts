@@ -55,10 +55,12 @@ export function middleware(request: NextRequest) {
       return NextResponse.next();
     }
 
-    // Allow GET requests (public read) — except orders and stock (contains PII / sensitive data)
+    // Admin-only GET routes — contain sensitive data (PII, DB structure, marketing strategy)
+    const adminOnlyGetPaths = ['/api/orders', '/api/db-migrate', '/api/social/captions'];
+
+    // Allow GET requests (public read) — except admin-only GET routes
     if (method === 'GET') {
-      // Orders API requires admin auth even for GET
-      if (pathname === '/api/orders') {
+      if (adminOnlyGetPaths.some(p => pathname === p || pathname.startsWith(p + '/'))) {
         const adminSecret = process.env.ADMIN_SECRET;
         const authHeader = request.headers.get('Authorization');
         const token = authHeader?.replace('Bearer ', '');

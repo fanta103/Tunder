@@ -7,7 +7,7 @@ import {
   BarChart3, Package, Coins, ShoppingCart, DollarSign,
   Plus, Pencil, Trash2, RefreshCw, ChevronDown, ChevronUp,
   X, AlertTriangle, TrendingUp, TrendingDown, Printer,
-  Box, Cog, Zap, Gift, Truck, OtherHorizontal,
+  Box, Cog, Zap, Gift, Truck, MoreHorizontal,
   PackageCheck, CircleDot, Minus, Search
 } from 'lucide-react';
 import {

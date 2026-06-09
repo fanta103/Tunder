@@ -22,6 +22,9 @@ export async function generateStaticParams() {
   }
 }
 
+// Revalidate product pages every 5 minutes (ISR) — keeps SEO fresh without full rebuild
+export const revalidate = 300;
+
 // Generate metadata for each product page (SEO critical)
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;

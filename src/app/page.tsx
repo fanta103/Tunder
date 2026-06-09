@@ -8,6 +8,9 @@ import { QueryClient, dehydrate } from '@tanstack/react-query';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://thunder3d.vercel.app';
 
+// Revalidate homepage every 5 minutes — keeps product data fresh for SEO
+export const revalidate = 300;
+
 // Homepage metadata — optimized for top search keywords
 export const metadata: Metadata = {
   title: 'Impression 3D Tunisie — Porte-clés & Gadgets Personnalisés | Thunder 3D',

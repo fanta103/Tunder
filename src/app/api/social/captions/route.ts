@@ -1,13 +1,23 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 
 /**
  * Generate optimized social media captions for a product.
  * Returns captions tailored for each platform with hooks in derja/french.
  * This helps admins quickly create viral content without thinking about captions.
+ * Admin-only — contains internal marketing strategy and product pricing intelligence.
  */
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   try {
+    // Admin authentication — captions contain marketing strategy and pricing intelligence
+    const adminSecret = process.env.ADMIN_SECRET;
+    const authHeader = request.headers.get('authorization');
+    const token = authHeader?.replace('Bearer ', '');
+
+    if (!adminSecret || token !== adminSecret) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { searchParams } = new URL(request.url);
     const productId = searchParams.get('productId');
 

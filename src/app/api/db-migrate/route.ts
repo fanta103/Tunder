@@ -90,15 +90,25 @@ export async function POST(request: NextRequest) {
         ? { id: testProduct.id, order: testProduct.order, isGift: testProduct.isGift, personalizable: testProduct.personalizable }
         : 'No products found',
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Migration error:', error);
-    return NextResponse.json({ error: error.message || 'Migration failed' }, { status: 500 });
+    // Don't leak internal error details to the client
+    return NextResponse.json({ error: 'Migration failed' }, { status: 500 });
   }
 }
 
-// GET /api/db-migrate — Check current column status
-export async function GET() {
+// GET /api/db-migrate — Check current column status (admin only)
+export async function GET(request: NextRequest) {
   try {
+    // Admin authentication — database structure is sensitive information
+    const adminSecret = process.env.ADMIN_SECRET;
+    const authHeader = request.headers.get('authorization');
+    const token = authHeader?.replace('Bearer ', '');
+
+    if (!adminSecret || token !== adminSecret) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const products = await db.product.findMany({
       select: { id: true, order: true, isGift: true, personalizable: true },
       take: 3,
@@ -115,6 +125,7 @@ export async function GET() {
     });
   } catch (error: any) {
     console.error('Check error:', error);
-    return NextResponse.json({ error: error.message || 'Check failed' }, { status: 500 });
+    // Don't leak internal error messages
+    return NextResponse.json({ error: 'Check failed' }, { status: 500 });
   }
 }
