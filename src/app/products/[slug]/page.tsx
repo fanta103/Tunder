@@ -66,10 +66,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         url: `${SITE_URL}/products/${slug}`,
         siteName: 'Thunder 3D',
         images: product.img
-          ? [{ url: product.img, width: 800, height: 800, alt: product.name }]
+          ? [{ url: product.img, width: 1200, height: 630, alt: product.name }]
           : [],
-        type: 'website',
-        locale: 'fr_TN',
+        type: 'website' as const,
       },
       twitter: {
         card: 'summary_large_image',

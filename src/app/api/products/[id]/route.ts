@@ -59,33 +59,36 @@ export async function PUT(
     const body = await request.json();
     const { name, nameAr, slug, cat, price, originalPrice, img, badge, badgeAr, desc, descAr, stock, colors, media } = body;
 
-    // First delete existing colors and media
-    await db.productColor.deleteMany({ where: { productId: numericId } });
-    await db.productMedia.deleteMany({ where: { productId: numericId } });
+    // Update product atomically inside a transaction
+    const product = await db.$transaction(async (tx) => {
+      // Delete existing colors and media within transaction
+      await tx.productColor.deleteMany({ where: { productId: numericId } });
+      await tx.productMedia.deleteMany({ where: { productId: numericId } });
 
-    // Update product with new data
-    const product = await db.product.update({
-      where: { id: numericId },
-      data: {
-        name,
-        nameAr: nameAr || null,
-        slug,
-        cat,
-        price: parseInt(String(price)),
-        originalPrice: originalPrice ? parseInt(String(originalPrice)) : null,
-        img,
-        badge: badge || null,
-        badgeAr: badgeAr || null,
-        desc,
-        descAr: descAr || null,
-        stock: stock ? parseInt(String(stock)) : 10,
-        colors: colors?.length > 0 ? { create: colors } : undefined,
-        media: media?.length > 0 ? { create: media } : undefined,
-      },
-      include: {
-        colors: true,
-        media: true,
-      },
+      // Update product with new data
+      return tx.product.update({
+        where: { id: numericId },
+        data: {
+          name,
+          nameAr: nameAr || null,
+          slug,
+          cat,
+          price: Math.round(parseFloat(String(price)) * 100) / 100,
+          originalPrice: originalPrice ? Math.round(parseFloat(String(originalPrice)) * 100) / 100 : null,
+          img,
+          badge: badge || null,
+          badgeAr: badgeAr || null,
+          desc,
+          descAr: descAr || null,
+          stock: parseInt(String(stock)) || 10,
+          colors: colors?.length > 0 ? { create: colors } : undefined,
+          media: media?.length > 0 ? { create: media } : undefined,
+        },
+        include: {
+          colors: true,
+          media: true,
+        },
+      });
     });
 
     return NextResponse.json(product);

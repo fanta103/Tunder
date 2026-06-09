@@ -254,9 +254,10 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
           setIsAuthenticated(true);
         }
       }).catch(() => {
-        // Network error, still try with stored token
-        setAdminToken(stored);
-        setIsAuthenticated(true);
+        // Network error — don't assume authentication, show login
+        localStorage.removeItem('thunder3d-admin-token');
+        setAdminToken(null);
+        setIsAuthenticated(false);
       });
     }
   }, []);

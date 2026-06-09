@@ -2,8 +2,9 @@ import { Metadata } from 'next';
 import { db } from '@/lib/db';
 import { notFound } from 'next/navigation';
 import { getCategorySEOById, getAllCategorySlugs, getCategoryIdBySlug, categorySEOMap } from '@/lib/category-seo';
-import { getOptimizedImageUrl } from '@/lib/cloudinary';
+import { getOptimizedImageUrl, isCloudinaryUrl } from '@/lib/cloudinary';
 import Link from 'next/link';
+import Image from 'next/image';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://thunder3d.vercel.app';
 
@@ -145,11 +146,14 @@ export default async function CategoryPage({ params }: PageProps) {
                 <Link key={product.id} href={`/products/${product.slug}`} className="group">
                   <div className="rounded-xl border border-border bg-card overflow-hidden transition-all hover:border-thunder-accent/40 hover:shadow-lg hover:shadow-thunder-accent/5">
                     <div className="aspect-square relative bg-muted/30">
-                      <img
+                      <Image
                         src={getOptimizedImageUrl(product.img, 400)}
                         alt={`${product.name} — Impression 3D Tunisie`}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        fill
+                        className="object-cover group-hover:scale-105 transition-transform duration-300"
+                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                         loading="lazy"
+                        unoptimized={isCloudinaryUrl(product.img)}
                       />
                       {product.originalPrice && (
                         <span className="absolute top-1.5 left-1.5 bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded-full font-bold">

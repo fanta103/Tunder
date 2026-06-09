@@ -11,7 +11,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://thunder3d.vercel.a
 // Homepage metadata — optimized for top search keywords
 export const metadata: Metadata = {
   title: 'Impression 3D Tunisie — Porte-clés & Gadgets Personnalisés | Thunder 3D',
-  description: 'Impression 3D Tunisie — Thunder 3D, la boutique N°1 de gadgets imprimés en 3D en Tunisie. Porte-clés flexibles dès 8 TND, décoration 3D, fidgets anti-stress, figurines anime et pièces personnalisées sur mesure. Livraison rapide partout en Tunisie. Paiement à la livraison.',
+  description: 'Boutique N°1 de gadgets imprimés en 3D en Tunisie. Porte-clés flexibles dès 8 TND, décoration, fidgets et personnalisés. Livraison partout en Tunisie.',
   keywords: [
     'impression 3D Tunisie', 'Thunder 3D', 'porte-clés flexible Tunisie', 'porte-clés 3D personnalisé',
     'décoration impression 3D Tunisie', 'fidget toy impression 3D', 'figurine anime impression 3D',

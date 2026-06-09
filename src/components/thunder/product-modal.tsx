@@ -155,7 +155,7 @@ export function ProductModal() {
     if (!product) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight') {
-        setMediaIndex((i) => Math.min(i + 1, product.media.length - 1));
+        setMediaIndex((i) => Math.min(i + 1, (product.media?.length ?? 1) - 1));
       } else if (e.key === 'ArrowLeft') {
         setMediaIndex((i) => Math.max(i - 1, 0));
       }
@@ -169,7 +169,7 @@ export function ProductModal() {
   const stock = getStock(product.id);
   const isOutOfStock = stock <= 0;
   const currentColor = product.colors?.find((c) => c.id === selectedColor);
-  const currentImg = currentColor?.img ?? product.media[mediaIndex]?.url ?? product.img;
+  const currentImg = currentColor?.img ?? (product.media?.length ? product.media[Math.min(mediaIndex, product.media.length - 1)]?.url : null) ?? product.img;
   const catName = tDb(categories.find((c) => c.id === product.cat) || { name: product.cat, nameAr: null }, 'name');
   const colorName = tDb(currentColor || { name: 'Standard', nameAr: null }, 'name');
   const itemTotal = product.price * quantity;
@@ -366,7 +366,9 @@ export function ProductModal() {
             {!fullProductLoading && (
             <div className="relative aspect-square rounded-lg overflow-hidden bg-card mb-3">
               {(() => {
-                const currentMedia = product.media[mediaIndex];
+                const hasMedia = product.media && product.media.length > 0;
+                const safeIndex = hasMedia ? Math.min(mediaIndex, product.media.length - 1) : 0;
+                const currentMedia = hasMedia ? product.media[safeIndex] : null;
                 const isVideo = currentMedia?.type === 'video' || currentMedia?.url?.match(/\.(mp4|webm|ogg|mov)(\?|$)/i);
                 const displayImg = currentImg || product.img || '';
                 if (isVideo) {
@@ -394,19 +396,19 @@ export function ProductModal() {
                   />
                 );
               })()}
-              {isZoomed && !product.media[mediaIndex]?.type?.includes('video') && (
+              {isZoomed && currentMedia?.type !== 'video' && (
                 <div className="absolute top-2 right-2">
                   <ZoomIn className="h-4 w-4 text-white/60" />
                 </div>
               )}
               {/* Video badge when current media is video */}
-              {product.media[mediaIndex]?.type === 'video' && (
+              {currentMedia?.type === 'video' && (
                 <div className="absolute top-2 left-2 bg-black/60 backdrop-blur-sm text-white text-[10px] font-medium px-2 py-0.5 rounded-full flex items-center gap-1">
                   <Film className="h-3 w-3" /> Video
                 </div>
               )}
               {/* Navigation arrows for media */}
-              {product.media.length > 1 && (
+              {hasMedia && product.media.length > 1 && (
                 <>
                   <Button
                     variant="ghost"
@@ -421,8 +423,8 @@ export function ProductModal() {
                     variant="ghost"
                     size="icon"
                     className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 bg-black/40 text-white hover:bg-black/60"
-                    onClick={() => setMediaIndex((i) => Math.min(i + 1, product.media.length - 1))}
-                    disabled={mediaIndex === product.media.length - 1}
+                    onClick={() => setMediaIndex((i) => Math.min(i + 1, (product.media?.length ?? 1) - 1))}
+                    disabled={safeIndex >= (product.media?.length ?? 1) - 1}
                   >
                     <ChevronRight className="h-4 w-4" />
                   </Button>
@@ -431,7 +433,7 @@ export function ProductModal() {
             </div>
             )}
             {/* Thumbnails — larger and more visible */}
-            {product.media.length > 1 && (
+            {product.media && product.media.length > 1 && (
               <div className="flex gap-2 overflow-x-auto pb-1">
                 {product.media.map((m, i) => (
                   <button

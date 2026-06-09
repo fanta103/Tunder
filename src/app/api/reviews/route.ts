@@ -56,13 +56,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'productId is required and must be a valid positive integer' }, { status: 400 });
     }
 
-    // Store raw data — HTML encoding should happen at display time, not storage time
+    // Sanitize input — strip HTML tags to prevent stored XSS
+    const sanitize = (str: string) => str.replace(/<[^>]*>/g, '').trim();
+
     const review = await db.productReview.create({
       data: {
         productId: parseInt(productId),
-        name: name.trim(),
+        name: sanitize(name),
         rating,
-        comment: comment.trim(),
+        comment: sanitize(comment),
       },
     });
 

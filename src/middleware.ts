@@ -96,12 +96,8 @@ export function middleware(request: NextRequest) {
     const token = authHeader?.replace('Bearer ', '');
 
     if (!adminSecret) {
-      // In production, deny all write operations if ADMIN_SECRET is not set
-      if (process.env.NODE_ENV === 'production') {
-        return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
-      }
-      // In development, allow all
-      return NextResponse.next();
+      // Deny all write operations if ADMIN_SECRET is not set
+      return NextResponse.json({ error: 'Server configuration error — ADMIN_SECRET not set' }, { status: 500 });
     }
 
     if (token === adminSecret) {

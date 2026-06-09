@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
     if (typeof cat !== 'string' || cat.length > 50) {
       return NextResponse.json({ error: 'cat must be 50 characters or less' }, { status: 400 });
     }
-    const priceNum = parseInt(String(price));
+    const priceNum = Math.round(parseFloat(String(price)) * 100) / 100;
     if (isNaN(priceNum) || priceNum < 0 || priceNum > 100000) {
       return NextResponse.json({ error: 'price must be between 0 and 100000' }, { status: 400 });
     }
@@ -111,13 +111,13 @@ export async function POST(request: NextRequest) {
         slug: finalSlug,
         cat,
         price: priceNum,
-        originalPrice: originalPrice ? parseInt(String(originalPrice)) : null,
+        originalPrice: originalPrice ? Math.round(parseFloat(String(originalPrice)) * 100) / 100 : null,
         img: img || '',
         badge: badge || null,
         badgeAr: badgeAr || null,
         desc: desc || '',
         descAr: descAr || null,
-        stock: stock ? parseInt(String(stock)) : 10,
+        stock: parseInt(String(stock)) || 10,
         colors: colors?.length > 0 ? { create: colors } : undefined,
         media: media?.length > 0 ? { create: media } : undefined,
       },
