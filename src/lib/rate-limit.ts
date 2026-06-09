@@ -66,4 +66,9 @@ export const RATE_LIMITS: Record<string, { limit: number; windowMs: number }> = 
   '/api/reviews': { limit: 5, windowMs: 60_000 },           // 5 reviews/min
   '/api/abandoned-carts': { limit: 10, windowMs: 60_000 },  // 10 carts/min
   '/api/auth/verify': { limit: 5, windowMs: 60_000 },       // 5 attempts/min
+  '/api/settings': { limit: 30, windowMs: 60_000 },         // 30 reads/min (public settings)
+  '/api/products': { limit: 60, windowMs: 60_000 },         // 60 reads/min (catalog)
+  '/api/categories': { limit: 60, windowMs: 60_000 },       // 60 reads/min
+  '/api/delivery-zones': { limit: 30, windowMs: 60_000 },   // 30 reads/min
+  '/api/reels': { limit: 30, windowMs: 60_000 },            // 30 reads/min
 };

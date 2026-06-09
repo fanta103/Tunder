@@ -27,6 +27,16 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // API routes — prevent search engine indexing of API responses
+        source: '/api/(.*)',
+        headers: [
+          {
+            key: 'X-Robots-Tag',
+            value: 'noindex, nofollow',
+          },
+        ],
+      },
+      {
         source: '/(.*)',
         headers: [
           {

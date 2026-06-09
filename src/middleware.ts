@@ -58,6 +58,15 @@ export function middleware(request: NextRequest) {
     // Admin-only GET routes — contain sensitive data (PII, DB structure, marketing strategy)
     const adminOnlyGetPaths = ['/api/orders', '/api/db-migrate', '/api/social/captions'];
 
+    // Rate-limited public GET endpoints (prevent scraping/abuse)
+    const rateLimitedGetPaths: Record<string, string> = {
+      '/api/settings': 'Trop de requêtes. Veuillez réessayer plus tard.',
+      '/api/products': 'Trop de requêtes. Veuillez réessayer plus tard.',
+      '/api/categories': 'Trop de requêtes. Veuillez réessayer plus tard.',
+      '/api/delivery-zones': 'Trop de requêtes. Veuillez réessayer plus tard.',
+      '/api/reels': 'Trop de requêtes. Veuillez réessayer plus tard.',
+    };
+
     // Allow GET requests (public read) — except admin-only GET routes
     if (method === 'GET') {
       if (adminOnlyGetPaths.some(p => pathname === p || pathname.startsWith(p + '/'))) {
@@ -68,6 +77,19 @@ export function middleware(request: NextRequest) {
           return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
       }
+
+      // Rate limit public GET endpoints
+      const getRlMessage = rateLimitedGetPaths[pathname];
+      if (getRlMessage) {
+        const config = RATE_LIMITS[pathname];
+        if (config) {
+          const rl = checkRateLimit(ip, pathname, config.limit, config.windowMs);
+          if (rl.limited) {
+            return rateLimitResponse(getRlMessage, rl.resetAt);
+          }
+        }
+      }
+
       return NextResponse.next();
     }
 

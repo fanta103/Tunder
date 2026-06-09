@@ -1,5 +1,12 @@
+import { Metadata } from 'next';
 import Link from 'next/link';
 import { Zap, Home, ShoppingBag } from 'lucide-react';
+
+export const metadata: Metadata = {
+  title: 'Page non trouvée | Thunder 3D',
+  description: 'La page que vous cherchez n\'existe pas. Découvrez nos produits d\'impression 3D en Tunisie — porte-clés, gadgets et objets personnalisés.',
+  robots: { index: false, follow: false },
+};
 
 export default function NotFound() {
   return (
