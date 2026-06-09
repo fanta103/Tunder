@@ -620,7 +620,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
       return;
     }
     try {
-      // Use upsert via settings-like approach - for now just update if exists
+      // Update or create category
       const res = await fetch('/api/categories', {
         method: 'POST',
         headers: getAuthHeaders(),
