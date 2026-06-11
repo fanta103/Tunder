@@ -1,26 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+// Stock app password — used if ADMIN_SECRET env var is not set
+const STOCK_PASSWORD = process.env.ADMIN_SECRET || 'Thunder3D2024!';
+
 // POST /api/stock/auth — Login: verify password and set stock_token cookie
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { password } = body;
 
-    const adminSecret = process.env.ADMIN_SECRET;
-    if (!adminSecret) {
-      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
-    }
-
-    if (password !== adminSecret) {
+    if (password !== STOCK_PASSWORD) {
       return NextResponse.json({ error: 'Mot de passe incorrect' }, { status: 401 });
     }
 
     // Set a cookie that expires in 7 days
     const response = NextResponse.json({ success: true });
-    response.cookies.set('stock_token', adminSecret, {
+    response.cookies.set('stock_token', STOCK_PASSWORD, {
       httpOnly: false,
       secure: true,
-      sameSite: 'strict',
+      sameSite: 'lax',
       path: '/',
       maxAge: 60 * 60 * 24 * 7, // 7 days
     });

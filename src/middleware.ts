@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 
+// Stock app password — fallback if ADMIN_SECRET env var is not set
+const STOCK_PASSWORD = process.env.ADMIN_SECRET || 'Thunder3D2024!';
+
 // Map of ?cat= values to their SEO-friendly /categories/[slug] URLs
 const catRedirectMap: Record<string, string> = {
   keychain: '/categories/porte-cles-flexible',
@@ -55,10 +58,9 @@ export function middleware(request: NextRequest) {
     // Must be checked BEFORE the public GET bypass to protect sensitive business data
     // Accepts either: Authorization: Bearer <token> header OR stock_token cookie
     if (pathname.startsWith('/api/stock/')) {
-      const adminSecret = process.env.ADMIN_SECRET;
       const authHeader = request.headers.get('Authorization');
       const token = authHeader?.replace('Bearer ', '') || request.cookies.get('stock_token')?.value;
-      if (!adminSecret || token !== adminSecret) {
+      if (token !== STOCK_PASSWORD) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
       }
       return NextResponse.next();
@@ -79,10 +81,9 @@ export function middleware(request: NextRequest) {
     // Allow GET requests (public read) — except admin-only GET routes
     if (method === 'GET') {
       if (adminOnlyGetPaths.some(p => pathname === p || pathname.startsWith(p + '/'))) {
-        const adminSecret = process.env.ADMIN_SECRET;
         const authHeader = request.headers.get('Authorization');
         const token = authHeader?.replace('Bearer ', '');
-        if (!adminSecret || token !== adminSecret) {
+        if (token !== STOCK_PASSWORD) {
           return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
       }
@@ -124,16 +125,10 @@ export function middleware(request: NextRequest) {
     }
 
     // All other write operations require admin auth
-    const adminSecret = process.env.ADMIN_SECRET;
     const authHeader = request.headers.get('Authorization');
     const token = authHeader?.replace('Bearer ', '');
 
-    if (!adminSecret) {
-      // Deny all write operations if ADMIN_SECRET is not set
-      return NextResponse.json({ error: 'Server configuration error — ADMIN_SECRET not set' }, { status: 500 });
-    }
-
-    if (token === adminSecret) {
+    if (token === STOCK_PASSWORD) {
       return NextResponse.next();
     }
 
