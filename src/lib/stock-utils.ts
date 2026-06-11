@@ -194,7 +194,7 @@ function getStockAuthHeaders(): Record<string, string> {
   const cookieMatch = typeof document !== 'undefined'
     ? document.cookie.match(/(?:^|;\s*)stock_token=([^;]*)/)
     : null;
-  const token = cookieMatch?.[1] || process.env.NEXT_PUBLIC_ADMIN_SECRET || '';
+  const token = cookieMatch ? decodeURIComponent(cookieMatch[1]) : process.env.NEXT_PUBLIC_ADMIN_SECRET || '';
   if (token) {
     return { Authorization: `Bearer ${token}` };
   }

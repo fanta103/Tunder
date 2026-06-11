@@ -63,18 +63,39 @@ export default function StockPage() {
     setLoggingIn(true);
     setLoginError('');
 
+    // Try API login first (works when new code is deployed)
     const success = await stockLogin(password);
     if (success) {
       setAuthenticated(true);
       setPassword('');
-    } else {
-      setLoginError('Mot de passe incorrect');
+      setLoggingIn(false);
+      return;
+    }
+
+    // Fallback: verify password by testing dashboard API directly
+    // If the password matches the server's ADMIN_SECRET, the API will return 200
+    try {
+      const res = await fetch('/api/stock/dashboard', {
+        headers: { Authorization: `Bearer ${password}` },
+      });
+      if (res.ok) {
+        // Password is correct — set cookie directly on client side
+        document.cookie = `stock_token=${encodeURIComponent(password)}; path=/; max-age=${60 * 60 * 24 * 7}; secure; samesite=lax`;
+        setAuthenticated(true);
+        setPassword('');
+      } else {
+        setLoginError('Mot de passe incorrect');
+      }
+    } catch {
+      setLoginError('Erreur de connexion');
     }
     setLoggingIn(false);
   };
 
   const handleLogout = async () => {
     await stockLogout();
+    // Also clear cookie directly
+    document.cookie = 'stock_token=; path=/; max-age=0';
     setAuthenticated(false);
   };
 
