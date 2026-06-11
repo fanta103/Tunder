@@ -9,6 +9,8 @@ const catRedirectMap: Record<string, string> = {
   custom3d: '/categories/piece-personnalisee',
   Speciale: '/categories/editions-speciales',
   Anime: '/categories/figurines-anime-manga',
+  cupholder: '/categories/supports-tasses',
+  mobile: '/categories/supports-smartphone',
 };
 
 function getClientIp(request: NextRequest): string {

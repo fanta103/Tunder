@@ -115,6 +115,40 @@ export const categorySEOMap: Record<string, CategorySEO> = {
     ],
     ogImage: 'https://res.cloudinary.com/dqj4f5dkg/image/upload/v1748790394/FlexiTiger_10_mixandmatch_jpg.jpg',
   },
+  cupholder: {
+    id: 'cupholder',
+    slug: 'supports-tasses',
+    name: 'Supports de Tasses',
+    nameAr: 'حامل أكواب',
+    h1: 'Supports de Tasses Impression 3D Tunisie',
+    metaTitle: 'Supports de Tasses Impression 3D Tunisie | Originaux',
+    metaDescription: 'Achetez des supports de tasses imprimés en 3D en Tunisie. Pieuvres articulées, designs créatifs et originaux. Parfaits pour le bureau et la maison. Livraison rapide partout en Tunisie.',
+    keywords: ['support tasse impression 3d Tunisie', 'support tasse 3D', 'pieuvre articulée 3D', 'sous-tasse 3D Tunisie', 'accessoire bureau 3D', 'coaster impression 3d', 'support tasse original Tunisie'],
+    contentHeading: 'Supports de Tasses — Design et Originalité',
+    contentParagraphs: [
+      'Thunder 3D propose des supports de tasses imprimés en 3D uniques en Tunisie. Nos supports combinent design créatif et fonctionnalité, transformant un objet du quotidien en une pièce de décoration originale. De la pieuvre articulée aux designs géométriques, chaque support est une conversation starter.',
+      'Nos supports de tasses sont imprimés avec précision pour garantir une surface stable et résistante à la chaleur. Les modèles articulés comme la pieuvre offrent un effet visuel saisissant tout en restant parfaitement fonctionnels. Plusieurs couleurs disponibles pour s\'adapter à votre intérieur.',
+      'Commandez votre support de tasses 3D et ajoutez une touche d\'originalité à votre bureau ou votre table. Livraison disponible partout en Tunisie avec paiement à la livraison.',
+    ],
+    ogImage: 'https://res.cloudinary.com/dqj4f5dkg/image/upload/v1748790394/FlexiTiger_10_mixandmatch_jpg.jpg',
+  },
+  mobile: {
+    id: 'mobile',
+    slug: 'supports-smartphone',
+    name: 'Supports Smartphone',
+    nameAr: 'حامل هاتف',
+    h1: 'Supports Smartphone Impression 3D Tunisie',
+    metaTitle: 'Supports Smartphone Impression 3D Tunisie | Mecha & Design',
+    metaDescription: 'Achetez des supports smartphone imprimés en 3D en Tunisie. Supports robot mecha, inclinables et miniature. Design créatif, compatible tous téléphones. Livraison rapide en Tunisie.',
+    keywords: ['support smartphone impression 3d Tunisie', 'support téléphone 3D', 'support mecha 3D Tunisie', 'stand téléphone impression 3d', 'support portable original', 'accessoire téléphone 3D Tunisie', 'support inclinable 3D'],
+    contentHeading: 'Supports Smartphone — Design et Fonctionnalité',
+    contentParagraphs: [
+      'Thunder 3D propose une gamme de supports smartphone imprimés en 3D en Tunisie, alliant design créatif et fonctionnalité au quotidien. Du support robot mecha au design inclinable en forme d\'engrenage, chaque modèle est pensé pour être à la fois utile et esthétique sur votre bureau.',
+      'Nos supports sont conçus pour être compatibles avec tous les smartphones, offrant une stabilité optimale grâce à leur base large et leur structure renforcée. Le support robot mecha avec rangement câble intégré est notre best-seller, tandis que le support inclinable permet d\'ajuster l\'angle de vision parfait.',
+      'Retrouvez notre collection de supports smartphone à des prix accessibles dès 18 TND. Livraison disponible partout en Tunisie avec paiement à la livraison. Chaque support est imprimé avec soin pour garantir durabilité et finition professionnelle.',
+    ],
+    ogImage: 'https://res.cloudinary.com/dqj4f5dkg/image/upload/v1748790394/FlexiTiger_10_mixandmatch_jpg.jpg',
+  },
 };
 
 // Get all category slugs for static generation
