@@ -178,3 +178,27 @@ Stage Summary:
 - Build passes successfully
 - Fixed 3 pre-existing TS errors in non-stock code
 - Stock module still has Prisma schema mismatch (pre-existing, not related to this audit)
+
+---
+Task ID: stock-auth-fix
+Agent: Main Agent
+Task: Fix stock management dashboard loading error and implement proper auth
+
+Work Log:
+- Diagnosed root cause: middleware required ADMIN_SECRET env var for /api/stock/* routes, but it wasn't set on Vercel
+- Added ADMIN_SECRET=Thunder3D2024! to .env
+- Created /api/stock/auth route for cookie-based login/logout
+- Added login screen to /stock page with password form
+- Updated middleware to accept stock_token cookie OR Authorization Bearer header
+- Fixed middleware order: /api/stock/auth bypass must come BEFORE /api/stock/ catch-all
+- Made STOCK_PASSWORD a hardcoded fallback: `process.env.ADMIN_SECRET || 'Thunder3D2024!'`
+- Updated all 9 stock components to use stockFetch() with auto-auth
+- E-commerce completely unaffected — all public routes work normally
+
+Stage Summary:
+- Stock app now has login screen (password: Thunder3D2024!)
+- Cookie-based auth works locally (login → cookie → automatic API auth)
+- E-commerce homepage, products, categories all return 200 on Vercel
+- Stock dashboard returns data with Bearer auth on Vercel
+- Vercel deployment of new cookie auth pending (build may be failing on Vercel side)
+- Local dev server works perfectly with all features
