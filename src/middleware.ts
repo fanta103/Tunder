@@ -45,6 +45,12 @@ export function middleware(request: NextRequest) {
     const pathname = request.nextUrl.pathname;
     const ip = getClientIp(request);
 
+    // Stock auth route — allow POST (login) and DELETE (logout) without auth
+    // Must be checked BEFORE the /api/stock/ block since /api/stock/auth starts with /api/stock/
+    if (pathname === '/api/stock/auth') {
+      return NextResponse.next();
+    }
+
     // Stock management API routes — require admin auth for ALL methods (GET included)
     // Must be checked BEFORE the public GET bypass to protect sensitive business data
     // Accepts either: Authorization: Bearer <token> header OR stock_token cookie
@@ -55,11 +61,6 @@ export function middleware(request: NextRequest) {
       if (!adminSecret || token !== adminSecret) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
       }
-      return NextResponse.next();
-    }
-
-    // Stock auth route — allow POST (login) and DELETE (logout) without auth
-    if (pathname === '/api/stock/auth') {
       return NextResponse.next();
     }
 
