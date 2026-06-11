@@ -47,13 +47,19 @@ export function middleware(request: NextRequest) {
 
     // Stock management API routes — require admin auth for ALL methods (GET included)
     // Must be checked BEFORE the public GET bypass to protect sensitive business data
+    // Accepts either: Authorization: Bearer <token> header OR stock_token cookie
     if (pathname.startsWith('/api/stock/')) {
       const adminSecret = process.env.ADMIN_SECRET;
       const authHeader = request.headers.get('Authorization');
-      const token = authHeader?.replace('Bearer ', '');
+      const token = authHeader?.replace('Bearer ', '') || request.cookies.get('stock_token')?.value;
       if (!adminSecret || token !== adminSecret) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
       }
+      return NextResponse.next();
+    }
+
+    // Stock auth route — allow POST (login) and DELETE (logout) without auth
+    if (pathname === '/api/stock/auth') {
       return NextResponse.next();
     }
 

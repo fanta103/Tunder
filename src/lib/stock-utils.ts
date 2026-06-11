@@ -154,12 +154,49 @@ export const TRANSACTION_CATEGORIES = {
 export const SUPPLIER_TYPES = ['filament', 'packaging', 'gadgets', 'pieces', 'autre'];
 
 /**
+ * Check if user is authenticated for stock app (has valid stock_token cookie)
+ */
+export function isStockAuthenticated(): boolean {
+  if (typeof document === 'undefined') return false;
+  return document.cookie.includes('stock_token=');
+}
+
+/**
+ * Login to stock app — sends password, receives cookie
+ */
+export async function stockLogin(password: string): Promise<boolean> {
+  try {
+    const res = await fetch('/api/stock/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password }),
+    });
+    const data = await res.json();
+    return res.ok && data.success === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Logout from stock app — clears cookie
+ */
+export async function stockLogout(): Promise<void> {
+  await fetch('/api/stock/auth', { method: 'DELETE' });
+}
+
+/**
  * Get auth headers for stock API calls
+ * Reads the stock_token cookie (set by /api/stock/auth login) and sends it as Bearer token
  */
 function getStockAuthHeaders(): Record<string, string> {
-  const adminSecret = process.env.NEXT_PUBLIC_ADMIN_SECRET;
-  if (adminSecret) {
-    return { Authorization: `Bearer ${adminSecret}` };
+  // Try cookie first (set by login), then fallback to env var for development
+  const cookieMatch = typeof document !== 'undefined'
+    ? document.cookie.match(/(?:^|;\s*)stock_token=([^;]*)/)
+    : null;
+  const token = cookieMatch?.[1] || process.env.NEXT_PUBLIC_ADMIN_SECRET || '';
+  if (token) {
+    return { Authorization: `Bearer ${token}` };
   }
   return {};
 }
