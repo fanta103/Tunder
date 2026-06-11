@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from 'sonner';
+import { stockFetch } from '@/lib/stock-utils';
 
 function formatTND(millimes: number): string {
   return (millimes / 1000).toFixed(3) + ' TND';
@@ -74,11 +75,10 @@ export function MaintenanceView() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const [maintRes, machRes] = await Promise.all([
-        fetch('/api/stock/maintenances'),
-        fetch('/api/stock/machines'),
+      const [maintData, machData] = await Promise.all([
+        stockFetch<Maintenance[]>('/api/stock/maintenances'),
+        stockFetch<Machine[]>('/api/stock/machines'),
       ]);
-      const [maintData, machData] = await Promise.all([maintRes.json(), machRes.json()]);
       setMaintenances(maintData);
       setMachines(machData);
     } catch {
@@ -99,15 +99,10 @@ export function MaintenanceView() {
     }
     setSubmitting(true);
     try {
-      const res = await fetch('/api/stock/maintenances', {
+      await stockFetch('/api/stock/maintenances', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Erreur');
-      }
       toast.success('Maintenance ajoutée');
       setDialogOpen(false);
       setForm({ machineId: 0, type: 'buse', description: '', cost: 0 });

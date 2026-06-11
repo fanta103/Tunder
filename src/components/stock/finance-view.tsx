@@ -30,6 +30,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from 'sonner';
+import { stockFetch } from '@/lib/stock-utils';
 
 function formatTND(millimes: number): string {
   return (millimes / 1000).toFixed(3) + ' TND';
@@ -93,9 +94,7 @@ export function FinanceView() {
   const fetchTransactions = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/stock/transactions');
-      if (!res.ok) throw new Error();
-      const data = await res.json();
+      const data = await stockFetch<Transaction[]>('/api/stock/transactions');
       setTransactions(data);
     } catch {
       toast.error('Erreur de chargement');
@@ -150,15 +149,10 @@ export function FinanceView() {
     }
     setSubmitting(true);
     try {
-      const res = await fetch('/api/stock/transactions', {
+      await stockFetch('/api/stock/transactions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Erreur');
-      }
       toast.success('Transaction ajoutée');
       setDialogOpen(false);
       setForm({ type: 'income', category: 'vente', amount: 0, description: '' });

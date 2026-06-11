@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from 'sonner';
+import { stockFetch } from '@/lib/stock-utils';
 
 interface Product {
   id: number;
@@ -90,16 +91,12 @@ export function ProductionView() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const [queueRes, prodRes, orderRes] = await Promise.all([
-        fetch('/api/stock/production'),
+      const [queueData, prodRes, orderData] = await Promise.all([
+        stockFetch<ProductionItem[]>('/api/stock/production'),
         fetch('/api/products?slim=1'),
-        fetch('/api/stock/orders'),
+        stockFetch<Order[]>('/api/stock/orders'),
       ]);
-      const [queueData, prodData, orderData] = await Promise.all([
-        queueRes.json(),
-        prodRes.json(),
-        orderRes.json(),
-      ]);
+      const prodData = await prodRes.json();
       setQueue(queueData);
       setProducts(prodData);
       setOrders(orderData);
@@ -121,15 +118,10 @@ export function ProductionView() {
     }
     setSubmitting(true);
     try {
-      const res = await fetch('/api/stock/production', {
+      await stockFetch('/api/stock/production', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Erreur');
-      }
       toast.success('Ajouté à la file de production');
       setDialogOpen(false);
       setForm({ productId: 0, quantity: 1, priority: 'normal', reason: 'stock', orderId: null, notes: '' });
@@ -144,12 +136,10 @@ export function ProductionView() {
   const updateStatus = async (id: number, newStatus: string) => {
     setUpdating(id);
     try {
-      const res = await fetch(`/api/stock/production/${id}`, {
+      await stockFetch(`/api/stock/production/${id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus }),
       });
-      if (!res.ok) throw new Error();
       setQueue((prev) => prev.map((q) => (q.id === id ? { ...q, status: newStatus } : q)));
       toast.success('Statut mis à jour');
     } catch {

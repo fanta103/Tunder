@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
+import { stockFetch } from '@/lib/stock-utils';
 
 // Format prices from e-commerce DB (stored in TND directly, e.g. 12 = 12 TND)
 function formatPrice(tnd: number): string {
@@ -49,9 +50,7 @@ export function DashboardTab() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/stock/dashboard');
-      if (!res.ok) throw new Error('Erreur réseau');
-      const json = await res.json();
+      const json = await stockFetch<DashboardData>('/api/stock/dashboard');
       setData(json);
     } catch {
       toast.error('Erreur de chargement du tableau de bord');

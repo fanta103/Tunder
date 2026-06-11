@@ -32,6 +32,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from 'sonner';
+import { stockFetch } from '@/lib/stock-utils';
 
 function formatTND(millimes: number): string {
   return (millimes / 1000).toFixed(3) + ' TND';
@@ -79,9 +80,7 @@ export function FilamentTab() {
   const fetchFilaments = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/stock/filaments');
-      if (!res.ok) throw new Error();
-      const data = await res.json();
+      const data = await stockFetch<Filament[]>('/api/stock/filaments');
       setFilaments(data);
     } catch {
       toast.error('Erreur de chargement des filaments');
@@ -112,9 +111,8 @@ export function FilamentTab() {
     try {
       const url = editingId ? `/api/stock/filaments/${editingId}` : '/api/stock/filaments';
       const method = editingId ? 'PUT' : 'POST';
-      const res = await fetch(url, {
+      await stockFetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           color: form.color,
           colorHex: form.colorHex,
@@ -127,10 +125,6 @@ export function FilamentTab() {
           alertThreshold: form.alertThreshold,
         }),
       });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Erreur');
-      }
       toast.success(editingId ? 'Filament modifié' : 'Filament ajouté');
       setDialogOpen(false);
       setEditingId(null);

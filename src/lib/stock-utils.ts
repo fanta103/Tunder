@@ -154,15 +154,63 @@ export const TRANSACTION_CATEGORIES = {
 export const SUPPLIER_TYPES = ['filament', 'packaging', 'gadgets', 'pieces', 'autre'];
 
 /**
- * Fetch helper with error handling
+ * Get auth headers for stock API calls
+ */
+function getStockAuthHeaders(): Record<string, string> {
+  const adminSecret = process.env.NEXT_PUBLIC_ADMIN_SECRET;
+  if (adminSecret) {
+    return { Authorization: `Bearer ${adminSecret}` };
+  }
+  return {};
+}
+
+/**
+ * Fetch helper for stock API routes — automatically includes admin auth
+ * Use this instead of raw fetch() for any /api/stock/ call
+ */
+export async function stockFetch<T>(url: string, options?: RequestInit): Promise<T> {
+  const headers: Record<string, string> = {
+    ...(options?.headers as Record<string, string>),
+    ...getStockAuthHeaders(),
+  };
+
+  // Only set Content-Type for non-FormData bodies
+  if (options?.body && !(options.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  const res = await fetch(url, {
+    ...options,
+    headers,
+  });
+
+  const data = await res.json();
+
+  if (!res.ok) {
+    throw new Error(data.error || 'Erreur serveur');
+  }
+
+  return data;
+}
+
+/**
+ * Fetch helper with error handling and admin auth for stock API
  */
 export async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(options?.headers as Record<string, string>),
+  };
+
+  // Auto-attach admin auth token for stock API routes
+  const adminSecret = process.env.NEXT_PUBLIC_ADMIN_SECRET;
+  if (adminSecret && url.startsWith('/api/stock')) {
+    headers['Authorization'] = `Bearer ${adminSecret}`;
+  }
+
   const res = await fetch(url, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...options?.headers,
-    },
     ...options,
+    headers,
   });
 
   const data = await res.json();

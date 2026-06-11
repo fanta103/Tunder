@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from 'sonner';
+import { stockFetch } from '@/lib/stock-utils';
 
 function formatTND(millimes: number): string {
   return (millimes / 1000).toFixed(3) + ' TND';
@@ -77,9 +78,7 @@ export function MachineView() {
   const fetchMachines = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/stock/machines');
-      if (!res.ok) throw new Error();
-      const data = await res.json();
+      const data = await stockFetch<Machine[]>('/api/stock/machines');
       setMachines(data);
     } catch {
       toast.error('Erreur de chargement des machines');
@@ -94,9 +93,7 @@ export function MachineView() {
 
   const fetchMachineDetail = async (id: number) => {
     try {
-      const res = await fetch(`/api/stock/machines/${id}`);
-      if (!res.ok) throw new Error();
-      const data = await res.json();
+      const data = await stockFetch<Machine>(`/api/stock/machines/${id}`);
       setMachines((prev) => prev.map((m) => (m.id === id ? { ...m, ...data } : m)));
     } catch {
       toast.error('Erreur de chargement');
@@ -112,15 +109,10 @@ export function MachineView() {
     try {
       const url = editingId ? `/api/stock/machines/${editingId}` : '/api/stock/machines';
       const method = editingId ? 'PUT' : 'POST';
-      const res = await fetch(url, {
+      await stockFetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Erreur');
-      }
       toast.success(editingId ? 'Machine modifiée' : 'Machine ajoutée');
       setDialogOpen(false);
       setEditingId(null);

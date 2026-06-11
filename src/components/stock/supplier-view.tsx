@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from 'sonner';
+import { stockFetch } from '@/lib/stock-utils';
 
 interface Supplier {
   id: number;
@@ -71,9 +72,7 @@ export function SupplierView() {
   const fetchSuppliers = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/stock/suppliers');
-      if (!res.ok) throw new Error();
-      const data = await res.json();
+      const data = await stockFetch<Supplier[]>('/api/stock/suppliers');
       setSuppliers(data);
     } catch {
       toast.error('Erreur de chargement');
@@ -95,15 +94,10 @@ export function SupplierView() {
     try {
       const url = editingId ? `/api/stock/suppliers/${editingId}` : '/api/stock/suppliers';
       const method = editingId ? 'PUT' : 'POST';
-      const res = await fetch(url, {
+      await stockFetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Erreur');
-      }
       toast.success(editingId ? 'Fournisseur modifié' : 'Fournisseur ajouté');
       setDialogOpen(false);
       setEditingId(null);
@@ -119,8 +113,7 @@ export function SupplierView() {
   const handleDelete = async (id: number) => {
     if (!confirm('Supprimer ce fournisseur ?')) return;
     try {
-      const res = await fetch(`/api/stock/suppliers/${id}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error();
+      await stockFetch(`/api/stock/suppliers/${id}`, { method: 'DELETE' });
       toast.success('Fournisseur supprimé');
       fetchSuppliers();
     } catch {

@@ -33,6 +33,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from 'sonner';
+import { stockFetch } from '@/lib/stock-utils';
 
 // E-commerce prices: stored in TND directly (12 = 12 TND)
 function formatPrice(tnd: number): string {
@@ -156,18 +157,13 @@ export function ProduitsTab() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const [prodRes, costRes, filRes, machRes] = await Promise.all([
+      const [prodRes, costData, filData, machData] = await Promise.all([
         fetch('/api/products?slim=1'),
-        fetch('/api/stock/product-costs'),
-        fetch('/api/stock/filaments?active=true'),
-        fetch('/api/stock/machines'),
+        stockFetch<ProductCostUI[]>('/api/stock/product-costs'),
+        stockFetch<Filament[]>('/api/stock/filaments?active=true'),
+        stockFetch<Machine[]>('/api/stock/machines'),
       ]);
-      const [prodData, costData, filData, machData] = await Promise.all([
-        prodRes.json(),
-        costRes.json(),
-        filRes.json(),
-        machRes.json(),
-      ]);
+      const prodData = await prodRes.json();
       setProducts(prodData);
       setProductCosts(costData);
       setFilaments(filData);
@@ -235,12 +231,10 @@ export function ProduitsTab() {
 
   const updateStock = async (productId: number, newStock: number) => {
     try {
-      const res = await fetch(`/api/stock/products/${productId}`, {
+      await stockFetch(`/api/stock/products/${productId}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ stock: newStock }),
       });
-      if (!res.ok) throw new Error();
       setProducts((prev) =>
         prev.map((p) => (p.id === productId ? { ...p, stock: newStock } : p))
       );
@@ -257,17 +251,10 @@ export function ProduitsTab() {
       const formData = new FormData();
       formData.append('file', file);
 
-      const res = await fetch('/api/stock/parse-3mf', {
+      const data = await stockFetch<{ filaments: { amsSlot: number | null; weightGrams: number; type: string; color: string }[]; printTimeHours: number; fileName: string; totalWeightGrams: number }>('/api/stock/parse-3mf', {
         method: 'POST',
         body: formData,
       });
-
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Erreur d\'analyse');
-      }
-
-      const data = await res.json();
 
       // Update the print job with extracted data
       const newFilaments: PrintFilamentUI[] = data.filaments.map((f: {
@@ -404,9 +391,8 @@ export function ProduitsTab() {
     }
     setSavingCost(true);
     try {
-      const res = await fetch('/api/stock/product-costs', {
+      await stockFetch('/api/stock/product-costs', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           productId: costProductId,
           packagingCost: costPackaging,
@@ -427,10 +413,6 @@ export function ProduitsTab() {
           })),
         }),
       });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Erreur');
-      }
       toast.success('Coût enregistré');
       setShowCostForm(false);
       resetCostForm();
@@ -456,8 +438,7 @@ export function ProduitsTab() {
 
   const deleteProductCost = async (id: number) => {
     try {
-      const res = await fetch(`/api/stock/product-costs/${id}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error();
+      await stockFetch(`/api/stock/product-costs/${id}`, { method: 'DELETE' });
       toast.success('Coût supprimé');
       fetchData();
     } catch {

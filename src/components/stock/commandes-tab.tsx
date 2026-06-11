@@ -17,6 +17,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
+import { stockFetch } from '@/lib/stock-utils';
 
 // E-commerce prices are stored in TND directly (12 = 12 TND)
 function formatPrice(tnd: number): string {
@@ -79,9 +80,7 @@ export function CommandesTab() {
   const fetchOrders = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/stock/orders');
-      if (!res.ok) throw new Error();
-      const data = await res.json();
+      const data = await stockFetch<Order[]>('/api/stock/orders');
       setOrders(data);
     } catch {
       toast.error('Erreur de chargement des commandes');
