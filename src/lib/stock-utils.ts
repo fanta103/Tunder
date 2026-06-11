@@ -166,7 +166,7 @@ export function isStockAuthenticated(): boolean {
  */
 export async function stockLogin(password: string): Promise<boolean> {
   try {
-    const res = await fetch('/api/stock/auth', {
+    const res = await fetch('/api/auth/stock', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ password }),
@@ -182,7 +182,7 @@ export async function stockLogin(password: string): Promise<boolean> {
  * Logout from stock app — clears cookie
  */
 export async function stockLogout(): Promise<void> {
-  await fetch('/api/stock/auth', { method: 'DELETE' });
+  await fetch('/api/auth/stock', { method: 'DELETE' });
 }
 
 /**

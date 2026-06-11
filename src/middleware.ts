@@ -48,9 +48,8 @@ export function middleware(request: NextRequest) {
     const pathname = request.nextUrl.pathname;
     const ip = getClientIp(request);
 
-    // Stock auth route — allow POST (login) and DELETE (logout) without auth
-    // Must be checked BEFORE the /api/stock/ block since /api/stock/auth starts with /api/stock/
-    if (pathname === '/api/stock/auth') {
+    // Stock auth route — allow without auth (login/logout)
+    if (pathname === '/api/auth/stock' || pathname === '/api/stock/auth') {
       return NextResponse.next();
     }
 
