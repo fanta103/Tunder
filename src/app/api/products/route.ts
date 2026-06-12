@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { revalidatePath } from 'next/cache';
 
 export async function GET(request: NextRequest) {
   try {
@@ -79,6 +80,10 @@ export async function POST(request: NextRequest) {
     if (typeof cat !== 'string' || cat.length > 50) {
       return NextResponse.json({ error: 'cat must be 50 characters or less' }, { status: 400 });
     }
+
+    // Normalize category ID to lowercase to match category-seo.ts mapping
+    const normalizedCat = cat.toLowerCase().replace(/[^a-z0-9]/g, '');
+
     const priceNum = Math.round(parseFloat(String(price)) * 100) / 100;
     if (isNaN(priceNum) || priceNum < 0 || priceNum > 100000) {
       return NextResponse.json({ error: 'price must be between 0 and 100000' }, { status: 400 });
@@ -109,7 +114,7 @@ export async function POST(request: NextRequest) {
         name,
         nameAr: nameAr || null,
         slug: finalSlug,
-        cat,
+        cat: normalizedCat,
         price: priceNum,
         originalPrice: originalPrice ? Math.round(parseFloat(String(originalPrice)) * 100) / 100 : null,
         img: img || '',
@@ -126,6 +131,15 @@ export async function POST(request: NextRequest) {
         media: true,
       },
     });
+
+    // Invalidate cached pages so the new product appears immediately
+    try {
+      revalidatePath('/');
+      revalidatePath(`/products/${product.slug}`);
+      const { getCategorySEOById } = await import('@/lib/category-seo');
+      const seo = getCategorySEOById(product.cat);
+      if (seo) revalidatePath(`/categories/${seo.slug}`);
+    } catch {}
 
     return NextResponse.json(product, { status: 201 });
   } catch (error: unknown) {
