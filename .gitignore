@@ -66,4 +66,5 @@ server.log
 # Dev destination file
 /destination_site.json
 # Caddyfile (local dev proxy)
-/Caddyfile
+/Caddyfiletool-results/
+tool-results/
