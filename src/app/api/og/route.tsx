@@ -1,5 +1,4 @@
 import { ImageResponse } from 'next/og';
-import { db } from '@/lib/db';
 
 export const runtime = 'edge';
 
@@ -22,12 +21,17 @@ export async function GET(request: Request) {
   }
 
   try {
-    const product = await db.product.findUnique({
-      where: { slug },
-      select: { name: true, price: true, img: true, cat: true, originalPrice: true, badge: true },
+    // Fetch product data from the Node.js API route instead of importing Prisma directly.
+    // Prisma Client is ~1.7 MB which exceeds Vercel's 1 MB Edge Function size limit.
+    const baseUrl = process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+
+    const res = await fetch(`${baseUrl}/api/products/slug/${encodeURIComponent(slug)}`, {
+      headers: { 'Content-Type': 'application/json' },
     });
 
-    if (!product) {
+    if (!res.ok) {
       return new ImageResponse(
         (
           <div style={{ display: 'flex', background: '#0a0a0f', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}>
@@ -38,8 +42,10 @@ export async function GET(request: Request) {
       );
     }
 
+    const product = await res.json();
+
     const hasDiscount = product.originalPrice && product.originalPrice > product.price;
-    const discountPct = hasDiscount ? Math.round(((product.originalPrice! - product.price) / product.originalPrice!) * 100) : 0;
+    const discountPct = hasDiscount ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) : 0;
 
     return new ImageResponse(
       (
