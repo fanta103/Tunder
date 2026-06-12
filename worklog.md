@@ -221,3 +221,31 @@ Stage Summary:
 - Top critical: hardcoded admin password, price manipulation, non-httpOnly cookie, no server-side stock validation
 - Top SEO: broken Arabic i18n, raw img tags, GA4 revenue data off by 100x
 - Report saved to /home/z/my-project/download/Thunder3D_Audit_Report.pdf
+---
+Task ID: media-persistence-fix
+Agent: Super Z (main)
+Task: Fix media/comment persistence — pictures, videos, and comments added via admin disappear after page refresh
+
+Work Log:
+- Investigated root cause of media/comments disappearing after refresh
+- Found 3 critical bugs:
+  1. Missing /api/upload route — admin fetches Cloudinary config from /api/upload but route didn't exist. uploadConfig stayed null, ALL file uploads failed silently
+  2. No revalidatePath() after review creation — comments saved to DB but ISR cache not invalidated, disappeared on refresh
+  3. Destructive PUT pattern in /api/products/[id] — deleted ALL colors+media then recreated only what client sent. Failed uploads meant data loss
+- Created /api/upload route with GET (Cloudinary config), POST (server-side upload), DELETE (Cloudinary file removal)
+- Added revalidatePath() to /api/reviews POST after review creation
+- Replaced destructive delete-then-recreate with smart diff in /api/products/[id] PUT — only deletes items not in payload, upserts rest, skips empty URLs
+- Added id fields to admin dashboard ProductFormData type and handleEditProduct/handleStockChange mappings
+- Added CLOUDINARY_CLOUD_NAME and CLOUDINARY_UPLOAD_PRESET to .env
+- Restored revalidatePath() and cat normalization removed by audit commit in products/reorder, stock/products/[id]
+- Fixed OG type 'product' -> 'website' (SEO-12)
+- Merged remote audit fixes with local persistence fixes
+- Build passes, deployed to Vercel
+
+Stage Summary:
+- /api/upload route created — Cloudinary direct uploads now work
+- Smart diff prevents accidental media/color loss on product edits
+- Reviews appear immediately after posting (cache invalidation)
+- Category ID normalization restored across all CRUD routes
+- User MUST set CLOUDINARY_CLOUD_NAME and CLOUDINARY_UPLOAD_PRESET on Vercel environment variables
+- User MUST create unsigned upload preset in Cloudinary dashboard named 'thunder3d_unsigned'
