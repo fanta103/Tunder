@@ -61,8 +61,10 @@ export default async function CategoryPage({ params }: PageProps) {
   if (!catId || !seo) notFound();
 
   // Fetch products in this category from DB
+  // Use case-insensitive match to handle DB inconsistencies (e.g. "Speciale" vs "speciale")
   let products: any[] = [];
   try {
+    // First try exact match
     products = await db.product.findMany({
       where: { cat: catId },
       select: {
@@ -70,9 +72,40 @@ export default async function CategoryPage({ params }: PageProps) {
         originalPrice: true, img: true, badge: true, badgeAr: true, stock: true,
         colors: { orderBy: { id: 'asc' } },
       },
-      orderBy: [{ order: 'asc' }, { id: 'asc' }],
+      orderBy: [{ order: 'asc' }, { id: 'desc' }],
     });
-  } catch {}
+
+    // If no products found, try case-insensitive match using raw query
+    if (products.length === 0) {
+      const rawProducts = await db.$queryRaw<
+        { id: number; name: string; name_ar: string | null; slug: string; cat: string; price: number; original_price: number | null; img: string; badge: string | null; badge_ar: string | null; stock: number }[]
+      >`SELECT id, name, name_ar, slug, cat, price, original_price, img, badge, badge_ar, stock FROM products WHERE LOWER(cat) = LOWER(${catId}) ORDER BY "order" ASC, id DESC`;
+      
+      if (rawProducts.length > 0) {
+        // Fetch colors for these products
+        const productIds = rawProducts.map(p => p.id);
+        const colors = await db.productColor.findMany({
+          where: { productId: { in: productIds } },
+          orderBy: { id: 'asc' },
+        });
+        const colorsByProduct = new Map<number, typeof colors>();
+        colors.forEach(c => {
+          if (!colorsByProduct.has(c.productId)) colorsByProduct.set(c.productId, []);
+          colorsByProduct.get(c.productId)!.push(c);
+        });
+
+        products = rawProducts.map(p => ({
+          ...p,
+          nameAr: p.name_ar,
+          originalPrice: p.original_price,
+          badgeAr: p.badge_ar,
+          colors: colorsByProduct.get(p.id) || [],
+        }));
+      }
+    }
+  } catch {
+    // Silently fail — products will be empty
+  }
 
   // ItemList JSON-LD for category page (product carousel in SERPs)
   const itemListJsonLd = {

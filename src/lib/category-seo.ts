@@ -162,7 +162,11 @@ export function getCategoryIdBySlug(slug: string): string | undefined {
   return entry?.id;
 }
 
-// Get SEO data from category ID
+// Get SEO data from category ID (case-insensitive to handle DB inconsistencies like "Speciale" vs "speciale")
 export function getCategorySEOById(id: string): CategorySEO | undefined {
-  return categorySEOMap[id];
+  // Try exact match first
+  if (categorySEOMap[id]) return categorySEOMap[id];
+  // Fallback: case-insensitive match
+  const lowerId = id.toLowerCase();
+  return Object.values(categorySEOMap).find(c => c.id.toLowerCase() === lowerId);
 }
