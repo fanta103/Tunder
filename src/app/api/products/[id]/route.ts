@@ -64,12 +64,85 @@ export async function PUT(
     const normalizedCat = cat ? cat.toLowerCase().replace(/[^a-z0-9]/g, '') : undefined;
 
     // Update product atomically inside a transaction
+    // Smart diffing: only delete colors/media that are NOT in the payload,
+    // then upsert the rest. This prevents accidental data loss.
     const product = await db.$transaction(async (tx) => {
-      // Delete existing colors and media within transaction
-      await tx.productColor.deleteMany({ where: { productId: numericId } });
-      await tx.productMedia.deleteMany({ where: { productId: numericId } });
+      // --- Colors: smart diff ---
+      const existingColors = await tx.productColor.findMany({ where: { productId: numericId } });
+      const colorIdsInPayload = new Set(
+        (colors || []).filter((c: Record<string, unknown> & { id?: number }) => c.id).map((c: Record<string, unknown> & { id?: number }) => c.id)
+      );
+      // Delete colors that are no longer in the payload
+      const colorIdsToDelete = existingColors
+        .filter(c => !colorIdsInPayload.has(c.id))
+        .map(c => c.id);
+      if (colorIdsToDelete.length > 0) {
+        await tx.productColor.deleteMany({ where: { id: { in: colorIdsToDelete } } });
+      }
+      // Upsert colors from payload
+      for (const color of (colors || [])) {
+        if (color.id) {
+          await tx.productColor.update({
+            where: { id: color.id },
+            data: {
+              colorId: color.colorId,
+              name: color.name,
+              nameAr: color.nameAr || null,
+              img: color.img,
+            },
+          });
+        } else {
+          await tx.productColor.create({
+            data: {
+              productId: numericId,
+              colorId: color.colorId,
+              name: color.name,
+              nameAr: color.nameAr || null,
+              img: color.img,
+            },
+          });
+        }
+      }
 
-      // Update product with new data
+      // --- Media: smart diff ---
+      const existingMedia = await tx.productMedia.findMany({ where: { productId: numericId } });
+      const mediaIdsInPayload = new Set(
+        (media || []).filter((m: Record<string, unknown> & { id?: number }) => m.id).map((m: Record<string, unknown> & { id?: number }) => m.id)
+      );
+      // Delete media items that are no longer in the payload
+      const mediaIdsToDelete = existingMedia
+        .filter(m => !mediaIdsInPayload.has(m.id))
+        .map(m => m.id);
+      if (mediaIdsToDelete.length > 0) {
+        await tx.productMedia.deleteMany({ where: { id: { in: mediaIdsToDelete } } });
+      }
+      // Upsert media from payload — skip items with empty URLs (failed uploads)
+      for (const item of (media || [])) {
+        // Skip media items with empty URL (failed upload)
+        if (!item.url || item.url.trim() === '') continue;
+
+        if (item.id) {
+          await tx.productMedia.update({
+            where: { id: item.id },
+            data: {
+              type: item.type,
+              url: item.url,
+              order: item.order ?? 0,
+            },
+          });
+        } else {
+          await tx.productMedia.create({
+            data: {
+              productId: numericId,
+              type: item.type,
+              url: item.url,
+              order: item.order ?? 0,
+            },
+          });
+        }
+      }
+
+      // Update product fields (not colors/media — handled above)
       return tx.product.update({
         where: { id: numericId },
         data: {
@@ -85,12 +158,10 @@ export async function PUT(
           desc,
           descAr: descAr || null,
           stock: parseInt(String(stock)) || 10,
-          colors: colors?.length > 0 ? { create: colors } : undefined,
-          media: media?.length > 0 ? { create: media } : undefined,
         },
         include: {
-          colors: true,
-          media: true,
+          colors: { orderBy: { id: 'asc' } },
+          media: { orderBy: { order: 'asc' } },
         },
       });
     });
