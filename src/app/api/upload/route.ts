@@ -1,33 +1,39 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+// Cloudinary cloud name: support both the existing NEXT_PUBLIC_ var and a server-only var
+function getCloudName(): string | undefined {
+  return process.env.CLOUDINARY_CLOUD_NAME || process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+}
+
+const UPLOAD_PRESET = 'thunder3d_unsigned';
+
 // GET /api/upload — Returns Cloudinary configuration for client-side direct upload
 export async function GET() {
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
-  const uploadPreset = process.env.CLOUDINARY_UPLOAD_PRESET || 'thunder3d_unsigned';
+  const cloudName = getCloudName();
 
   if (!cloudName) {
     return NextResponse.json(
-      { error: 'CLOUDINARY_CLOUD_NAME is not configured' },
+      { error: 'Cloudinary cloud name is not configured' },
       { status: 500 }
     );
   }
 
   return NextResponse.json({
     cloudName,
-    uploadPreset,
+    uploadPreset: UPLOAD_PRESET,
   });
 }
 
 // POST /api/upload — Server-side upload to Cloudinary (fallback / for server use)
 export async function POST(request: NextRequest) {
   try {
-    const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+    const cloudName = getCloudName();
     const apiKey = process.env.CLOUDINARY_API_KEY;
     const apiSecret = process.env.CLOUDINARY_API_SECRET;
 
-    if (!cloudName || !apiKey || !apiSecret) {
+    if (!cloudName) {
       return NextResponse.json(
-        { error: 'Cloudinary credentials not configured' },
+        { error: 'Cloudinary cloud name is not configured' },
         { status: 500 }
       );
     }
@@ -55,7 +61,7 @@ export async function POST(request: NextRequest) {
     // Upload to Cloudinary using unsigned upload preset (server-side proxy)
     const cloudinaryForm = new FormData();
     cloudinaryForm.append('file', file);
-    cloudinaryForm.append('upload_preset', process.env.CLOUDINARY_UPLOAD_PRESET || 'thunder3d_unsigned');
+    cloudinaryForm.append('upload_preset', UPLOAD_PRESET);
     cloudinaryForm.append('folder', folder);
 
     const cloudinaryUrl = `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`;
@@ -90,13 +96,13 @@ export async function POST(request: NextRequest) {
 // DELETE /api/upload — Delete a file from Cloudinary by publicId
 export async function DELETE(request: NextRequest) {
   try {
-    const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+    const cloudName = getCloudName();
     const apiKey = process.env.CLOUDINARY_API_KEY;
     const apiSecret = process.env.CLOUDINARY_API_SECRET;
 
     if (!cloudName || !apiKey || !apiSecret) {
       return NextResponse.json(
-        { error: 'Cloudinary credentials not configured' },
+        { error: 'Cloudinary credentials not configured for delete operations' },
         { status: 500 }
       );
     }
