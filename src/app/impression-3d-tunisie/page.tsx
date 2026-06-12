@@ -1,13 +1,14 @@
 import { Metadata } from 'next';
 import { db } from '@/lib/db';
 import Link from 'next/link';
+import Image from 'next/image';
 import { categorySEOMap } from '@/lib/category-seo';
 import { FAQJsonLd } from '@/components/thunder/json-ld';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://thunder3d.vercel.app';
 
 export const metadata: Metadata = {
-  title: 'Impression 3D Tunisie — Boutique N°1 Produits 3D',
+  title: 'Service Impression 3D sur Mesure Tunisie — Devis Gratuit | Thunder 3D',
   description: 'Impression 3D Tunisie — Thunder 3D, la boutique N°1 de produits imprimés en 3D en Tunisie. Porte-clés flexibles, décoration 3D, fidgets anti-stress, figurines anime et pièces personnalisées. Livraison rapide partout en Tunisie. Paiement à la livraison.',
   keywords: [
     'impression 3D Tunisie', 'impression 3d pas cher Tunisie', 'service impression 3d Tunisie',
@@ -161,7 +162,7 @@ export default async function Impression3DTunisiePage() {
               {featuredProducts.map(product => (
                 <Link key={product.id} href={`/products/${product.slug}`} className="group rounded-xl border border-border bg-card overflow-hidden hover:border-thunder-accent/40 transition-all">
                   <div className="aspect-square bg-muted/30">
-                    <img src={product.img} alt={`${product.name} — Impression 3D Tunisie`} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
+                    <Image src={product.img} alt={`${product.name} — Impression 3D Tunisie`} width={400} height={400} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" style={{ width: '100%', height: 'auto' }} />
                   </div>
                   <div className="p-2 sm:p-3">
                     <h3 className="text-xs sm:text-sm font-medium text-foreground line-clamp-2 group-hover:text-thunder-accent transition-colors">{product.name}</h3>

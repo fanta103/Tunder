@@ -68,3 +68,5 @@ server.log
 # Caddyfile (local dev proxy)
 /Caddyfiletool-results/
 tool-results/
+generate_audit.py
+download/Thunder3D_Audit_Report.pdf

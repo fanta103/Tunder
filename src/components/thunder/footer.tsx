@@ -2,6 +2,7 @@
 
 import { Zap, Mail, Phone, Truck, Facebook, Instagram } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useSiteData } from '@/lib/use-data';
 import { useI18n } from '@/lib/i18n';
 import { getCategorySEOById } from '@/lib/category-seo';
@@ -21,7 +22,7 @@ export function Footer() {
           {/* Brand */}
           <div className="space-y-2 sm:space-y-3">
             <div className="flex items-center gap-2">
-              <img src="/logo.png" alt="Thunder 3D" className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg" />
+              <Image src="/logo.png" alt="Thunder 3D" width={36} height={36} priority className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg" />
               <Link href="/" className="text-base sm:text-lg font-bold text-thunder-accent hover:underline">
                 Thunder 3D
               </Link>

@@ -22,9 +22,8 @@ export async function generateStaticParams() {
   }
 }
 
-// Revalidate product pages every 60 seconds (ISR) — price changes appear within 1 minute
-// Admin updates also trigger immediate revalidation via revalidatePath()
-export const revalidate = 60;
+// Revalidate product pages every 5 minutes (ISR) — keeps SEO fresh without full rebuild
+export const revalidate = 300;
 
 // Generate metadata for each product page (SEO critical)
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -63,6 +62,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       ],
       alternates: {
         canonical: `${SITE_URL}/products/${slug}`,
+        languages: {
+          fr: `${SITE_URL}/products/${slug}`,
+          ar: `${SITE_URL}/products/${slug}?lang=ar`,
+        },
       },
       openGraph: {
         title: `${product.name} — Impression 3D Tunisie`,
@@ -129,13 +132,6 @@ function getProductJsonLd(
         '@type': 'Organization',
         name: 'Thunder 3D',
       },
-      ...(originalPrice && {
-        priceSpecification: {
-          '@type': 'PriceSpecification',
-          price: originalPrice,
-          priceCurrency: 'TND',
-        },
-      }),
     },
   };
 }
@@ -176,6 +172,7 @@ export default async function ProductPage({ params }: PageProps) {
   
   let product;
   try {
+    // TODO: Use React cache() or fetchCache to deduplicate this query with generateMetadata (QAL-13)
     product = await db.product.findUnique({
       where: { slug },
       include: {

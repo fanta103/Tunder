@@ -33,6 +33,12 @@ const GMAIL_USER = process.env.GMAIL_USER || 'zitounalab1997@gmail.com';
 const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD || '';
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 const BREVO_API_KEY = process.env.BREVO_API_KEY || '';
+
+// Validate at least one email service is configured
+if (!RESEND_API_KEY && !BREVO_API_KEY && !GMAIL_APP_PASSWORD) {
+  console.warn('[Email] WARNING: No email service configured. Set RESEND_API_KEY, BREVO_API_KEY, or GMAIL_APP_PASSWORD.');
+}
+
 const SHOP_EMAIL = 'zitounalab1997@gmail.com';
 
 // ============================================================
@@ -254,6 +260,52 @@ export async function POST(request: NextRequest) {
 
     if (totalNum < subtotalNum) {
       return NextResponse.json({ error: 'Le total ne peut pas être inférieur au sous-total' }, { status: 400 });
+    }
+
+    // Server-side price verification — prevent price manipulation
+    const productIds = items.map((item: any) => item.id).filter((id: any) => id != null);
+    if (productIds.length > 0) {
+      const dbProducts = await db.product.findMany({
+        where: { id: { in: productIds } },
+        select: { id: true, price: true, stock: true },
+      });
+      const priceMap = new Map(dbProducts.map(p => [p.id, p.price]));
+      const stockMap = new Map(dbProducts.map(p => [p.id, p.stock]));
+
+      let calculatedSubtotal = 0;
+      for (const item of items) {
+        if (item.id != null) {
+          const realPrice = priceMap.get(item.id);
+          if (realPrice !== undefined && item.price !== realPrice) {
+            return NextResponse.json({ error: 'Price mismatch detected. Please refresh and try again.' }, { status: 400 });
+          }
+          const availableStock = stockMap.get(item.id);
+          if (availableStock !== undefined && availableStock < item.quantity) {
+            return NextResponse.json({ error: `Stock insuffisant pour ${item.name || 'produit'}` }, { status: 400 });
+          }
+          calculatedSubtotal += (realPrice || item.price) * item.quantity;
+        } else {
+          calculatedSubtotal += item.price * item.quantity;
+        }
+      }
+
+      if (Math.abs(calculatedSubtotal - subtotalNum) > 1) {
+        return NextResponse.json({ error: 'Erreur de calcul du sous-total. Veuillez rafraîchir la page.' }, { status: 400 });
+      }
+      const calculatedTotal = calculatedSubtotal + deliveryFeeNum;
+      if (Math.abs(calculatedTotal - totalNum) > 1) {
+        return NextResponse.json({ error: 'Erreur de calcul du total. Veuillez rafraîchir la page.' }, { status: 400 });
+      }
+
+      // Decrement stock atomically
+      for (const item of items) {
+        if (item.id != null && item.quantity > 0) {
+          await db.product.update({
+            where: { id: item.id },
+            data: { stock: { decrement: item.quantity } },
+          });
+        }
+      }
     }
 
     const settings = await db.siteSetting.findUnique({ where: { id: 1 } });

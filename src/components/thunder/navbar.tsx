@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Zap, Search, ShoppingCart, Menu, X, Settings, Home, KeyRound, Gift, Paintbrush, Cpu, PenTool, Phone, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,8 +23,8 @@ const navItemConfig = [
   { id: 'homedecor', labelKey: 'nav.homedecor', icon: Paintbrush, href: '/categories/decoration-3d' },
   { id: 'gadgets', labelKey: 'nav.gadgets', icon: Cpu, href: '/categories/gadgets-fidgets' },
   { id: 'custom3d', labelKey: 'nav.custom3d', icon: PenTool, href: '/categories/piece-personnalisee' },
-  { id: 'Speciale', labelKey: 'nav.speciale', icon: Gift, href: '/categories/editions-speciales' },
-  { id: 'Anime', labelKey: 'nav.anime', icon: Star, href: '/categories/figurines-anime-manga' },
+  { id: 'speciale', labelKey: 'nav.speciale', icon: Gift, href: '/categories/editions-speciales' },
+  { id: 'anime', labelKey: 'nav.anime', icon: Star, href: '/categories/figurines-anime-manga' },
   { id: 'contact', labelKey: 'nav.contact', icon: Phone, href: '#contact' },
 ];
 
@@ -95,7 +96,7 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
 
         {/* Logo */}
         <Link href="/" className="flex items-center gap-1.5 sm:gap-2 mr-2 sm:mr-3 shrink-0" onClick={onHomeClick}>
-          <img src="/logo.png" alt="Thunder 3D" className="h-9 w-9 sm:h-11 sm:w-11 lg:h-12 lg:w-12 rounded-lg" />
+          <Image src="/logo.png" alt="Thunder 3D" width={36} height={36} priority className="h-9 w-9 sm:h-11 sm:w-11 lg:h-12 lg:w-12 rounded-lg" />
           <span className="text-xl sm:text-2xl lg:text-3xl font-extrabold hidden sm:block tracking-tight">
             <span className="text-thunder-accent">Thunder</span>
             <span className="text-foreground">3D</span>

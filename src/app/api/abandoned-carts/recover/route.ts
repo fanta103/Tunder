@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 
 // Brevo API key for sending emails
 const BREVO_API_KEY = process.env.BREVO_API_KEY || '';
-const GMAIL_USER = process.env.GMAIL_USER || 'zitounalab1997@gmail.com';
+const GMAIL_USER = process.env.GMAIL_USER || process.env.GMAIL_USER_FALLBACK || 'zitounalab1997@gmail.com';
 
 function sanitizeHtml(input: string): string {
   return input

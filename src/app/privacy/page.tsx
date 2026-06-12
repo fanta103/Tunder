@@ -12,6 +12,8 @@ export const metadata: Metadata = {
 };
 
 export default function PrivacyPage() {
+  const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'thunder3d.vercel.app';
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <nav className="mx-auto max-w-4xl px-3 sm:px-4 pt-20 pb-2" aria-label="Fil d'Ariane">
@@ -31,7 +33,7 @@ export default function PrivacyPage() {
             <p>
               Thunder 3D (&quot;nous&quot;, &quot;notre&quot;) s&apos;engage à protéger la vie privée de ses clients et visiteurs.
               Cette politique de confidentialité explique comment nous collectons, utilisons, conservons et protégeons
-              vos données personnelles lorsque vous utilisez notre site web thunder3d.vercel.app et nos services
+              vos données personnelles lorsque vous utilisez notre site web {SITE_URL} et nos services
               d&apos;impression 3D en Tunisie.
             </p>
           </section>

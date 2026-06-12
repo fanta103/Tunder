@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { revalidatePath } from 'next/cache';
 
 export async function PUT(
   request: NextRequest,
@@ -25,18 +24,6 @@ export async function PUT(
       data: { stock },
       select: { id: true, name: true, stock: true },
     });
-
-    // Invalidate cached pages so stock changes appear immediately
-    try {
-      revalidatePath('/');
-      const fullProduct = await db.product.findUnique({ where: { id: numericId }, select: { slug: true, cat: true } });
-      if (fullProduct?.slug) revalidatePath(`/products/${fullProduct.slug}`);
-      if (fullProduct?.cat) {
-        const { getCategorySEOById } = await import('@/lib/category-seo');
-        const seo = getCategorySEOById(fullProduct.cat);
-        if (seo) revalidatePath(`/categories/${seo.slug}`);
-      }
-    } catch {}
 
     return NextResponse.json(product);
   } catch (error) {

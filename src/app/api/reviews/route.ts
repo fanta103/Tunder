@@ -58,7 +58,13 @@ export async function POST(request: NextRequest) {
     }
 
     // Sanitize input — strip HTML tags to prevent stored XSS
-    const sanitize = (str: string) => str.replace(/<[^>]*>/g, '').trim();
+    const sanitize = (str: string) => str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;')
+      .trim();
 
     const review = await db.productReview.create({
       data: {

@@ -5,6 +5,7 @@ import { getCategorySEOById, getAllCategorySlugs, getCategoryIdBySlug, categoryS
 import { getOptimizedImageUrl, isCloudinaryUrl } from '@/lib/cloudinary';
 import Link from 'next/link';
 import Image from 'next/image';
+import { Footer } from '@/components/thunder/footer';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://thunder3d.vercel.app';
 
@@ -34,6 +35,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     keywords: seo.keywords,
     alternates: {
       canonical: `${SITE_URL}/categories/${slug}`,
+      languages: {
+        fr: `${SITE_URL}/categories/${slug}`,
+        ar: `${SITE_URL}/categories/${slug}?lang=ar`,
+      },
     },
     openGraph: {
       title: seo.metaTitle,
@@ -61,10 +66,8 @@ export default async function CategoryPage({ params }: PageProps) {
   if (!catId || !seo) notFound();
 
   // Fetch products in this category from DB
-  // Use case-insensitive match to handle DB inconsistencies (e.g. "Speciale" vs "speciale")
   let products: any[] = [];
   try {
-    // First try exact match
     products = await db.product.findMany({
       where: { cat: catId },
       select: {
@@ -72,40 +75,9 @@ export default async function CategoryPage({ params }: PageProps) {
         originalPrice: true, img: true, badge: true, badgeAr: true, stock: true,
         colors: { orderBy: { id: 'asc' } },
       },
-      orderBy: [{ order: 'asc' }, { id: 'desc' }],
+      orderBy: [{ order: 'asc' }, { id: 'asc' }],
     });
-
-    // If no products found, try case-insensitive match using raw query
-    if (products.length === 0) {
-      const rawProducts = await db.$queryRaw<
-        { id: number; name: string; name_ar: string | null; slug: string; cat: string; price: number; original_price: number | null; img: string; badge: string | null; badge_ar: string | null; stock: number }[]
-      >`SELECT id, name, name_ar, slug, cat, price, original_price, img, badge, badge_ar, stock FROM products WHERE LOWER(cat) = LOWER(${catId}) ORDER BY "order" ASC, id DESC`;
-      
-      if (rawProducts.length > 0) {
-        // Fetch colors for these products
-        const productIds = rawProducts.map(p => p.id);
-        const colors = await db.productColor.findMany({
-          where: { productId: { in: productIds } },
-          orderBy: { id: 'asc' },
-        });
-        const colorsByProduct = new Map<number, typeof colors>();
-        colors.forEach(c => {
-          if (!colorsByProduct.has(c.productId)) colorsByProduct.set(c.productId, []);
-          colorsByProduct.get(c.productId)!.push(c);
-        });
-
-        products = rawProducts.map(p => ({
-          ...p,
-          nameAr: p.name_ar,
-          originalPrice: p.original_price,
-          badgeAr: p.badge_ar,
-          colors: colorsByProduct.get(p.id) || [],
-        }));
-      }
-    }
-  } catch {
-    // Silently fail — products will be empty
-  }
+  } catch {}
 
   // ItemList JSON-LD for category page (product carousel in SERPs)
   const itemListJsonLd = {
@@ -243,11 +215,7 @@ export default async function CategoryPage({ params }: PageProps) {
         </nav>
 
         {/* Footer */}
-        <footer className="border-t border-border bg-card/50 py-4">
-          <div className="mx-auto max-w-7xl px-3 sm:px-4 text-center text-xs text-thunder-dimmed">
-            © {new Date().getFullYear()} Thunder 3D — Impression 3D Tunisie
-          </div>
-        </footer>
+        <Footer />
       </div>
     </>
   );

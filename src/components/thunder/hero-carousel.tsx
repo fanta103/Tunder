@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -26,13 +26,14 @@ interface HeroCarouselProps {
 // Custom images for specific categories in the carousel
 const CAROUSEL_CUSTOM_IMAGES: Record<string, string> = {
   keychain: 'https://res.cloudinary.com/dlphlsof9/image/upload/v1780361629/thunder3d/carousel/vwnaez8mzfzxdiwfx5iq.png',
-  Speciale: 'https://res.cloudinary.com/dlphlsof9/image/upload/v1780361630/thunder3d/carousel/x6iu2igctbgdx1xz9oja.jpg',
+  speciale: 'https://res.cloudinary.com/dlphlsof9/image/upload/v1780361630/thunder3d/carousel/x6iu2igctbgdx1xz9oja.jpg',
   homedecor: 'https://res.cloudinary.com/dlphlsof9/image/upload/v1780361632/thunder3d/carousel/utajjetouryeodkc0kkb.png',
 };
 
 export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   const { categories, products, settings, isProductsLoading } = useSiteData();
   const [current, setCurrent] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
   const { setSelectedCategory } = useStore();
   const { t } = useI18n();
   const tDb = useTDb();
@@ -79,10 +80,10 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   const prev = useCallback(() => goTo(current - 1), [current, goTo]);
 
   useEffect(() => {
-    if (total === 0) return;
+    if (total === 0 || isPaused) return;
     const timer = setInterval(next, 10000);
     return () => clearInterval(timer);
-  }, [next, total]);
+  }, [next, total, isPaused]);
 
   // Get the SEO slug for a category
   const getCategoryHref = (catId: string): string => {
@@ -106,7 +107,20 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   if (total === 0) return null;
 
   return (
-    <div className="relative w-full overflow-hidden aspect-[16/5] sm:aspect-[16/4.5] lg:aspect-[21/5]">
+    <div
+      className="relative w-full overflow-hidden aspect-[16/5] sm:aspect-[16/4.5] lg:aspect-[21/5]"
+      onFocus={() => setIsPaused(true)}
+      onBlur={() => setIsPaused(false)}
+    >
+      {/* Pause/Play button for accessibility */}
+      <button
+        onClick={() => setIsPaused(!isPaused)}
+        className="absolute top-2 right-2 z-10 h-8 w-8 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center text-xs"
+        aria-label={isPaused ? 'Reprendre le défilement' : 'Pause le défilement'}
+      >
+        {isPaused ? '▶' : '⏸'}
+      </button>
+
       {/* Current slide — <Link> for SEO crawlability */}
       <Link
         key={current}

@@ -4,6 +4,10 @@
  * Resets automatically after the window expires.
  */
 
+// NOTE: This rate limiter uses in-memory storage. In serverless environments (Vercel),
+// each function invocation may have its own memory, making limits per-instance.
+// For production, consider upgrading to Upstash Redis or Vercel KV.
+
 interface RateLimitEntry {
   count: number;
   resetAt: number;

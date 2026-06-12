@@ -16,7 +16,7 @@ export function OrganizationJsonLd() {
     },
     contactPoint: {
       '@type': 'ContactPoint',
-      telephone: '+216-50-036-264',
+      telephone: '+21650036264',
       contactType: 'customer service',
       availableLanguage: ['French', 'Arabic'],
       areaServed: {
@@ -68,7 +68,7 @@ export function LocalBusinessJsonLd() {
         closes: '20:00',
       },
     ],
-    priceRange: '$$',
+    priceRange: '5-50 TND',
     currenciesAccepted: 'TND',
     paymentAccepted: 'Cash',
     areaServed: {
@@ -93,14 +93,6 @@ export function WebSiteJsonLd() {
     '@type': 'WebSite',
     name: 'Thunder 3D — Impression 3D Tunisie',
     url: SITE_URL,
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: {
-        '@type': 'EntryPoint',
-        urlTemplate: `${SITE_URL}/?q={search_term_string}`,
-      },
-      'query-input': 'required name=search_term_string',
-    },
   };
 
   return (

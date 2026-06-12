@@ -68,10 +68,9 @@ export function ProductGrid() {
   const filtered = useMemo(() => {
     let result = [...products];
 
-    // Category filter (case-insensitive to handle DB inconsistencies like "Speciale" vs "speciale")
+    // Category filter
     if (selectedCategory !== 'all') {
-      const lowerCat = selectedCategory.toLowerCase();
-      result = result.filter((p) => p.cat.toLowerCase() === lowerCat);
+      result = result.filter((p) => p.cat === selectedCategory);
     }
 
     // Search filter

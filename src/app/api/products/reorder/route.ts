@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { revalidatePath } from 'next/cache';
 
 // POST /api/products/reorder — Save product order for a category
 // Body: { orders: [{ id: number, order: number }] }
@@ -67,9 +66,6 @@ export async function POST(request: NextRequest) {
         })
       )
     );
-
-    // Invalidate all cached pages since order affects product display
-    revalidatePath('/');
 
     return NextResponse.json({ success: true, updated: orders.length });
   } catch (error) {

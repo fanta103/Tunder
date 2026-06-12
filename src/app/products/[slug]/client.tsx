@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { useStore } from '@/lib/store';
+import { trackViewContent } from '@/lib/tracking';
 import { toast } from 'sonner';
 import { useI18n, useTDb } from '@/lib/i18n';
 import { getProductModalUrl, getThumbnailUrl, isCloudinaryUrl } from '@/lib/cloudinary';
@@ -76,6 +77,18 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
   );
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
+
+  // Fire ViewContent analytics event on mount
+  useEffect(() => {
+    if (product?.id) {
+      trackViewContent({
+        id: product.id,
+        name: product.name,
+        price: product.price,
+        category: product.cat,
+      });
+    }
+  }, [product?.id]);
 
   // Reviews state
   const [reviews, setReviews] = useState<ProductReviewDB[]>(product.reviews ?? []);
@@ -181,12 +194,14 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-7xl px-3 sm:px-4 pt-20 pb-12">
         {/* Breadcrumb */}
-        <nav className="flex items-center gap-2 text-sm text-thunder-dimmed mb-4 sm:mb-6" aria-label="Breadcrumb">
-          <Link href="/" className="hover:text-thunder-accent transition-colors">{t('nav.home')}</Link>
-          <span>/</span>
-          <Link href={`/categories/${getCategorySEOById(product.cat)?.slug || product.cat}`} className="hover:text-thunder-accent transition-colors">{product.cat}</Link>
-          <span>/</span>
-          <span className="text-foreground font-medium truncate">{product.name}</span>
+        <nav aria-label="Breadcrumb">
+          <ol className="flex items-center gap-2 text-sm text-muted-foreground">
+            <li><Link href="/" className="hover:text-thunder-accent transition-colors">{t('nav.home')}</Link></li>
+            <li>/</li>
+            <li><Link href={`/categories/${getCategorySEOById(product.cat)?.slug || product.cat}`} className="hover:text-thunder-accent transition-colors">{product.cat}</Link></li>
+            <li>/</li>
+            <li aria-current="page" className="text-foreground font-medium truncate">{product.name}</li>
+          </ol>
         </nav>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-10">

@@ -29,9 +29,7 @@ export function Sidebar() {
 
   const getCategoryCount = (catId: string) => {
     if (catId === 'all') return products.length;
-    // Case-insensitive match to handle DB inconsistencies like "Speciale" vs "speciale"
-    const lowerCat = catId.toLowerCase();
-    return products.filter((p) => p.cat.toLowerCase() === lowerCat).length;
+    return products.filter((p) => p.cat === catId).length;
   };
 
   if (isProductsLoading) {
@@ -54,7 +52,7 @@ export function Sidebar() {
       </h3>
       {categories.map((cat) => {
         const Icon = iconMap[cat.icon] || LayoutGrid;
-        const isActive = selectedCategory.toLowerCase() === cat.id.toLowerCase();
+        const isActive = selectedCategory === cat.id;
         const count = getCategoryCount(cat.id);
         return (
           <Link

@@ -9,13 +9,11 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: 'Googlebot',
         allow: '/',
         disallow: ['/api/', '/admin'],
-        crawlDelay: 0,
       },
       {
         userAgent: '*',
         allow: '/',
         disallow: ['/api/', '/admin'],
-        crawlDelay: 1,
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

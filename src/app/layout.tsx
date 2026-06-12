@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { Providers } from "@/components/providers";
 import { OrganizationJsonLd, WebSiteJsonLd, LocalBusinessJsonLd } from "@/components/thunder/json-ld";
 import { TrackingScripts } from "@/components/thunder/tracking-scripts";
+import { cookies } from 'next/headers';
 import "./globals.css";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://thunder3d.vercel.app';
@@ -88,13 +89,17 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const cookieStore = await cookies();
+  const locale = cookieStore.get('lang')?.value || 'fr';
+  const dir = locale === 'ar' ? 'rtl' : 'ltr';
+
   return (
-    <html lang="fr" dir="ltr" suppressHydrationWarning className={inter.variable}>
+    <html lang={locale} dir={dir} suppressHydrationWarning className={inter.variable}>
       <head>
         {/* Preconnect to Cloudinary for faster image loading */}
         <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
@@ -122,8 +127,11 @@ export default function RootLayout({
             attribute="class"
             defaultTheme="dark"
             enableSystem={false}
-            disableTransitionOnChange={false}
+            disableTransitionOnChange={true}
           >
+            <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:bg-white focus:text-black focus:px-4 focus:py-2 focus:rounded focus:shadow-lg">
+              Skip to content
+            </a>
             {children}
             <Toaster position="bottom-center" richColors />
           </ThemeProvider>
