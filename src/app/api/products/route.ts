@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { revalidatePath } from 'next/cache';
 
 export async function GET(request: NextRequest) {
   try {
@@ -126,6 +127,15 @@ export async function POST(request: NextRequest) {
         media: true,
       },
     });
+
+    // Invalidate cached pages so the new product appears immediately
+    try {
+      revalidatePath('/');
+      revalidatePath(`/products/${product.slug}`);
+      const { getCategorySEOById } = await import('@/lib/category-seo');
+      const seo = getCategorySEOById(product.cat);
+      if (seo) revalidatePath(`/categories/${seo.slug}`);
+    } catch {}
 
     return NextResponse.json(product, { status: 201 });
   } catch (error: unknown) {

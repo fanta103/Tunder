@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { revalidatePath } from 'next/cache';
 
 export async function GET() {
   try {
@@ -36,6 +37,14 @@ export async function POST(request: NextRequest) {
       update: { name, nameAr: nameAr || null, icon, order: order ?? 0 },
       create: { id, name, nameAr: nameAr || null, icon: icon || 'LayoutGrid', order: order ?? 0 },
     });
+
+    // Invalidate cached pages so category changes appear immediately
+    try {
+      revalidatePath('/');
+      const { getCategorySEOById } = await import('@/lib/category-seo');
+      const seo = getCategorySEOById(id);
+      if (seo) revalidatePath(`/categories/${seo.slug}`);
+    } catch {}
 
     return NextResponse.json(category);
   } catch (error) {

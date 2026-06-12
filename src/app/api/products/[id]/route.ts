@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { revalidatePath } from 'next/cache';
 
 function validateNumericId(id: string): number | null {
   const num = parseInt(id);
@@ -91,6 +92,17 @@ export async function PUT(
       });
     });
 
+    // Invalidate cached pages so price/name changes appear immediately
+    try {
+      revalidatePath('/');
+      revalidatePath(`/products/${product.slug}`);
+      if (product.cat) {
+        const { getCategorySEOById } = await import('@/lib/category-seo');
+        const seo = getCategorySEOById(product.cat);
+        if (seo) revalidatePath(`/categories/${seo.slug}`);
+      }
+    } catch {}
+
     return NextResponse.json(product);
   } catch (error) {
     console.error('Error updating product:', error);
@@ -118,9 +130,24 @@ export async function DELETE(
       return NextResponse.json({ error: 'Invalid product ID' }, { status: 400 });
     }
 
+    // Fetch product slug before deleting for cache invalidation
+    const productToDelete = await db.product.findUnique({ where: { id: numericId }, select: { slug: true, cat: true } });
+
     await db.product.delete({
       where: { id: numericId },
     });
+
+    // Invalidate cached pages
+    try {
+      revalidatePath('/');
+      if (productToDelete?.slug) revalidatePath(`/products/${productToDelete.slug}`);
+      if (productToDelete?.cat) {
+        const { getCategorySEOById } = await import('@/lib/category-seo');
+        const seo = getCategorySEOById(productToDelete.cat);
+        if (seo) revalidatePath(`/categories/${seo.slug}`);
+      }
+    } catch {}
+
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Error deleting product:', error);
