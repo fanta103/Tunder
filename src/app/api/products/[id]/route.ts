@@ -60,6 +60,9 @@ export async function PUT(
     const body = await request.json();
     const { name, nameAr, slug, cat, price, originalPrice, img, badge, badgeAr, desc, descAr, stock, colors, media } = body;
 
+    // Normalize category ID to lowercase to match category-seo.ts mapping
+    const normalizedCat = cat ? cat.toLowerCase().replace(/[^a-z0-9]/g, '') : undefined;
+
     // Update product atomically inside a transaction
     const product = await db.$transaction(async (tx) => {
       // Delete existing colors and media within transaction
@@ -73,7 +76,7 @@ export async function PUT(
           name,
           nameAr: nameAr || null,
           slug,
-          cat,
+          cat: normalizedCat || cat,
           price: Math.round(parseFloat(String(price)) * 100) / 100,
           originalPrice: originalPrice ? Math.round(parseFloat(String(originalPrice)) * 100) / 100 : null,
           img,
