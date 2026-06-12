@@ -167,15 +167,17 @@ export async function PUT(
     });
 
     // Invalidate cached pages so price/name changes appear immediately
-    try {
-      revalidatePath('/');
-      revalidatePath(`/products/${product.slug}`);
-      if (product.cat) {
-        const { getCategorySEOById } = await import('@/lib/category-seo');
-        const seo = getCategorySEOById(product.cat);
-        if (seo) revalidatePath(`/categories/${seo.slug}`);
-      }
-    } catch {}
+    revalidatePath('/');
+    revalidatePath(`/products/${product.slug}`);
+    // Also revalidate the layout to ensure navigation data is fresh
+    revalidatePath('/products', 'layout');
+    if (product.cat) {
+      const { getCategorySEOById } = await import('@/lib/category-seo');
+      const seo = getCategorySEOById(product.cat);
+      if (seo) revalidatePath(`/categories/${seo.slug}`);
+    }
+    // Also invalidate the product-by-slug API cache
+    revalidatePath(`/api/products/slug/${product.slug}`);
 
     return NextResponse.json(product);
   } catch (error) {
@@ -212,15 +214,13 @@ export async function DELETE(
     });
 
     // Invalidate cached pages
-    try {
-      revalidatePath('/');
-      if (productToDelete?.slug) revalidatePath(`/products/${productToDelete.slug}`);
-      if (productToDelete?.cat) {
-        const { getCategorySEOById } = await import('@/lib/category-seo');
-        const seo = getCategorySEOById(productToDelete.cat);
-        if (seo) revalidatePath(`/categories/${seo.slug}`);
-      }
-    } catch {}
+    revalidatePath('/');
+    if (productToDelete?.slug) revalidatePath(`/products/${productToDelete.slug}`);
+    if (productToDelete?.cat) {
+      const { getCategorySEOById } = await import('@/lib/category-seo');
+      const seo = getCategorySEOById(productToDelete.cat);
+      if (seo) revalidatePath(`/categories/${seo.slug}`);
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -133,13 +133,12 @@ export async function POST(request: NextRequest) {
     });
 
     // Invalidate cached pages so the new product appears immediately
-    try {
-      revalidatePath('/');
-      revalidatePath(`/products/${product.slug}`);
-      const { getCategorySEOById } = await import('@/lib/category-seo');
-      const seo = getCategorySEOById(product.cat);
-      if (seo) revalidatePath(`/categories/${seo.slug}`);
-    } catch {}
+    revalidatePath('/');
+    revalidatePath(`/products/${product.slug}`);
+    revalidatePath('/products', 'layout');
+    const { getCategorySEOById } = await import('@/lib/category-seo');
+    const seo = getCategorySEOById(product.cat);
+    if (seo) revalidatePath(`/categories/${seo.slug}`);
 
     return NextResponse.json(product, { status: 201 });
   } catch (error: unknown) {
