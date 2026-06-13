@@ -1,0 +1,252 @@
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-47-  AlertDialogTitle,
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-48-} from '@/components/ui/alert-dialog';
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-49-import { Separator } from '@/components/ui/separator';
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-50-import { ScrollArea } from '@/components/ui/scroll-area';
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-51-import {
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:52:  Settings,
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-53-  Plus,
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-54-  Pencil,
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-55-  Trash2,
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-56-  Search,
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-57-  Package,
+--
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-331-    createdAt: string;
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-332-  }>>([]);
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-333-  const [loadingOrders, setLoadingOrders] = useState(false);
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-334-  const [selectedOrder, setSelectedOrder] = useState<number | null>(null);
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-335-
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:336:  // Settings tab state
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:337:  const [settingsForm, setSettingsForm] = useState({
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-338-    email: '',
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-339-    whatsapp: '',
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-340-    instagram: '',
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-341-    facebook: '',
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-342-    whatsappUrl: '',
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-343-    instagramUrl: '',
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-344-    facebookUrl: '',
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-345-    freeZones: '',
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-346-    deliveryFee: 7,
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-347-  });
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:348:  const [savingSettings, setSavingSettings] = useState(false);
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-349-
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-350-  // Seeding state
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-351-  const [seeding, setSeeding] = useState(false);
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-352-
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-353-  // Load orders when orders tab is active
+--
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-365-  };
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-366-
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-367-  // Sync settings form when settings load
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-368-  useEffect(() => {
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-369-    if (settings) {
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:370:      setSettingsForm({
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-371-        email: settings.email,
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-372-        whatsapp: settings.whatsapp,
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-373-        instagram: settings.instagram,
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-374-        facebook: settings.facebook,
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-375-        whatsappUrl: settings.whatsappUrl,
+--
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-584-    } catch {
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-585-      toast.error("Erreur lors de la mise à jour");
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-586-    }
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-587-  };
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-588-
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:589:  // Settings save
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:590:  const handleSaveSettings = async () => {
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:591:    setSavingSettings(true);
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-592-    try {
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-593-      const res = await fetch('/api/settings', {
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-594-        method: 'PUT',
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-595-        headers: getAuthHeaders(),
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-596-        body: JSON.stringify(settingsForm),
+--
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-600-      toast.success('Paramètres sauvegardés');
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-601-      queryClient.invalidateQueries({ queryKey: ['settings'] });
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-602-    } catch {
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-603-      toast.error('Erreur lors de la sauvegarde');
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-604-    } finally {
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:605:      setSavingSettings(false);
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-606-    }
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-607-  };
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-608-
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-609-  // Seed
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-610-  const handleSeed = async () => {
+--
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-633-    <Sheet open={open} onOpenChange={onOpenChange}>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-634-      <SheetContent side="right" className="w-full sm:max-w-3xl p-0">
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-635-        <SheetHeader className="p-4 pb-2 border-b border-border">
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-636-          <SheetTitle className="flex items-center justify-between">
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-637-            <div className="flex items-center gap-2">
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:638:              <Settings className="h-5 w-5 text-thunder-accent" />
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-639-              Administration
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-640-            </div>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-641-            {isAuthenticated && (
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-642-              <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-thunder-dimmed" onClick={handleLogout}>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-643-                <LogOut className="h-3.5 w-3.5" />
+--
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-699-              <TabsTrigger value="orders" className="text-xs gap-1">
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-700-                <ShoppingCart className="h-3.5 w-3.5" />
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-701-                <span className="hidden sm:inline">Commandes</span>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-702-              </TabsTrigger>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-703-              <TabsTrigger value="settings" className="text-xs gap-1">
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:704:                <Settings className="h-3.5 w-3.5" />
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-705-                <span className="hidden sm:inline">Paramètres</span>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-706-              </TabsTrigger>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-707-            </TabsList>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-708-          </div>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-709-
+--
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-995-                )}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-996-              </div>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-997-            </ScrollArea>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-998-          </TabsContent>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-999-
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:1000:          {/* Settings Tab */}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1001-          <TabsContent value="settings" className="flex-1 overflow-hidden m-0">
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1002-            <ScrollArea className="h-[calc(100vh-10rem)]">
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1003-              <div className="p-4 space-y-4">
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1004-                <Card className="bg-card/50">
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1005-                  <CardHeader className="p-4 pb-2">
+--
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1008-                  <CardContent className="p-4 pt-0 space-y-3">
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1009-                    <div className="space-y-1.5">
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1010-                      <Label className="text-xs">Email</Label>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1011-                      <Input
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1012-                        value={settingsForm.email}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:1013:                        onChange={(e) => setSettingsForm({ ...settingsForm, email: e.target.value })}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1014-                        className="h-8 text-sm bg-thunder-surface"
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1015-                      />
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1016-                    </div>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1017-                    <div className="space-y-1.5">
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1018-                      <Label className="text-xs">WhatsApp</Label>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1019-                      <Input
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1020-                        value={settingsForm.whatsapp}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:1021:                        onChange={(e) => setSettingsForm({ ...settingsForm, whatsapp: e.target.value })}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1022-                        className="h-8 text-sm bg-thunder-surface"
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1023-                      />
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1024-                    </div>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1025-                    <div className="space-y-1.5">
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1026-                      <Label className="text-xs">URL WhatsApp</Label>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1027-                      <Input
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1028-                        value={settingsForm.whatsappUrl}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:1029:                        onChange={(e) => setSettingsForm({ ...settingsForm, whatsappUrl: e.target.value })}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1030-                        className="h-8 text-sm bg-thunder-surface"
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1031-                      />
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1032-                    </div>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1033-                    <div className="space-y-1.5">
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1034-                      <Label className="text-xs">Instagram</Label>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1035-                      <Input
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1036-                        value={settingsForm.instagram}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:1037:                        onChange={(e) => setSettingsForm({ ...settingsForm, instagram: e.target.value })}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1038-                        className="h-8 text-sm bg-thunder-surface"
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1039-                      />
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1040-                    </div>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1041-                    <div className="space-y-1.5">
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1042-                      <Label className="text-xs">URL Instagram</Label>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1043-                      <Input
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1044-                        value={settingsForm.instagramUrl}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:1045:                        onChange={(e) => setSettingsForm({ ...settingsForm, instagramUrl: e.target.value })}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1046-                        className="h-8 text-sm bg-thunder-surface"
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1047-                      />
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1048-                    </div>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1049-                    <div className="space-y-1.5">
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1050-                      <Label className="text-xs">Facebook</Label>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1051-                      <Input
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1052-                        value={settingsForm.facebook}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:1053:                        onChange={(e) => setSettingsForm({ ...settingsForm, facebook: e.target.value })}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1054-                        className="h-8 text-sm bg-thunder-surface"
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1055-                      />
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1056-                    </div>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1057-                    <div className="space-y-1.5">
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1058-                      <Label className="text-xs">URL Facebook</Label>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1059-                      <Input
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1060-                        value={settingsForm.facebookUrl}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:1061:                        onChange={(e) => setSettingsForm({ ...settingsForm, facebookUrl: e.target.value })}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1062-                        className="h-8 text-sm bg-thunder-surface"
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1063-                      />
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1064-                    </div>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1065-                  </CardContent>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1066-                </Card>
+--
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1072-                  <CardContent className="p-4 pt-0 space-y-3">
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1073-                    <div className="space-y-1.5">
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1074-                      <Label className="text-xs">Zones gratuites (séparées par des virgules)</Label>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1075-                      <Input
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1076-                        value={settingsForm.freeZones}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:1077:                        onChange={(e) => setSettingsForm({ ...settingsForm, freeZones: e.target.value })}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1078-                        className="h-8 text-sm bg-thunder-surface"
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1079-                      />
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1080-                    </div>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1081-                    <div className="space-y-1.5">
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1082-                      <Label className="text-xs">Frais de livraison (TND)</Label>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1083-                      <Input
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1084-                        type="number"
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1085-                        value={settingsForm.deliveryFee}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:1086:                        onChange={(e) => setSettingsForm({ ...settingsForm, deliveryFee: parseInt(e.target.value) || 7 })}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1087-                        className="h-8 text-sm bg-thunder-surface"
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1088-                      />
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1089-                    </div>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1090-                  </CardContent>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1091-                </Card>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1092-
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1093-                <Button
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1094-                  className="w-full bg-thunder-accent hover:bg-thunder-accent-light text-white gap-2"
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:1095:                  onClick={handleSaveSettings}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:1096:                  disabled={savingSettings}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1097-                >
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx:1098:                  {savingSettings ? <Loader2 className="h-4 w-4 animate-spin" /> : <Settings className="h-4 w-4" />}
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1099-                  Sauvegarder les paramètres
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1100-                </Button>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1101-              </div>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1102-            </ScrollArea>
+/home/z/my-project/download/thunder3d-upload-files/src/components/thunder/admin-dashboard.tsx-1103-          </TabsContent>
+--
+/home/z/my-project/src/components/thunder/navbar.tsx-1-'use client';
+/home/z/my-project/src/components/thunder/navbar.tsx-2-
+/home/z/my-project/src/components/thunder/navbar.tsx-3-import { useState, useEffect, useRef } from 'react';
+/home/z/my-project/src/components/thunder/navbar.tsx-4-import Link from 'next/link';
+/home/z/my-project/src/components/thunder/navbar.tsx:5:import { Zap, Search, ShoppingCart, Menu, X, Settings, Home, KeyRound, Gift, Paintbrush, Cpu, PenTool, Phone, Star } from 'lucide-react';
+/home/z/my-project/src/components/thunder/navbar.tsx-6-import { Button } from '@/components/ui/button';
+/home/z/my-project/src/components/thunder/navbar.tsx-7-import { Input } from '@/components/ui/input';
+/home/z/my-project/src/components/thunder/navbar.tsx-8-import { Badge } from '@/components/ui/badge';
+/home/z/my-project/src/components/thunder/navbar.tsx-9-import { useStore } from '@/lib/store';
+/home/z/my-project/src/components/thunder/navbar.tsx-10-import { ThemeToggle } from './theme-toggle';
+--
+/home/z/my-project/src/components/thunder/navbar.tsx-183-            size="icon"
+/home/z/my-project/src/components/thunder/navbar.tsx-184-            className="h-9 w-9 text-thunder-dimmed/20 hover:text-thunder-accent opacity-20 hover:opacity-100 transition-opacity"
+/home/z/my-project/src/components/thunder/navbar.tsx-185-            onClick={() => setAdminOpen(true)}
+/home/z/my-project/src/components/thunder/navbar.tsx-186-            aria-label="Administration"
+/home/z/my-project/src/components/thunder/navbar.tsx-187-          >
+/home/z/my-project/src/components/thunder/navbar.tsx:188:            <Settings className="h-4 w-4" />
+/home/z/my-project/src/components/thunder/navbar.tsx-189-          </Button>
+/home/z/my-project/src/components/thunder/navbar.tsx-190-
+/home/z/my-project/src/components/thunder/navbar.tsx-191-          {/* Cart */}
+/home/z/my-project/src/components/thunder/navbar.tsx-192-          <Button
+/home/z/my-project/src/components/thunder/navbar.tsx-193-            variant="ghost"
+--
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx-47-  AlertDialogTitle,
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx-48-} from '@/components/ui/alert-dialog';
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx-49-import { Separator } from '@/components/ui/separator';
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx-50-import { ScrollArea } from '@/components/ui/scroll-area';
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx-51-import {
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx:52:  Settings,
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx-53-  Plus,
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx-54-  Pencil,
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx-55-  Trash2,
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx-56-  Search,
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx-57-  Package,
+--
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx-358-    createdAt: string;
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx-359-  }>>([]);
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx-360-  const [loadingOrders, setLoadingOrders] = useState(false);
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx-361-  const [selectedOrder, setSelectedOrder] = useState<number | null>(null);
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx-362-
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx:363:  // Settings tab state
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx:364:  const [settingsForm, setSettingsForm] = useState({
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx-365-    email: '',
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx-366-    whatsapp: '',
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx-367-    instagram: '',
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx-368-    facebook: '',
+/home/z/my-project/src/components/thunder/admin-dashboard.tsx-369-    whatsappUrl: '',
+
+[Showing results with pagination = limit: 250]

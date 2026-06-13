@@ -177,16 +177,16 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
           <LanguageToggle />
           <ThemeToggle />
 
-          {/* Admin button — quasi-invisible, only visible on hover */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-9 w-9 text-thunder-dimmed/20 hover:text-thunder-accent opacity-20 hover:opacity-100 transition-opacity"
-            onClick={() => setAdminOpen(true)}
+          {/* Admin button — links to external admin dashboard */}
+          <a
+            href="https://thunder3d.vercel.app/admin"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="h-9 w-9 inline-flex items-center justify-center rounded-md text-thunder-dimmed/20 hover:text-thunder-accent opacity-20 hover:opacity-100 transition-opacity hover:bg-accent hover:text-accent-foreground"
             aria-label="Administration"
           >
             <Settings className="h-4 w-4" />
-          </Button>
+          </a>
 
           {/* Cart */}
           <Button
