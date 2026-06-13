@@ -3,15 +3,14 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, Package, Printer } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import useEmblaCarousel from 'embla-carousel-react';
 import Autoplay from 'embla-carousel-autoplay';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSiteData } from '@/lib/use-data';
 import { useStore } from '@/lib/store';
 import { useI18n, useTDb } from '@/lib/i18n';
-import { getHeroImageUrl, isCloudinaryUrl, optimizeCloudinaryUrl } from '@/lib/cloudinary';
+import { optimizeCloudinaryUrl, isCloudinaryUrl } from '@/lib/cloudinary';
 import { getCategorySEOById } from '@/lib/category-seo';
 
 interface CarouselSlide {
@@ -20,7 +19,10 @@ interface CarouselSlide {
   subtitle: string;
   cat: string;
   productCount: number;
-  tagline: string;
+  badge: string;
+  ctaText: string;
+  // Top 3 product images for the right-side showcase
+  productImages: string[];
 }
 
 interface HeroCarouselProps {
@@ -34,61 +36,100 @@ const CAROUSEL_CUSTOM_IMAGES: Record<string, string> = {
   homedecor: 'https://res.cloudinary.com/dlphlsof9/image/upload/v1780361632/thunder3d/carousel/utajjetouryeodkc0kkb.png',
 };
 
-// Category-specific taglines and accent colors
-const CATEGORY_META: Record<string, { tagline: string; accentColor: string; gradient: string }> = {
+// Bookworm-style category config: each slide has its own color scheme
+// Style v1: Light warm background with subtle tint + black CTA
+const CATEGORY_STYLE: Record<string, {
+  badge: string;
+  bgClass: string;          // Tailwind bg class for slide background
+  bgAccent: string;         // Accent color for decorative circle & highlights
+  accentDiscount: string;   // Color for "discount" or highlight text
+  textDark: boolean;
+  ctaBg: string;
+  ctaText: string;
+}> = {
   keychain: {
-    tagline: 'Flexible \u00B7 TPU \u00B7 Durable',
-    accentColor: '#9147FF',
-    gradient: 'from-purple-600/30',
+    badge: 'FABRIQU\u00C9 EN TUNISIE',
+    bgClass: 'bg-[#FDF6F0]',          // Warm cream/beige like Bookworm
+    bgAccent: '#9333EA',
+    accentDiscount: '#DC2626',
+    textDark: true,
+    ctaBg: '#1F2937',
+    ctaText: '#FFFFFF',
   },
   homedecor: {
-    tagline: 'Design \u00B7 Art \u00B7 Modern',
-    accentColor: '#00C9A7',
-    gradient: 'from-teal-500/30',
+    badge: 'COLLECTION DESIGN',
+    bgClass: 'bg-[#F0F7F4]',          // Soft mint cream
+    bgAccent: '#0D9488',
+    accentDiscount: '#DC2626',
+    textDark: true,
+    ctaBg: '#1F2937',
+    ctaText: '#FFFFFF',
   },
   gadgets: {
-    tagline: 'Anti-stress \u00B7 Sensoriel \u00B7 Fun',
-    accentColor: '#FF6B6B',
-    gradient: 'from-red-500/30',
+    badge: 'ANTI-STRESS & FUN',
+    bgClass: 'bg-[#FFF5F0]',          // Warm peach
+    bgAccent: '#E11D48',
+    accentDiscount: '#DC2626',
+    textDark: true,
+    ctaBg: '#1F2937',
+    ctaText: '#FFFFFF',
   },
   custom3d: {
-    tagline: 'Sur mesure \u00B7 Prototypage \u00B7 Gravure',
-    accentColor: '#FFA500',
-    gradient: 'from-orange-500/30',
+    badge: 'VOTRE ID\u00C9E, NOTRE IMPRESSION',
+    bgClass: 'bg-[#FFFBEB]',          // Warm amber cream
+    bgAccent: '#D97706',
+    accentDiscount: '#DC2626',
+    textDark: true,
+    ctaBg: '#1F2937',
+    ctaText: '#FFFFFF',
   },
   Speciale: {
-    tagline: 'Limit\u00E9 \u00B7 Exclusif \u00B7 Promo',
-    accentColor: '#FFD700',
-    gradient: 'from-yellow-500/30',
+    badge: '\u00C9DITION LIMIT\u00C9E',
+    bgClass: 'bg-[#FEF9C3]',          // Warm yellow
+    bgAccent: '#CA8A04',
+    accentDiscount: '#DC2626',
+    textDark: true,
+    ctaBg: '#1F2937',
+    ctaText: '#FFFFFF',
   },
   Anime: {
-    tagline: 'Collection \u00B7 Figurines \u00B7 Manga',
-    accentColor: '#FF69B4',
-    gradient: 'from-pink-500/30',
+    badge: 'FIGURINES MANGA',
+    bgClass: 'bg-[#FDF2F8]',          // Soft pink cream
+    bgAccent: '#C026D3',
+    accentDiscount: '#DC2626',
+    textDark: true,
+    ctaBg: '#1F2937',
+    ctaText: '#FFFFFF',
   },
   cupholder: {
-    tagline: 'Cr\u00E9atif \u00B7 Original \u00B7 Bureau',
-    accentColor: '#20B2AA',
-    gradient: 'from-cyan-500/30',
+    badge: 'CR\u00C9ATIF & ORIGINAL',
+    bgClass: 'bg-[#F0F9FF]',          // Soft sky cream
+    bgAccent: '#0891B2',
+    accentDiscount: '#DC2626',
+    textDark: true,
+    ctaBg: '#1F2937',
+    ctaText: '#FFFFFF',
   },
   mobile: {
-    tagline: 'Mecha \u00B7 Inclinable \u00B7 Design',
-    accentColor: '#4169E1',
-    gradient: 'from-blue-500/30',
+    badge: 'MECHA DESIGN',
+    bgClass: 'bg-[#EEF2FF]',          // Soft indigo cream
+    bgAccent: '#4F46E5',
+    accentDiscount: '#DC2626',
+    textDark: true,
+    ctaBg: '#1F2937',
+    ctaText: '#FFFFFF',
   },
 };
 
-// Progress bar component for auto-advance indication
-function AutoPlayProgress({ progress }: { progress: number }) {
-  return (
-    <div className="absolute top-0 left-0 right-0 h-[3px] bg-white/10 z-20">
-      <div
-        className="h-full bg-thunder-accent transition-all duration-100 ease-linear"
-        style={{ width: `${progress}%` }}
-      />
-    </div>
-  );
-}
+const DEFAULT_STYLE = {
+  badge: 'IMPRESSION 3D TUNISIE',
+  bgClass: 'bg-[#FDF6F0]',
+  bgAccent: '#9333EA',
+  accentDiscount: '#DC2626',
+  textDark: true,
+  ctaBg: '#1F2937',
+  ctaText: '#FFFFFF',
+};
 
 export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   const { categories, products, isProductsLoading } = useSiteData();
@@ -116,18 +157,20 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
         const catProds = categoryProducts.get(cat.id) || [];
         const firstProduct = catProds[0];
         const img = CAROUSEL_CUSTOM_IMAGES[cat.id] || firstProduct?.img || '';
-        const meta = CATEGORY_META[cat.id] || {
-          tagline: 'Impression 3D',
-          accentColor: '#9147FF',
-          gradient: 'from-purple-500/30',
-        };
+        const style = CATEGORY_STYLE[cat.id] || DEFAULT_STYLE;
+
+        // Get top 3 product images for showcase
+        const productImages = catProds.slice(0, 3).map((p) => p.img).filter(Boolean);
+
         return {
           img,
           title: tDb(cat, 'name'),
           subtitle: '',
           cat: cat.id,
           productCount: catProds.length,
-          tagline: meta.tagline,
+          badge: style.badge,
+          ctaText: 'D\u00E9couvrir',
+          productImages,
         };
       });
   }, [categories, products]);
@@ -136,11 +179,11 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
 
   // Embla carousel setup with autoplay
   const [emblaRef, emblaApi] = useEmblaCarousel(
-    { loop: true, align: 'center', skipSnaps: false },
+    { loop: true, skipSnaps: false },
     [Autoplay({ delay: 6000, stopOnInteraction: false, stopOnMouseEnter: true })]
   );
 
-  // Sync selected index with Embla
+  // Sync selected index
   const onSelect = useCallback(() => {
     if (!emblaApi) return;
     setSelectedIndex(emblaApi.selectedScrollSnap());
@@ -155,16 +198,13 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
     return () => { emblaApi.off('select', onSelect); };
   }, [emblaApi, onSelect]);
 
-  // Progress bar animation — ticks every 60ms for smooth fill over 6s
+  // Progress bar animation
   useEffect(() => {
     if (total === 0) return;
     if (progressRef.current) clearInterval(progressRef.current);
     setProgress(0);
     progressRef.current = setInterval(() => {
-      setProgress((p) => {
-        if (p >= 100) return 0;
-        return p + (100 / 100); // 100 ticks over 6000ms
-      });
+      setProgress((p) => (p >= 100 ? 0 : p + 100 / 100));
     }, 60);
     return () => { if (progressRef.current) clearInterval(progressRef.current); };
   }, [selectedIndex, total]);
@@ -185,8 +225,8 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   // Loading skeleton
   if (isProductsLoading) {
     return (
-      <div className="w-full bg-[#0E0E10]">
-        <div className="relative w-full overflow-hidden aspect-[16/7] sm:aspect-[16/6] lg:aspect-[21/7]">
+      <div className="w-full">
+        <div className="relative w-full overflow-hidden h-[300px] sm:h-[380px] lg:h-[440px]">
           <Skeleton className="absolute inset-0" />
         </div>
       </div>
@@ -195,22 +235,24 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
 
   if (total === 0) return null;
 
-  const currentSlide = carouselSlides[selectedIndex];
-  const currentMeta = currentSlide ? CATEGORY_META[currentSlide.cat] : null;
-
   return (
-    <div className="w-full bg-[#0E0E10] relative">
+    <div className="w-full relative overflow-hidden">
       {/* Progress bar at top */}
-      <AutoPlayProgress progress={progress} />
+      <div className="absolute top-0 left-0 right-0 h-[3px] bg-black/5 z-20">
+        <div
+          className="h-full bg-thunder-accent transition-all duration-100 ease-linear"
+          style={{ width: `${progress}%` }}
+        />
+      </div>
 
-      {/* Main carousel area */}
-      <div className="relative overflow-hidden" ref={emblaRef}>
+      {/* Main carousel */}
+      <div className="overflow-hidden" ref={emblaRef}>
         <div className="flex">
           {carouselSlides.map((slide, index) => {
-            const meta = CATEGORY_META[slide.cat] || {
-              accentColor: '#9147FF',
-              gradient: 'from-purple-500/30',
-            };
+            const style = CATEGORY_STYLE[slide.cat] || DEFAULT_STYLE;
+            const textColor = style.textDark ? 'text-gray-900' : 'text-white';
+            const subtextColor = style.textDark ? 'text-gray-500' : 'text-white/70';
+            const badgeColor = style.textDark ? 'text-gray-500' : 'text-white/60';
 
             return (
               <div key={`${slide.cat}-${index}`} className="flex-none w-full">
@@ -222,61 +264,94 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                       handleSlideClick(slide.cat);
                     }
                   }}
-                  className="relative block w-full aspect-[16/7] sm:aspect-[16/6] lg:aspect-[21/7] cursor-pointer overflow-hidden"
+                  className={`block w-full ${style.bgClass} transition-colors duration-500`}
                 >
-                  {/* Main image */}
-                  <Image
-                    src={getHeroImageUrl(slide.img)}
-                    alt={`Impression 3D Tunisie \u2014 ${slide.title}`}
-                    fill
-                    className="object-cover"
-                    sizes="100vw"
-                    loading={index === 0 ? 'eager' : 'lazy'}
-                    priority={index === 0}
-                    unoptimized={isCloudinaryUrl(slide.img)}
-                  />
-
-                  {/* Twitch-style gradient overlays */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0E0E10] via-[#0E0E10]/40 to-transparent" />
-                  <div className={`absolute inset-0 bg-gradient-to-r ${meta.gradient} to-transparent`} />
-                  <div className="absolute inset-0 bg-gradient-to-l from-[#0E0E10]/30 to-transparent" />
-
-                  {/* Content overlay — bottom left, Twitch style */}
-                  <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-6 lg:p-8">
-                    <div className="max-w-2xl">
-                      {/* "3D" badge — like Twitch's LIVE badge */}
-                      <div className="flex items-center gap-2 mb-2 sm:mb-3">
-                        <span
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] sm:text-xs font-bold uppercase tracking-wide text-white"
-                          style={{ backgroundColor: meta.accentColor }}
-                        >
-                          <Printer className="w-3 h-3" />
-                          3D
+                  {/* Bookworm-style split layout: text left, image right */}
+                  <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="flex items-center min-h-[280px] sm:min-h-[360px] lg:min-h-[440px]">
+                      {/* Left column: text content (~40%) */}
+                      <div className="w-full sm:w-[45%] lg:w-[40%] py-6 sm:py-8 lg:py-10 pr-4 sm:pr-6 lg:pr-8 relative z-10">
+                        {/* Badge — Bookworm "THE BOOKWORM EDITORS" style */}
+                        <span className={`inline-block text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] ${badgeColor} mb-3 sm:mb-5`}>
+                          {slide.badge}
                         </span>
-                        {/* Category pill — like Twitch's game category */}
+
+                        {/* Title — Bookworm style: large, bold, serif-inspired */}
+                        <h2 className={`text-[28px] sm:text-[36px] lg:text-[44px] xl:text-[52px] font-extrabold ${textColor} leading-[1.08] mb-3 sm:mb-4`}>
+                          {slide.title}
+                        </h2>
+
+                        {/* Discount / highlight text — Bookworm "40% Off" style */}
+                        <p className={`text-sm sm:text-base font-medium mb-1`} style={{ color: style.accentDiscount }}>
+                          D\u00E8s 8 TND \u2022 Livraison partout en Tunisie
+                        </p>
+
+                        {/* Subtitle — product count */}
+                        <p className={`text-sm ${subtextColor} mb-5 sm:mb-7`}>
+                          {slide.productCount} {slide.productCount > 1 ? 'produits disponibles' : 'produit disponible'}
+                        </p>
+
+                        {/* CTA Button — Bookworm style: black with white text */}
                         <span
-                          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold text-white/90"
-                          style={{ backgroundColor: `${meta.accentColor}33` }}
+                          className="inline-flex items-center gap-2 px-6 sm:px-8 py-2.5 sm:py-3 rounded-sm text-sm sm:text-base font-semibold transition-all duration-200 hover:gap-3 shadow-sm"
+                          style={{ backgroundColor: style.ctaBg, color: style.ctaText }}
                         >
-                          {slide.tagline}
+                          {slide.ctaText}
+                          <ArrowRight className="w-4 h-4" />
                         </span>
                       </div>
 
-                      {/* Title — large, bold, white */}
-                      <h2 className="text-xl sm:text-3xl lg:text-4xl font-extrabold text-white leading-tight drop-shadow-lg">
-                        {slide.title}
-                      </h2>
+                      {/* Right column: image showcase (~60%) */}
+                      <div className="hidden sm:flex sm:w-[55%] lg:w-[60%] items-center justify-center relative py-6 sm:py-8">
+                        {/* Decorative circle in background — Bookworm style */}
+                        <div
+                          className="absolute w-[300px] h-[300px] sm:w-[350px] sm:h-[350px] lg:w-[420px] lg:h-[420px] rounded-full opacity-[0.07]"
+                          style={{ backgroundColor: style.bgAccent }}
+                        />
+                        {/* Second smaller decorative circle */}
+                        <div
+                          className="absolute w-[200px] h-[200px] sm:w-[240px] sm:h-[240px] lg:w-[300px] lg:h-[300px] rounded-full opacity-[0.04] translate-x-10 -translate-y-8"
+                          style={{ backgroundColor: style.bgAccent }}
+                        />
 
-                      {/* Product count — like Twitch's viewer count */}
-                      <div className="flex items-center gap-3 mt-2 sm:mt-3">
-                        <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-white/70">
-                          <Package className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                          {slide.productCount} {slide.productCount > 1 ? 'produits' : 'produit'}
-                        </span>
-                        <span className="text-white/30">|</span>
-                        <span className="text-xs sm:text-sm text-white/50">
-                          Thunder 3D Tunisie
-                        </span>
+                        {/* Main product image — Bookworm style: featured product showcase */}
+                        <div className="relative z-10 flex items-center gap-3 sm:gap-4">
+                          {/* Main large image */}
+                          <div className="relative w-[240px] h-[240px] sm:w-[300px] sm:h-[300px] lg:w-[360px] lg:h-[360px] xl:w-[400px] xl:h-[400px]">
+                            <Image
+                              src={optimizeCloudinaryUrl(slide.img, 600, { crop: 'fill', gravity: 'auto' })}
+                              alt={`Impression 3D \u2014 ${slide.title}`}
+                              fill
+                              className="object-contain drop-shadow-2xl"
+                              sizes="(max-width: 640px) 240px, (max-width: 1024px) 300px, 400px"
+                              loading={index === 0 ? 'eager' : 'lazy'}
+                              priority={index === 0}
+                              unoptimized={isCloudinaryUrl(slide.img)}
+                            />
+                          </div>
+
+                          {/* Floating small product previews — Bookworm stacked book covers style */}
+                          {slide.productImages.length > 1 && (
+                            <div className="flex flex-col gap-2 sm:gap-3 z-20">
+                              {slide.productImages.slice(1, 3).map((pImg, i) => (
+                                <div
+                                  key={i}
+                                  className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-lg overflow-hidden shadow-lg border-2 border-white/80 bg-white"
+                                >
+                                  <Image
+                                    src={optimizeCloudinaryUrl(pImg, 150, { crop: 'fill', gravity: 'center' })}
+                                    alt=""
+                                    width={96}
+                                    height={96}
+                                    className="w-full h-full object-cover"
+                                    loading="lazy"
+                                    unoptimized={isCloudinaryUrl(pImg)}
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -286,81 +361,39 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
           })}
         </div>
 
-        {/* Left arrow — Twitch style: semi-transparent circle */}
+        {/* Left arrow — Bookworm style: clean arrows */}
         <button
           onClick={scrollPrev}
-          className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-black/40 hover:bg-black/70 backdrop-blur-sm flex items-center justify-center text-white transition-all duration-200 border border-white/10 hover:border-white/20"
+          className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white/80 hover:bg-white shadow-md flex items-center justify-center text-gray-700 hover:text-gray-900 transition-all duration-200"
           aria-label={t('general.previous')}
         >
-          <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+          <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
         </button>
 
         {/* Right arrow */}
         <button
           onClick={scrollNext}
-          className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-black/40 hover:bg-black/70 backdrop-blur-sm flex items-center justify-center text-white transition-all duration-200 border border-white/10 hover:border-white/20"
+          className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white/80 hover:bg-white shadow-md flex items-center justify-center text-gray-700 hover:text-gray-900 transition-all duration-200"
           aria-label={t('general.next')}
         >
-          <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
+          <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
         </button>
       </div>
 
-      {/* Thumbnail strip — like Twitch's preview strip below the hero */}
-      <div className="relative bg-[#0E0E10] pb-3 sm:pb-4 pt-2">
-        <div className="px-3 sm:px-5 lg:px-8">
-          <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto scrollbar-hide py-1">
-            {carouselSlides.map((slide, index) => {
-              const meta = CATEGORY_META[slide.cat] || { accentColor: '#9147FF' };
-              const isActive = index === selectedIndex;
-
-              return (
-                <button
-                  key={slide.cat}
-                  onClick={() => emblaApi?.scrollTo(index)}
-                  className={`
-                    relative flex-shrink-0 rounded-lg overflow-hidden transition-all duration-300
-                    ${isActive
-                      ? 'ring-2 sm:ring-[3px] scale-105 shadow-lg'
-                      : 'opacity-50 hover:opacity-80 ring-0'
-                    }
-                  `}
-                  style={{
-                    width: isActive ? '120px' : '100px',
-                    height: isActive ? '68px' : '56px',
-                    ringColor: meta.accentColor,
-                    borderColor: isActive ? meta.accentColor : 'transparent',
-                  }}
-                >
-                  {/* Thumbnail image */}
-                  <Image
-                    src={optimizeCloudinaryUrl(slide.img, 200, { crop: 'fill', gravity: 'auto', aspectRatio: '16:9' })}
-                    alt={slide.title}
-                    fill
-                    className="object-cover"
-                    sizes="120px"
-                    loading="lazy"
-                    unoptimized={isCloudinaryUrl(slide.img)}
-                  />
-                  {/* Overlay with category name */}
-                  <div className={`absolute inset-0 flex items-end transition-all duration-300 ${
-                    isActive ? 'bg-gradient-to-t from-black/80 to-transparent' : 'bg-black/40'
-                  }`}>
-                    <span className="text-white text-[9px] sm:text-[10px] font-semibold px-1.5 pb-1 truncate w-full text-center">
-                      {slide.title}
-                    </span>
-                  </div>
-                  {/* Active indicator bar */}
-                  {isActive && (
-                    <div
-                      className="absolute bottom-0 left-0 right-0 h-[2px]"
-                      style={{ backgroundColor: meta.accentColor }}
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+      {/* Pagination dots — Bookworm style: centered below */}
+      <div className="flex items-center justify-center gap-2 py-4 sm:py-5 bg-white border-t border-gray-100">
+        {carouselSlides.map((_, i) => (
+          <button
+            key={i}
+            onClick={() => emblaApi?.scrollTo(i)}
+            className={`transition-all duration-300 rounded-full ${
+              i === selectedIndex
+                ? 'w-7 h-2.5 bg-gray-900'
+                : 'w-2.5 h-2.5 bg-gray-300 hover:bg-gray-400'
+            }`}
+            aria-label={`Diapositive ${i + 1}`}
+          />
+        ))}
       </div>
     </div>
   );
