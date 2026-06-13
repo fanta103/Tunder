@@ -16,12 +16,10 @@ import { getCategorySEOById } from '@/lib/category-seo';
 interface CarouselSlide {
   img: string;
   title: string;
-  subtitle: string;
   cat: string;
   productCount: number;
   badge: string;
   ctaText: string;
-  // Top 3 product images for the right-side showcase
   productImages: string[];
 }
 
@@ -36,99 +34,49 @@ const CAROUSEL_CUSTOM_IMAGES: Record<string, string> = {
   homedecor: 'https://res.cloudinary.com/dlphlsof9/image/upload/v1780361632/thunder3d/carousel/utajjetouryeodkc0kkb.png',
 };
 
-// Bookworm-style category config: each slide has its own color scheme
-// Style v1: Light warm background with subtle tint + black CTA
+// Bookworm Hero Carousel Block Style — bookworm-hero-10.png exact match
+// Pure white bg, light gray badge, black title, coral CTA, overlapping product images
 const CATEGORY_STYLE: Record<string, {
   badge: string;
-  bgClass: string;          // Tailwind bg class for slide background
-  bgAccent: string;         // Accent color for decorative circle & highlights
-  accentDiscount: string;   // Color for "discount" or highlight text
-  textDark: boolean;
-  ctaBg: string;
-  ctaText: string;
+  ctaColor: string;         // Coral/red CTA button color
 }> = {
   keychain: {
     badge: 'FABRIQU\u00C9 EN TUNISIE',
-    bgClass: 'bg-[#FDF6F0]',          // Warm cream/beige like Bookworm
-    bgAccent: '#9333EA',
-    accentDiscount: '#DC2626',
-    textDark: true,
-    ctaBg: '#1F2937',
-    ctaText: '#FFFFFF',
+    ctaColor: '#E05A47',
   },
   homedecor: {
     badge: 'COLLECTION DESIGN',
-    bgClass: 'bg-[#F0F7F4]',          // Soft mint cream
-    bgAccent: '#0D9488',
-    accentDiscount: '#DC2626',
-    textDark: true,
-    ctaBg: '#1F2937',
-    ctaText: '#FFFFFF',
+    ctaColor: '#0D9488',
   },
   gadgets: {
     badge: 'ANTI-STRESS & FUN',
-    bgClass: 'bg-[#FFF5F0]',          // Warm peach
-    bgAccent: '#E11D48',
-    accentDiscount: '#DC2626',
-    textDark: true,
-    ctaBg: '#1F2937',
-    ctaText: '#FFFFFF',
+    ctaColor: '#E05A47',
   },
   custom3d: {
     badge: 'VOTRE ID\u00C9E, NOTRE IMPRESSION',
-    bgClass: 'bg-[#FFFBEB]',          // Warm amber cream
-    bgAccent: '#D97706',
-    accentDiscount: '#DC2626',
-    textDark: true,
-    ctaBg: '#1F2937',
-    ctaText: '#FFFFFF',
+    ctaColor: '#D97706',
   },
   Speciale: {
     badge: '\u00C9DITION LIMIT\u00C9E',
-    bgClass: 'bg-[#FEF9C3]',          // Warm yellow
-    bgAccent: '#CA8A04',
-    accentDiscount: '#DC2626',
-    textDark: true,
-    ctaBg: '#1F2937',
-    ctaText: '#FFFFFF',
+    ctaColor: '#E05A47',
   },
   Anime: {
     badge: 'FIGURINES MANGA',
-    bgClass: 'bg-[#FDF2F8]',          // Soft pink cream
-    bgAccent: '#C026D3',
-    accentDiscount: '#DC2626',
-    textDark: true,
-    ctaBg: '#1F2937',
-    ctaText: '#FFFFFF',
+    ctaColor: '#C026D3',
   },
   cupholder: {
     badge: 'CR\u00C9ATIF & ORIGINAL',
-    bgClass: 'bg-[#F0F9FF]',          // Soft sky cream
-    bgAccent: '#0891B2',
-    accentDiscount: '#DC2626',
-    textDark: true,
-    ctaBg: '#1F2937',
-    ctaText: '#FFFFFF',
+    ctaColor: '#E05A47',
   },
   mobile: {
     badge: 'MECHA DESIGN',
-    bgClass: 'bg-[#EEF2FF]',          // Soft indigo cream
-    bgAccent: '#4F46E5',
-    accentDiscount: '#DC2626',
-    textDark: true,
-    ctaBg: '#1F2937',
-    ctaText: '#FFFFFF',
+    ctaColor: '#4F46E5',
   },
 };
 
 const DEFAULT_STYLE = {
   badge: 'IMPRESSION 3D TUNISIE',
-  bgClass: 'bg-[#FDF6F0]',
-  bgAccent: '#9333EA',
-  accentDiscount: '#DC2626',
-  textDark: true,
-  ctaBg: '#1F2937',
-  ctaText: '#FFFFFF',
+  ctaColor: '#E05A47',
 };
 
 export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
@@ -137,8 +85,8 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   const { t } = useI18n();
   const tDb = useTDb();
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [progress, setProgress] = useState(0);
   const progressRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [progress, setProgress] = useState(0);
 
   // Build carousel slides from categories
   const carouselSlides = useMemo<CarouselSlide[]>(() => {
@@ -158,14 +106,17 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
         const firstProduct = catProds[0];
         const img = CAROUSEL_CUSTOM_IMAGES[cat.id] || firstProduct?.img || '';
         const style = CATEGORY_STYLE[cat.id] || DEFAULT_STYLE;
-
-        // Get top 3 product images for showcase
-        const productImages = catProds.slice(0, 3).map((p) => p.img).filter(Boolean);
+        // Get product images, repeating if needed to ensure at least 3 for overlapping layout
+        const rawImages = catProds.slice(0, 5).map((p) => p.img).filter(Boolean);
+        const productImages: string[] = [];
+        // Fill up to 5 images, cycling through available ones
+        for (let i = 0; i < 5 && rawImages.length > 0; i++) {
+          productImages.push(rawImages[i % rawImages.length]);
+        }
 
         return {
           img,
           title: tDb(cat, 'name'),
-          subtitle: '',
           cat: cat.id,
           productCount: catProds.length,
           badge: style.badge,
@@ -177,13 +128,12 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
 
   const total = carouselSlides.length;
 
-  // Embla carousel setup with autoplay
+  // Embla carousel with autoplay
   const [emblaRef, emblaApi] = useEmblaCarousel(
     { loop: true, skipSnaps: false },
     [Autoplay({ delay: 6000, stopOnInteraction: false, stopOnMouseEnter: true })]
   );
 
-  // Sync selected index
   const onSelect = useCallback(() => {
     if (!emblaApi) return;
     setSelectedIndex(emblaApi.selectedScrollSnap());
@@ -198,7 +148,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
     return () => { emblaApi.off('select', onSelect); };
   }, [emblaApi, onSelect]);
 
-  // Progress bar animation
+  // Progress bar
   useEffect(() => {
     if (total === 0) return;
     if (progressRef.current) clearInterval(progressRef.current);
@@ -222,10 +172,9 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
     onCategoryClick();
   };
 
-  // Loading skeleton
   if (isProductsLoading) {
     return (
-      <div className="w-full">
+      <div className="w-full bg-white">
         <div className="relative w-full overflow-hidden h-[300px] sm:h-[380px] lg:h-[440px]">
           <Skeleton className="absolute inset-0" />
         </div>
@@ -236,12 +185,12 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   if (total === 0) return null;
 
   return (
-    <div className="w-full relative overflow-hidden">
+    <div className="w-full relative overflow-hidden bg-white">
       {/* Progress bar at top */}
-      <div className="absolute top-0 left-0 right-0 h-[3px] bg-black/5 z-20">
+      <div className="absolute top-0 left-0 right-0 h-[3px] bg-gray-100 z-20">
         <div
-          className="h-full bg-thunder-accent transition-all duration-100 ease-linear"
-          style={{ width: `${progress}%` }}
+          className="h-full transition-all duration-100 ease-linear"
+          style={{ width: `${progress}%`, backgroundColor: '#E05A47' }}
         />
       </div>
 
@@ -250,9 +199,6 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
         <div className="flex">
           {carouselSlides.map((slide, index) => {
             const style = CATEGORY_STYLE[slide.cat] || DEFAULT_STYLE;
-            const textColor = style.textDark ? 'text-gray-900' : 'text-white';
-            const subtextColor = style.textDark ? 'text-gray-500' : 'text-white/70';
-            const badgeColor = style.textDark ? 'text-gray-500' : 'text-white/60';
 
             return (
               <div key={`${slide.cat}-${index}`} className="flex-none w-full">
@@ -264,94 +210,133 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                       handleSlideClick(slide.cat);
                     }
                   }}
-                  className={`block w-full ${style.bgClass} transition-colors duration-500`}
+                  className="block w-full bg-white"
                 >
-                  {/* Bookworm-style split layout: text left, image right */}
-                  <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex items-center min-h-[280px] sm:min-h-[360px] lg:min-h-[440px]">
-                      {/* Left column: text content (~40%) */}
-                      <div className="w-full sm:w-[45%] lg:w-[40%] py-6 sm:py-8 lg:py-10 pr-4 sm:pr-6 lg:pr-8 relative z-10">
-                        {/* Badge — Bookworm "THE BOOKWORM EDITORS" style */}
-                        <span className={`inline-block text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] ${badgeColor} mb-3 sm:mb-5`}>
+                  {/* Bookworm Hero Carousel Block — bookworm-hero-10.png style */}
+                  <div className="max-w-[1600px] mx-auto px-5 sm:px-8 lg:px-12">
+                    <div className="flex items-center min-h-[300px] sm:min-h-[400px] lg:min-h-[480px]">
+
+                      {/* ===== LEFT COLUMN: Text content (~42%) ===== */}
+                      <div className="w-full sm:w-[42%] lg:w-[38%] py-8 sm:py-10 lg:py-14 pr-4 sm:pr-6 relative z-10">
+                        {/* Badge — "THE BOOKWORM EDITORS" style: gray, uppercase, tracking */}
+                        <span className="inline-block text-[11px] sm:text-xs font-semibold uppercase tracking-[0.2em] text-gray-400 mb-4 sm:mb-6">
                           {slide.badge}
                         </span>
 
-                        {/* Title — Bookworm style: large, bold, serif-inspired */}
-                        <h2 className={`text-[28px] sm:text-[36px] lg:text-[44px] xl:text-[52px] font-extrabold ${textColor} leading-[1.08] mb-3 sm:mb-4`}>
+                        {/* Title — two-part: regular weight first line + bold second line */}
+                        <h2 className="text-[30px] sm:text-[40px] lg:text-[48px] xl:text-[56px] font-extrabold text-gray-900 leading-[1.05] mb-4 sm:mb-5">
                           {slide.title}
                         </h2>
 
-                        {/* Discount / highlight text — Bookworm "40% Off" style */}
-                        <p className={`text-sm sm:text-base font-medium mb-1`} style={{ color: style.accentDiscount }}>
-                          D\u00E8s 8 TND \u2022 Livraison partout en Tunisie
+                        {/* Subtitle / Discount — "Discount 40% Off" style */}
+                        <p className="text-base sm:text-lg text-gray-500 mb-2">
+                          <span className="font-medium text-gray-400">D\u00E8s</span>{' '}
+                          <span className="font-bold text-gray-900">8 TND</span>
+                        </p>
+                        <p className="text-sm text-gray-400 mb-6 sm:mb-8">
+                          {slide.productCount} {slide.productCount > 1 ? 'produits' : 'produit'} \u2022 Livraison en Tunisie
                         </p>
 
-                        {/* Subtitle — product count */}
-                        <p className={`text-sm ${subtextColor} mb-5 sm:mb-7`}>
-                          {slide.productCount} {slide.productCount > 1 ? 'produits disponibles' : 'produit disponible'}
-                        </p>
-
-                        {/* CTA Button — Bookworm style: black with white text */}
+                        {/* CTA Button — coral/red "See More" style from bookworm-hero-10 */}
                         <span
-                          className="inline-flex items-center gap-2 px-6 sm:px-8 py-2.5 sm:py-3 rounded-sm text-sm sm:text-base font-semibold transition-all duration-200 hover:gap-3 shadow-sm"
-                          style={{ backgroundColor: style.ctaBg, color: style.ctaText }}
+                          className="inline-flex items-center gap-2 px-7 sm:px-9 py-2.5 sm:py-3 text-sm sm:text-[15px] font-medium text-white rounded-sm transition-all duration-200 hover:gap-3 shadow-sm"
+                          style={{ backgroundColor: style.ctaColor }}
                         >
                           {slide.ctaText}
                           <ArrowRight className="w-4 h-4" />
                         </span>
                       </div>
 
-                      {/* Right column: image showcase (~60%) */}
-                      <div className="hidden sm:flex sm:w-[55%] lg:w-[60%] items-center justify-center relative py-6 sm:py-8">
-                        {/* Decorative circle in background — Bookworm style */}
-                        <div
-                          className="absolute w-[300px] h-[300px] sm:w-[350px] sm:h-[350px] lg:w-[420px] lg:h-[420px] rounded-full opacity-[0.07]"
-                          style={{ backgroundColor: style.bgAccent }}
-                        />
-                        {/* Second smaller decorative circle */}
-                        <div
-                          className="absolute w-[200px] h-[200px] sm:w-[240px] sm:h-[240px] lg:w-[300px] lg:h-[300px] rounded-full opacity-[0.04] translate-x-10 -translate-y-8"
-                          style={{ backgroundColor: style.bgAccent }}
-                        />
+                      {/* ===== RIGHT COLUMN: Overlapping product images (~58%) ===== */}
+                      <div className="hidden sm:flex sm:w-[58%] lg:w-[62%] items-center justify-center relative py-6 sm:py-8">
+                        {/* Overlapping product cards — like Bookworm's stacked book covers */}
+                        {slide.productImages.length >= 3 ? (
+                          <div className="relative flex items-center justify-center w-full h-[280px] sm:h-[340px] lg:h-[400px]">
+                            {/* Back card — leftmost, slightly tilted */}
+                            <div className="absolute left-[5%] sm:left-[8%] w-[140px] sm:w-[180px] lg:w-[200px] h-[180px] sm:h-[230px] lg:h-[260px] rounded-lg overflow-hidden shadow-lg transform -rotate-6 opacity-80 bg-gray-50">
+                              <Image
+                                src={optimizeCloudinaryUrl(slide.productImages[2] || slide.img, 300, { crop: 'fill', gravity: 'auto' })}
+                                alt=""
+                                fill
+                                className="object-cover"
+                                sizes="200px"
+                                loading="lazy"
+                                unoptimized={isCloudinaryUrl(slide.productImages[2] || slide.img)}
+                              />
+                            </div>
 
-                        {/* Main product image — Bookworm style: featured product showcase */}
-                        <div className="relative z-10 flex items-center gap-3 sm:gap-4">
-                          {/* Main large image */}
-                          <div className="relative w-[240px] h-[240px] sm:w-[300px] sm:h-[300px] lg:w-[360px] lg:h-[360px] xl:w-[400px] xl:h-[400px]">
+                            {/* Middle card — behind center */}
+                            <div className="absolute left-[18%] sm:left-[22%] w-[150px] sm:w-[190px] lg:w-[220px] h-[200px] sm:h-[250px] lg:h-[290px] rounded-lg overflow-hidden shadow-xl transform -rotate-2 opacity-90 bg-gray-50">
+                              <Image
+                                src={optimizeCloudinaryUrl(slide.productImages[1] || slide.img, 300, { crop: 'fill', gravity: 'auto' })}
+                                alt=""
+                                fill
+                                className="object-cover"
+                                sizes="220px"
+                                loading="lazy"
+                                unoptimized={isCloudinaryUrl(slide.productImages[1] || slide.img)}
+                              />
+                            </div>
+
+                            {/* Center card — front and center, largest */}
+                            <div className="absolute left-[28%] sm:left-[33%] w-[170px] sm:w-[220px] lg:w-[260px] h-[220px] sm:h-[280px] lg:h-[330px] rounded-lg overflow-hidden shadow-2xl transform rotate-1 bg-gray-50 border-2 border-white">
+                              <Image
+                                src={optimizeCloudinaryUrl(slide.productImages[0] || slide.img, 400, { crop: 'fill', gravity: 'auto' })}
+                                alt={`Impression 3D \u2014 ${slide.title}`}
+                                fill
+                                className="object-cover"
+                                sizes="260px"
+                                loading={index === 0 ? 'eager' : 'lazy'}
+                                priority={index === 0}
+                                unoptimized={isCloudinaryUrl(slide.productImages[0] || slide.img)}
+                              />
+                            </div>
+
+                            {/* Right card — partial, like book edge */}
+                            {slide.productImages.length >= 4 && (
+                              <div className="absolute right-[5%] sm:right-[8%] w-[130px] sm:w-[170px] lg:w-[200px] h-[190px] sm:h-[240px] lg:h-[270px] rounded-lg overflow-hidden shadow-lg transform rotate-4 opacity-80 bg-gray-50">
+                                <Image
+                                  src={optimizeCloudinaryUrl(slide.productImages[3], 300, { crop: 'fill', gravity: 'auto' })}
+                                  alt=""
+                                  fill
+                                  className="object-cover"
+                                  sizes="200px"
+                                  loading="lazy"
+                                  unoptimized={isCloudinaryUrl(slide.productImages[3])}
+                                />
+                              </div>
+                            )}
+
+                            {/* Far right edge — hint of another product */}
+                            {slide.productImages.length >= 5 && (
+                              <div className="absolute right-0 w-[80px] sm:w-[100px] lg:w-[120px] h-[160px] sm:h-[200px] lg:h-[230px] rounded-r-none rounded-l-lg overflow-hidden shadow-md transform rotate-6 opacity-60 bg-gray-50">
+                                <Image
+                                  src={optimizeCloudinaryUrl(slide.productImages[4], 200, { crop: 'fill', gravity: 'auto' })}
+                                  alt=""
+                                  fill
+                                  className="object-cover"
+                                  sizes="120px"
+                                  loading="lazy"
+                                  unoptimized={isCloudinaryUrl(slide.productImages[4])}
+                                />
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          /* Fallback: single image if not enough products */
+                          <div className="relative w-[240px] h-[240px] sm:w-[300px] sm:h-[300px] lg:w-[360px] lg:h-[360px] z-10">
                             <Image
                               src={optimizeCloudinaryUrl(slide.img, 600, { crop: 'fill', gravity: 'auto' })}
                               alt={`Impression 3D \u2014 ${slide.title}`}
                               fill
                               className="object-contain drop-shadow-2xl"
-                              sizes="(max-width: 640px) 240px, (max-width: 1024px) 300px, 400px"
+                              sizes="(max-width: 640px) 240px, (max-width: 1024px) 300px, 360px"
                               loading={index === 0 ? 'eager' : 'lazy'}
                               priority={index === 0}
                               unoptimized={isCloudinaryUrl(slide.img)}
                             />
                           </div>
-
-                          {/* Floating small product previews — Bookworm stacked book covers style */}
-                          {slide.productImages.length > 1 && (
-                            <div className="flex flex-col gap-2 sm:gap-3 z-20">
-                              {slide.productImages.slice(1, 3).map((pImg, i) => (
-                                <div
-                                  key={i}
-                                  className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-lg overflow-hidden shadow-lg border-2 border-white/80 bg-white"
-                                >
-                                  <Image
-                                    src={optimizeCloudinaryUrl(pImg, 150, { crop: 'fill', gravity: 'center' })}
-                                    alt=""
-                                    width={96}
-                                    height={96}
-                                    className="w-full h-full object-cover"
-                                    loading="lazy"
-                                    unoptimized={isCloudinaryUrl(pImg)}
-                                  />
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -361,10 +346,10 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
           })}
         </div>
 
-        {/* Left arrow — Bookworm style: clean arrows */}
+        {/* Left arrow — clean, minimal */}
         <button
           onClick={scrollPrev}
-          className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white/80 hover:bg-white shadow-md flex items-center justify-center text-gray-700 hover:text-gray-900 transition-all duration-200"
+          className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white hover:bg-gray-50 shadow-md border border-gray-200 flex items-center justify-center text-gray-600 hover:text-gray-900 transition-all duration-200"
           aria-label={t('general.previous')}
         >
           <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -373,22 +358,22 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
         {/* Right arrow */}
         <button
           onClick={scrollNext}
-          className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white/80 hover:bg-white shadow-md flex items-center justify-center text-gray-700 hover:text-gray-900 transition-all duration-200"
+          className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white hover:bg-gray-50 shadow-md border border-gray-200 flex items-center justify-center text-gray-600 hover:text-gray-900 transition-all duration-200"
           aria-label={t('general.next')}
         >
           <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
         </button>
       </div>
 
-      {/* Pagination dots — Bookworm style: centered below */}
-      <div className="flex items-center justify-center gap-2 py-4 sm:py-5 bg-white border-t border-gray-100">
+      {/* Pagination dots — Bookworm style: small circles */}
+      <div className="flex items-center justify-center gap-2.5 py-4 sm:py-5 bg-white">
         {carouselSlides.map((_, i) => (
           <button
             key={i}
             onClick={() => emblaApi?.scrollTo(i)}
             className={`transition-all duration-300 rounded-full ${
               i === selectedIndex
-                ? 'w-7 h-2.5 bg-gray-900'
+                ? 'w-2.5 h-2.5 bg-gray-900'
                 : 'w-2.5 h-2.5 bg-gray-300 hover:bg-gray-400'
             }`}
             aria-label={`Diapositive ${i + 1}`}

@@ -1,0 +1,888 @@
+     1→'use client';
+     2→
+     3→import { useState, useEffect, useMemo } from 'react';
+     4→import {
+     5→  Dialog,
+     6→  DialogContent,
+     7→  DialogTitle,
+     8→} from '@/components/ui/dialog';
+     9→import { Badge } from '@/components/ui/badge';
+    10→import { Button } from '@/components/ui/button';
+    11→import { Input } from '@/components/ui/input';
+    12→import { Label } from '@/components/ui/label';
+    13→import { Minus, Plus, ShoppingCart, Mail, Truck, Shield, CreditCard, ChevronLeft, ChevronRight, ZoomIn, MessageCircle, Film, Loader2, CheckCircle, User, Phone, MapPin, Building, Hash, MailOpen, Star, Send } from 'lucide-react';
+    14→import { Product } from '@/lib/data';
+    15→import { useStore } from '@/lib/store';
+    16→import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
+    17→import { trackViewContent, trackAddToCart, trackInitiateCheckout, trackPurchase } from '@/lib/tracking';
+    18→import { toast } from 'sonner';
+    19→import { useI18n, useTDb } from '@/lib/i18n';
+    20→import { getProductModalUrl, getThumbnailUrl } from '@/lib/cloudinary';
+    21→
+    22→// Convert API product to component-friendly format
+    23→function toProduct(p: ProductWithRelations): Product {
+    24→  // Sort media: videos first, then images — makes video content more discoverable
+    25→  const mediaSorted = [...(p.media || [])].sort((a, b) => {
+    26→    if (a.type === 'video' && b.type !== 'video') return -1;
+    27→    if (a.type !== 'video' && b.type === 'video') return 1;
+    28→    return 0;
+    29→  });
+    30→  return {
+    31→    id: p.id,
+    32→    name: p.name,
+    33→    slug: p.slug,
+    34→    nameAr: p.nameAr ?? undefined,
+    35→    cat: p.cat,
+    36→    price: p.price,
+    37→    originalPrice: p.originalPrice ?? undefined,
+    38→    img: p.img,
+    39→    badge: p.badge || '',
+    40→    badgeAr: p.badgeAr ?? undefined,
+    41→    desc: p.desc || '',
+    42→    descAr: p.descAr ?? undefined,
+    43→    stock: p.stock,
+    44→    colors: p.colors.map((c) => ({ id: c.colorId, name: c.name, nameAr: c.nameAr ?? undefined, img: c.img })),
+    45→    media: mediaSorted.map((m) => ({ type: m.type as 'image' | 'video', url: m.url })),
+    46→  };
+    47→}
+    48→
+    49→interface BillingDetails {
+    50→  firstName: string;
+    51→  lastName: string;
+    52→  city: string;
+    53→  region: string;
+    54→  postalCode: string;
+    55→  street: string;
+    56→  phone: string;
+    57→  email: string;
+    58→}
+    59→
+    60→const emptyBilling: BillingDetails = {
+    61→  firstName: '',
+    62→  lastName: '',
+    63→  city: '',
+    64→  region: '',
+    65→  postalCode: '',
+    66→  street: '',
+    67→  phone: '',
+    68→  email: '',
+    69→};
+    70→
+    71→export function ProductModal() {
+    72→  const { products: rawProducts, categories, settings, deliveryZones, isLoading } = useSiteData();
+    73→  const { selectedProductId, setSelectedProductId, addToCart, getStock, setCartOpen } = useStore();
+    74→  const { t } = useI18n();
+    75→  const tDb = useTDb();
+    76→
+    77→  // Fetch full product details (with media, desc) on demand when modal opens
+    78→  const [fullProduct, setFullProduct] = useState<ProductWithRelations | null>(null);
+    79→  const [fullProductLoading, setFullProductLoading] = useState(false);
+    80→
+    81→  useEffect(() => {
+    82→    if (selectedProductId === null) {
+    83→      setFullProduct(null);
+    84→      return;
+    85→    }
+    86→    // Find the slim product from the list first
+    87→    const slimProduct = rawProducts.find((p) => p.id === selectedProductId);
+    88→    if (!slimProduct) return;
+    89→
+    90→    // If slim product already has media (full data), use it directly
+    91→    if (slimProduct.media && slimProduct.media.length > 0) {
+    92→      setFullProduct(slimProduct);
+    93→      return;
+    94→    }
+    95→
+    96→    // Otherwise fetch full product details on demand
+    97→    setFullProductLoading(true);
+    98→    fetch(`/api/products/${selectedProductId}`)
+    99→      .then((res) => res.json())
+   100→      .then((data) => setFullProduct(data))
+   101→      .catch(() => setFullProduct(slimProduct)) // fallback to slim data
+   102→      .finally(() => setFullProductLoading(false));
+   103→  }, [selectedProductId, rawProducts]);
+   104→
+   105→  const product: Product | undefined = useMemo(() => {
+   106→    const raw = fullProduct || rawProducts.find((p) => p.id === selectedProductId);
+   107→    return raw ? toProduct(raw) : undefined;
+   108→  }, [fullProduct, rawProducts, selectedProductId]);
+   109→
+   110→  const [selectedColor, setSelectedColor] = useState<string>('');
+   111→  const [quantity, setQuantity] = useState(1);
+   112→  const [mediaIndex, setMediaIndex] = useState(0);
+   113→  const [isZoomed, setIsZoomed] = useState(false);
+   114→  const [customization, setCustomization] = useState('');
+   115→
+   116→  // Review state
+   117→  const [showReviewForm, setShowReviewForm] = useState(false);
+   118→  const [reviewName, setReviewName] = useState('');
+   119→  const [reviewRating, setReviewRating] = useState(5);
+   120→  const [reviewComment, setReviewComment] = useState('');
+   121→  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+   122→  const [reviews, setReviews] = useState<{ id: number; name: string; rating: number; comment: string; createdAt: string }[]>([]);
+   123→  const [reviewsLoaded, setReviewsLoaded] = useState(false);
+   124→
+   125→  // Email order form state
+   126→  const [showEmailForm, setShowEmailForm] = useState(false);
+   127→  const [billing, setBilling] = useState<BillingDetails>(emptyBilling);
+   128→  const [sendingEmail, setSendingEmail] = useState(false);
+   129→  const [emailSent, setEmailSent] = useState(false);
+   130→
+   131→  // Sync state when product changes
+   132→  const [prevId, setPrevId] = useState<number | null>(null);
+   133→  if (product && product.id !== prevId) {
+   134→    setPrevId(product.id);
+   135→    setSelectedColor(product.colors?.[0]?.id ?? 'default');
+   136→    setQuantity(1);
+   137→    setMediaIndex(0);
+   138→    setIsZoomed(false);
+   139→    setCustomization('');
+   140→    setShowReviewForm(false);
+   141→    setReviewName('');
+   142→    setReviewRating(5);
+   143→    setReviewComment('');
+   144→    setReviews([]);
+   145→    setReviewsLoaded(false);
+   146→    setShowEmailForm(false);
+   147→    setEmailSent(false);
+   148→    setBilling(emptyBilling);
+   149→    // Track view content event
+   150→    trackViewContent({ id: product.id, name: product.name, price: product.price, category: product.cat });
+   151→  }
+   152→
+   153→  // Keyboard navigation for media
+   154→  useEffect(() => {
+   155→    if (!product) return;
+   156→    const handleKeyDown = (e: KeyboardEvent) => {
+   157→      if (e.key === 'ArrowRight') {
+   158→        setMediaIndex((i) => Math.min(i + 1, (product.media?.length ?? 1) - 1));
+   159→      } else if (e.key === 'ArrowLeft') {
+   160→        setMediaIndex((i) => Math.max(i - 1, 0));
+   161→      }
+   162→    };
+   163→    window.addEventListener('keydown', handleKeyDown);
+   164→    return () => window.removeEventListener('keydown', handleKeyDown);
+   165→  }, [product]);
+   166→
+   167→  if (!product) return null;
+   168→
+   169→  const stock = getStock(product.id);
+   170→  const isOutOfStock = stock <= 0;
+   171→  const currentColor = product.colors?.find((c) => c.id === selectedColor);
+   172→  const currentImg = currentColor?.img ?? (product.media?.length ? product.media[Math.min(mediaIndex, product.media.length - 1)]?.url : null) ?? product.img;
+   173→  const catName = tDb(categories.find((c) => c.id === product.cat) || { name: product.cat, nameAr: null }, 'name');
+   174→  const colorName = tDb(currentColor || { name: 'Standard', nameAr: null }, 'name');
+   175→  const itemTotal = product.price * quantity;
+   176→  const deliveryFee = deliveryZones.find(z => z.name === billing.city)?.type === 'free' ? 0 : (settings?.deliveryFee ?? 8);
+   177→
+   178→  const isBillingValid =
+   179→    billing.firstName.trim() &&
+   180→    billing.lastName.trim() &&
+   181→    billing.city.trim() &&
+   182→    billing.region.trim() &&
+   183→    billing.postalCode.trim() &&
+   184→    billing.street.trim() &&
+   185→    billing.phone.trim() &&
+   186→    billing.email.trim();
+   187→
+   188→  const updateBilling = (field: keyof BillingDetails, value: string) => {
+   189→    setBilling({ ...billing, [field]: value });
+   190→  };
+   191→
+   192→  const loadReviews = async () => {
+   193→    if (reviewsLoaded || !product) return;
+   194→    try {
+   195→      const res = await fetch(`/api/reviews?productId=${product.id}`);
+   196→      if (res.ok) {
+   197→        const data = await res.json();
+   198→        setReviews(data);
+   199→      }
+   200→    } catch {}
+   201→    setReviewsLoaded(true);
+   202→  };
+   203→
+   204→  const handleSubmitReview = async () => {
+   205→    if (!reviewName.trim() || !reviewComment.trim()) {
+   206→      toast.error(t('product.fillNameComment'));
+   207→      return;
+   208→    }
+   209→    setReviewSubmitting(true);
+   210→    try {
+   211→      const res = await fetch('/api/reviews', {
+   212→        method: 'POST',
+   213→        headers: { 'Content-Type': 'application/json' },
+   214→        body: JSON.stringify({
+   215→          productId: product.id,
+   216→          name: reviewName.trim(),
+   217→          rating: reviewRating,
+   218→          comment: reviewComment.trim(),
+   219→        }),
+   220→      });
+   221→      if (!res.ok) throw new Error('Erreur');
+   222→      const newReview = await res.json();
+   223→      setReviews([newReview, ...reviews]);
+   224→      setReviewName('');
+   225→      setReviewComment('');
+   226→      setReviewRating(5);
+   227→      setShowReviewForm(false);
+   228→      toast.success(t('product.thanksReview'));
+   229→    } catch {
+   230→      toast.error(t('product.reviewError'));
+   231→    } finally {
+   232→      setReviewSubmitting(false);
+   233→    }
+   234→  };
+   235→
+   236→  const handleAddToCart = () => {
+   237→    if (isOutOfStock) return;
+   238→    if (product.colors && product.colors.length > 0 && !selectedColor) {
+   239→      toast.error(t('product.chooseColor'));
+   240→      return;
+   241→    }
+   242→    if (quantity > stock) {
+   243→      toast.error(`${t('product.maxQty')} : ${stock}`);
+   244→      return;
+   245→    }
+   246→    const colorObj = product.colors?.find((c) => c.id === selectedColor);
+   247→    const cn = tDb(colorObj || { name: 'Standard', nameAr: null }, 'name');
+   248→    addToCart({
+   249→      id: product.id,
+   250→      name: product.name,
+   251→      nameAr: product.nameAr,
+   252→      color: cn,
+   253→      price: product.price,
+   254→      img: colorObj?.img ?? product.img,
+   255→      customization: customization || undefined,
+   256→    }, quantity);
+   257→    // Track add to cart event
+   258→    trackAddToCart({ id: product.id, name: product.name, price: product.price, quantity });
+   259→    toast.success(`${quantity}× "${tDb(product, 'name')}" (${cn})${customization ? ` — "${customization}"` : ''} ${t('productCard.added')}`);
+   260→    setSelectedProductId(null);
+   261→  };
+   262→
+   263→  const handleWhatsAppOrder = () => {
+   264→    const customText = customization ? `\n• ${t('product.customization')}: ${customization}` : '';
+   265→    const message = `Bonjour ! Je souhaite commander :\n\n• ${tDb(product, 'name')}\n• ${t('product.color')}: ${colorName}\n• ${t('product.quantity')}: ${quantity}\n• ${t('product.unitPrice')}: ${product.price} ${t('general.tnd')}\n• ${t('cart.total')}: ${itemTotal} ${t('general.tnd')}${customText}\n\nMerci !`;
+   266→    const whatsappUrl = settings?.whatsappUrl || `https://wa.me/21650036264`;
+   267→    window.open(`${whatsappUrl}?text=${encodeURIComponent(message)}`, '_blank');
+   268→  };
+   269→
+   270→  const handleEmailOrderClick = () => {
+   271→    if (isOutOfStock) return;
+   272→    // Track initiate checkout event
+   273→    trackInitiateCheckout(itemTotal, quantity);
+   274→    setShowEmailForm(true);
+   275→    setEmailSent(false);
+   276→  };
+   277→
+   278→  const handleSendEmailOrder = async () => {
+   279→    if (!isBillingValid) {
+   280→      toast.error(t('product.fillAll'));
+   281→      return;
+   282→    }
+   283→
+   284→    setSendingEmail(true);
+   285→    try {
+   286→      const customerAddress = `${billing.street}, ${billing.city}, ${billing.region} ${billing.postalCode}`;
+   287→
+   288→      const res = await fetch('/api/send-order-email', {
+   289→        method: 'POST',
+   290→        headers: { 'Content-Type': 'application/json' },
+   291→        body: JSON.stringify({
+   292→          customerName: `${billing.firstName} ${billing.lastName}`,
+   293→          customerPhone: billing.phone.trim(),
+   294→          customerEmail: billing.email.trim(),
+   295→          customerAddress,
+   296→          customerCity: billing.city.trim(),
+   297→          customerRegion: billing.region.trim(),
+   298→          customerPostalCode: billing.postalCode.trim(),
+   299→          customerStreet: billing.street.trim(),
+   300→          customerZone: billing.city,
+   301→          items: [{
+   302→            name: tDb(product, 'name'),
+   303→            color: colorName,
+   304→            quantity,
+   305→            price: product.price,
+   306→            total: itemTotal,
+   307→          }],
+   308→          subtotal: itemTotal,
+   309→          deliveryFee: billing.city ? deliveryFee : 0,
+   310→          total: billing.city ? itemTotal + deliveryFee : itemTotal,
+   311→          source: 'product',
+   312→        }),
+   313→      });
+   314→
+   315→      const data = await res.json();
+   316→
+   317→      if (!res.ok) {
+   318→        throw new Error(data.error || 'Erreur lors de l\'envoi');
+   319→      }
+   320→
+   321→      setEmailSent(true);
+   322→      // Track purchase event
+   323→      if (data.orderId) {
+   324→        trackPurchase(String(data.orderId), billing.city ? itemTotal + deliveryFee : itemTotal);
+   325→      }
+   326→      toast.success(t('product.orderSent'));
+   327→    } catch (err: any) {
+   328→      toast.error(err.message || 'Erreur lors de l\'envoi de la commande');
+   329→    } finally {
+   330→      setSendingEmail(false);
+   331→    }
+   332→  };
+   333→
+   334→  const badgeColors: Record<string, string> = {
+   335→    // French badges
+   336→    'Populaire': 'bg-thunder-accent/20 text-thunder-accent-light border-thunder-accent/30',
+   337→    'Nouveau': 'bg-green-500/20 text-green-400 border-green-500/30',
+   338→    'Best-seller': 'bg-amber-500/20 text-amber-400 border-amber-500/30',
+   339→    'Édition limitée': 'bg-rose-500/20 text-rose-400 border-rose-500/30',
+   340→    'Promo': 'bg-red-500/20 text-red-400 border-red-500/30',
+   341→    'Flash': 'bg-orange-500/20 text-orange-400 border-orange-500/30',
+   342→    // Arabic badges
+   343→    'شائع': 'bg-thunder-accent/20 text-thunder-accent-light border-thunder-accent/30',
+   344→    'جديد': 'bg-green-500/20 text-green-400 border-green-500/30',
+   345→    'الأكثر مبيعاً': 'bg-amber-500/20 text-amber-400 border-amber-500/30',
+   346→    'إصدار محدود': 'bg-rose-500/20 text-rose-400 border-rose-500/30',
+   347→    'تخفيض': 'bg-red-500/20 text-red-400 border-red-500/30',
+   348→    'فلاش': 'bg-orange-500/20 text-orange-400 border-orange-500/30',
+   349→  };
+   350→
+   351→  return (
+   352→    <Dialog open={selectedProductId !== null} onOpenChange={(open) => !open && setSelectedProductId(null)}>
+   353→      <DialogContent className="sm:max-w-4xl max-h-[95vh] sm:max-h-[90vh] overflow-y-auto p-0 gap-0 w-[98vw] sm:w-auto" showCloseButton={true}>
+   354→        <DialogTitle className="sr-only">{tDb(product, 'name')}</DialogTitle>
+   355→        <div className="flex flex-col md:flex-row">
+   356→          {/* Left: Media */}
+   357→          <div className="md:w-1/2 p-3 sm:p-4 bg-thunder-surface/50">
+   358→            {/* Loading indicator while fetching full product media */}
+   359→            {fullProductLoading && (
+   360→              <div className="relative aspect-square rounded-lg overflow-hidden bg-card mb-3 flex items-center justify-center">
+   361→                <Loader2 className="h-8 w-8 animate-spin text-thunder-accent" />
+   362→                <span className="sr-only">Chargement...</span>
+   363→              </div>
+   364→            )}
+   365→            {/* Main media display */}
+   366→            {!fullProductLoading && (
+   367→            <div className="relative aspect-square rounded-lg overflow-hidden bg-card mb-3">
+   368→              {(() => {
+   369→                const hasMedia = product.media && product.media.length > 0;
+   370→                const safeIndex = hasMedia ? Math.min(mediaIndex, product.media.length - 1) : 0;
+   371→                const currentMedia = hasMedia ? product.media[safeIndex] : null;
+   372→                const isVideo = currentMedia?.type === 'video' || currentMedia?.url?.match(/\.(mp4|webm|ogg|mov)(\?|$)/i);
+   373→                const displayImg = currentImg || product.img || '';
+   374→                if (isVideo) {
+   375→                  return (
+   376→                    <video
+   377→                      src={currentMedia?.url}
+   378→                      controls
+   379→                      className="h-full w-full object-contain bg-black"
+   380→                      autoPlay={false}
+   381→                    />
+   382→                  );
+   383→                }
+   384→                return (
+   385→                  <img
+   386→                    src={getProductModalUrl(displayImg)}
+   387→                    alt={tDb(product, 'name')}
+   388→                    className={`h-full w-full object-cover transition-transform duration-300 cursor-zoom-in ${isZoomed ? 'scale-150' : ''}`}
+   389→                    onClick={() => setIsZoomed(!isZoomed)}
+   390→                    loading="lazy"
+   391→                    decoding="async"
+   392→                    onError={(e) => {
+   393→                      const target = e.target as HTMLImageElement;
+   394→                      target.src = product.img || '';
+   395→                    }}
+   396→                  />
+   397→                );
+   398→              })()}
+   399→              {isZoomed && (() => { const m = product.media?.[Math.min(mediaIndex, (product.media?.length ?? 1) - 1)]; return m?.type !== 'video'; })() && (
+   400→                <div className="absolute top-2 right-2">
+   401→                  <ZoomIn className="h-4 w-4 text-white/60" />
+   402→                </div>
+   403→              )}
+   404→              {/* Video badge when current media is video */}
+   405→              {(() => { const m = product.media?.[Math.min(mediaIndex, (product.media?.length ?? 1) - 1)]; return m?.type === 'video'; })() && (
+   406→                <div className="absolute top-2 left-2 bg-black/60 backdrop-blur-sm text-white text-[10px] font-medium px-2 py-0.5 rounded-full flex items-center gap-1">
+   407→                  <Film className="h-3 w-3" /> Video
+   408→                </div>
+   409→              )}
+   410→              {/* Navigation arrows for media */}
+   411→              {(product.media && product.media.length > 0) && product.media.length > 1 && (
+   412→                <>
+   413→                  <Button
+   414→                    variant="ghost"
+   415→                    size="icon"
+   416→                    className="absolute left-1 top-1/2 -translate-y-1/2 h-7 w-7 bg-black/40 text-white hover:bg-black/60"
+   417→                    onClick={() => setMediaIndex((i) => Math.max(i - 1, 0))}
+   418→                    disabled={mediaIndex === 0}
+   419→                  >
+   420→                    <ChevronLeft className="h-4 w-4" />
+   421→                  </Button>
+   422→                  <Button
+   423→                    variant="ghost"
+   424→                    size="icon"
+   425→                    className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 bg-black/40 text-white hover:bg-black/60"
+   426→                    onClick={() => setMediaIndex((i) => Math.min(i + 1, (product.media?.length ?? 1) - 1))}
+   427→                    disabled={Math.min(mediaIndex, (product.media?.length ?? 1) - 1) >= (product.media?.length ?? 1) - 1}
+   428→                  >
+   429→                    <ChevronRight className="h-4 w-4" />
+   430→                  </Button>
+   431→                </>
+   432→              )}
+   433→            </div>
+   434→            )}
+   435→            {/* Thumbnails — larger and more visible */}
+   436→            {product.media && product.media.length > 1 && (
+   437→              <div className="flex gap-2 overflow-x-auto pb-1">
+   438→                {product.media.map((m, i) => (
+   439→                  <button
+   440→                    key={i}
+   441→                    onClick={() => { setMediaIndex(i); setIsZoomed(false); }}
+   442→                    className={`shrink-0 h-12 w-12 rounded-md overflow-hidden border-2 transition-all relative ${
+   443→                      i === mediaIndex ? 'border-thunder-accent ring-1 ring-thunder-accent/30' : 'border-transparent opacity-60 hover:opacity-100'
+   444→                    }`}
+   445→                  >
+   446→                    {m.type === 'video' ? (
+   447→                      <div className="h-full w-full bg-black/80 flex items-center justify-center">
+   448→                        <Film className="h-5 w-5 text-thunder-accent" />
+   449→                      </div>
+   450→                    ) : (
+   451→                      <img src={getThumbnailUrl(m.url)} alt={`${product.name} - image ${i + 1}`} className="h-full w-full object-cover" loading="lazy" decoding="async" onError={(e) => { const t = e.target as HTMLImageElement; t.src = product.img || ''; }} />
+   452→                    )}
+   453→                  </button>
+   454→                ))}
+   455→              </div>
+   456→            )}
+   457→            {/* Color thumbnails */}
+   458→            {product.colors && product.colors.length > 1 && (
+   459→              <div className="flex gap-1.5 overflow-x-auto pb-1">
+   460→                {product.colors.map((c) => (
+   461→                  <button
+   462→                    key={c.id}
+   463→                    onClick={() => { setSelectedColor(c.id); setIsZoomed(false); }}
+   464→                    className={`shrink-0 h-8 w-8 rounded-md overflow-hidden border-2 transition-all ${
+   465→                      selectedColor === c.id ? 'border-thunder-accent' : 'border-transparent opacity-60 hover:opacity-100'
+   466→                    }`}
+   467→                  >
+   468→                    <img src={getThumbnailUrl(c.img)} alt={c.name} className="h-full w-full object-cover" loading="lazy" decoding="async" onError={(e) => { const t = e.target as HTMLImageElement; t.src = product.img || ''; }} />
+   469→                  </button>
+   470→                ))}
+   471→              </div>
+   472→            )}
+   473→          </div>
+   474→
+   475→          {/* Right: Details */}
+   476→          <div className="md:w-1/2 p-4 sm:p-6 flex flex-col gap-3">
+   477→            {/* Badge */}
+   478→            {product.badge && (
+   479→              <Badge variant="outline" className={`w-fit text-xs ${badgeColors[product.badge] || ''}`}>
+   480→                {tDb(product, 'badge')}
+   481→              </Badge>
+   482→            )}
+   483→
+   484→            <h2 className="text-lg sm:text-xl font-bold text-foreground">{tDb(product, 'name')}</h2>
+   485→
+   486→            <div className="flex items-center gap-2 text-xs text-thunder-dimmed">
+   487→              <span>{catName}</span>
+   488→              <span>•</span>
+   489→              <span className={isOutOfStock ? 'text-destructive' : stock <= 3 ? 'text-amber-500' : 'text-thunder-green'}>
+   490→                {isOutOfStock ? t('product.outOfStockFull') : stock <= 3 ? t('product.stockLeft').replace('{n}', String(stock)) : t('product.inStock').replace('{n}', String(stock))}
+   491→              </span>
+   492→            </div>
+   493→
+   494→            {/* Price */}
+   495→            <div className="flex items-baseline gap-2">
+   496→              <span className="text-2xl font-bold text-thunder-accent">
+   497→                {product.price} <span className="text-sm font-normal text-thunder-dimmed">{t('general.tnd')}</span>
+   498→              </span>
+   499→              {product.originalPrice && product.originalPrice > product.price && (
+   500→                <>
+   501→                  <span className="text-base text-thunder-dimmed line-through">
+   502→                    {product.originalPrice} {t('general.tnd')}
+   503→                  </span>
+   504→                  <Badge className="bg-red-500/20 text-red-400 border-red-500/30 text-[10px] border" variant="outline">
+   505→                    -{Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
+   506→                  </Badge>
+   507→                </>
+   508→              )}
+   509→            </div>
+   510→
+   511→            {/* Color selector */}
+   512→            {product.colors && product.colors.length > 1 && (
+   513→              <div className="space-y-2">
+   514→                <span className="text-xs font-medium text-thunder-dimmed">{t('product.color')}</span>
+   515→                <div className="flex gap-2">
+   516→                  {product.colors.map((c) => (
+   517→                    <button
+   518→                      key={c.id}
+   519→                      onClick={() => { setSelectedColor(c.id); setIsZoomed(false); }}
+   520→                      className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+   521→                        selectedColor === c.id
+   522→                          ? 'bg-thunder-accent text-white'
+   523→                          : 'bg-card border border-border text-thunder-dimmed hover:border-thunder-accent/40'
+   524→                      }`}
+   525→                    >
+   526→                      {tDb(c, 'name')}
+   527→                    </button>
+   528→                  ))}
+   529→                </div>
+   530→              </div>
+   531→            )}
+   532→
+   533→            {/* Customization input — shown for custom3d products and products with customizable description */}
+   534→            {(product.cat === 'custom3d' || product.desc.toLowerCase().includes('personnali') || product.desc.toLowerCase().includes('sur mesure') || product.desc.toLowerCase().includes('custom') || product.desc.toLowerCase().includes('grav') || tDb(product, 'name').includes('شخص') || product.name.toLowerCase().includes('personnali')) && (
+   535→              <div className="space-y-2">
+   536→                <Label className="text-xs font-medium text-thunder-dimmed flex items-center gap-1">
+   537→                  ✏️ {t('product.customization')}
+   538→                </Label>
+   539→                <Input
+   540→                  placeholder={t('product.customizationPlaceholder')}
+   541→                  value={customization}
+   542→                  onChange={(e) => setCustomization(e.target.value)}
+   543→                  className="h-9 text-sm bg-card border-thunder-accent/20 focus:border-thunder-accent"
+   544→                  maxLength={50}
+   545→                />
+   546→                <p className="text-[10px] text-thunder-dimmed">{t('product.customizationHint')}</p>
+   547→              </div>
+   548→            )}
+   549→
+   550→            {/* Quantity */}
+   551→            <div className="space-y-2">
+   552→              <span className="text-xs font-medium text-thunder-dimmed">{t('product.quantity')}</span>
+   553→              <div className="flex items-center gap-3">
+   554→                <Button
+   555→                  variant="outline"
+   556→                  size="icon"
+   557→                  className="h-8 w-8"
+   558→                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+   559→                  disabled={quantity <= 1}
+   560→                >
+   561→                  <Minus className="h-3 w-3" />
+   562→                </Button>
+   563→                <span className="w-8 text-center font-semibold text-sm">{quantity}</span>
+   564→                <Button
+   565→                  variant="outline"
+   566→                  size="icon"
+   567→                  className="h-8 w-8"
+   568→                  onClick={() => setQuantity((q) => Math.min(stock, q + 1))}
+   569→                  disabled={quantity >= stock}
+   570→                >
+   571→                  <Plus className="h-3 w-3" />
+   572→                </Button>
+   573→              </div>
+   574→            </div>
+   575→
+   576→            {/* Description */}
+   577→            <p className="text-sm text-thunder-dimmed leading-relaxed">{tDb(product, 'desc')}</p>
+   578→
+   579→            {/* Reviews Section — more prominent */}
+   580→            <div className="space-y-3 pt-2 border-t border-border">
+   581→              <div className="flex items-center justify-between">
+   582→                <div className="flex items-center gap-2">
+   583→                  <MessageCircle className="h-4 w-4 text-thunder-accent" />
+   584→                  <span className="text-sm font-semibold text-foreground">{t('product.reviews')}</span>
+   585→                  {reviews.length > 0 && (
+   586→                    <span className="text-xs text-thunder-dimmed">({reviews.length})</span>
+   587→                  )}
+   588→                </div>
+   589→                <button
+   590→                  onClick={() => { loadReviews(); setShowReviewForm(!showReviewForm); }}
+   591→                  className="flex items-center gap-1.5 text-xs font-semibold text-thunder-accent hover:underline bg-thunder-accent/10 px-2.5 py-1 rounded-full"
+   592→                >
+   593→                  <Star className="h-3.5 w-3.5" />
+   594→                  {t('product.leaveReview')}
+   595→                </button>
+   596→              </div>
+   597→
+   598→              {/* Review Form */}
+   599→              {showReviewForm && (
+   600→                <div className="rounded-lg border border-thunder-accent/30 bg-thunder-accent/5 p-3 space-y-2">
+   601→                  <Input
+   602→                    placeholder={t('product.yourName')}
+   603→                    value={reviewName}
+   604→                    onChange={(e) => setReviewName(e.target.value)}
+   605→                    className="h-8 text-xs bg-card"
+   606→                  />
+   607→                  <div className="flex items-center gap-1">
+   608→                    <span className="text-xs text-thunder-dimmed mr-1">{t('product.rating')}</span>
+   609→                    {[1, 2, 3, 4, 5].map((s) => (
+   610→                      <button
+   611→                        key={s}
+   612→                        onClick={() => setReviewRating(s)}
+   613→                        className="focus:outline-none"
+   614→                      >
+   615→                        <Star
+   616→                          className={`h-5 w-5 transition-colors ${s <= reviewRating ? 'text-amber-400 fill-amber-400' : 'text-muted-foreground/30'}`}
+   617→                        />
+   618→                      </button>
+   619→                    ))}
+   620→                  </div>
+   621→                  <textarea
+   622→                    placeholder={t('product.yourComment')}
+   623→                    value={reviewComment}
+   624→                    onChange={(e) => setReviewComment(e.target.value)}
+   625→                    className="w-full h-16 text-xs bg-card border border-input rounded-md px-3 py-2 resize-none focus:outline-none focus:ring-1 focus:ring-thunder-accent"
+   626→                    maxLength={500}
+   627→                  />
+   628→                  <div className="flex gap-2">
+   629→                    <Button
+   630→                      size="sm"
+   631→                      className="h-7 text-xs bg-thunder-accent hover:bg-thunder-accent-light text-white gap-1"
+   632→                      onClick={handleSubmitReview}
+   633→                      disabled={reviewSubmitting}
+   634→                    >
+   635→                      {reviewSubmitting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
+   636→                      {t('product.sendReview')}
+   637→                    </Button>
+   638→                    <Button
+   639→                      variant="ghost"
+   640→                      size="sm"
+   641→                      className="h-7 text-xs text-thunder-dimmed"
+   642→                      onClick={() => setShowReviewForm(false)}
+   643→                    >
+   644→                      {t('product.cancel')}
+   645→                    </Button>
+   646→                  </div>
+   647→                </div>
+   648→              )}
+   649→
+   650→              {/* Reviews List */}
+   651→              {reviews.length > 0 && (
+   652→                <div className="space-y-2 max-h-40 overflow-y-auto">
+   653→                  {reviews.map((r) => (
+   654→                    <div key={r.id} className="rounded-md border border-border bg-card/30 p-2.5">
+   655→                      <div className="flex items-center justify-between mb-1">
+   656→                        <span className="text-xs font-medium text-foreground">{r.name}</span>
+   657→                        <div className="flex gap-0.5">
+   658→                          {[1, 2, 3, 4, 5].map((s) => (
+   659→                            <Star
+   660→                              key={s}
+   661→                              className={`h-3 w-3 ${s <= r.rating ? 'text-amber-400 fill-amber-400' : 'text-muted-foreground/20'}`}
+   662→                            />
+   663→                          ))}
+   664→                        </div>
+   665→                      </div>
+   666→                      <p className="text-xs text-thunder-dimmed leading-relaxed">{r.comment}</p>
+   667→                    </div>
+   668→                  ))}
+   669→                </div>
+   670→              )}
+   671→            </div>
+   672→
+   673→            {/* Email Order Form */}
+   674→            {showEmailForm && !emailSent && (
+   675→              <div className="rounded-lg border border-thunder-accent/30 bg-thunder-accent/5 p-4 space-y-3">
+   676→                <div className="flex items-center gap-2 text-sm font-semibold text-thunder-accent">
+   677→                  <Mail className="h-4 w-4" />
+   678→                  {t('product.orderByEmail')}
+   679→                </div>
+   680→
+   681→                {/* Order summary */}
+   682→                <div className="rounded-md bg-card border border-border p-3 text-xs space-y-1">
+   683→                  <div className="flex justify-between"><span className="text-thunder-dimmed">{t('product.productLabel')}</span><span className="font-medium">{tDb(product, 'name')}</span></div>
+   684→                  <div className="flex justify-between"><span className="text-thunder-dimmed">{t('product.color')}</span><span>{colorName}</span></div>
+   685→                  <div className="flex justify-between"><span className="text-thunder-dimmed">{t('product.quantity')}</span><span>{quantity}</span></div>
+   686→                  <div className="flex justify-between"><span className="text-thunder-dimmed">{t('product.unitPrice')}</span><span>{product.price} {t('general.tnd')}</span></div>
+   687→                  <div className="flex justify-between font-bold text-thunder-accent pt-1 border-t border-border"><span>{t('cart.total')}</span><span>{itemTotal} {t('general.tnd')}</span></div>
+   688→                </div>
+   689→
+   690→                {/* Billing details */}
+   691→                <div className="space-y-2">
+   692→                  <Label className="text-xs font-semibold text-foreground flex items-center gap-1">
+   693→                    <User className="h-3 w-3" /> {t('product.billingDetails')}
+   694→                  </Label>
+   695→
+   696→                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+   697→                    <div className="space-y-1">
+   698→                      <Label className="text-xs">{t('cart.firstName')} *</Label>
+   699→                      <Input
+   700→                        placeholder={t('cart.firstName')}
+   701→                        value={billing.firstName}
+   702→                        onChange={(e) => updateBilling('firstName', e.target.value)}
+   703→                        className="h-9 text-sm bg-card"
+   704→                      />
+   705→                    </div>
+   706→                    <div className="space-y-1">
+   707→                      <Label className="text-xs">{t('cart.lastName')} *</Label>
+   708→                      <Input
+   709→                        placeholder={t('cart.lastName')}
+   710→                        value={billing.lastName}
+   711→                        onChange={(e) => updateBilling('lastName', e.target.value)}
+   712→                        className="h-9 text-sm bg-card"
+   713→                      />
+   714→                    </div>
+   715→                  </div>
+   716→
+   717→                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+   718→                    <div className="space-y-1">
+   719→                      <Label className="text-xs flex items-center gap-1"><Building className="h-3 w-3" /> {t('cart.city')} *</Label>
+   720→                      <select
+   721→                        value={billing.city}
+   722→                        onChange={(e) => updateBilling('city', e.target.value)}
+   723→                        className="w-full h-9 text-sm bg-card border border-input rounded-md px-2"
+   724→                      >
+   725→                        <option value="">{t('cart.selectCity')}</option>
+   726→                        {deliveryZones.map((z) => (
+   727→                          <option key={z.name} value={z.name}>{z.name}</option>
+   728→                        ))}
+   729→                      </select>
+   730→                    </div>
+   731→                    <div className="space-y-1">
+   732→                      <Label className="text-xs flex items-center gap-1"><MapPin className="h-3 w-3" /> {t('cart.region')} *</Label>
+   733→                      <Input
+   734→                        placeholder={t('cart.region')}
+   735→                        value={billing.region}
+   736→                        onChange={(e) => updateBilling('region', e.target.value)}
+   737→                        className="h-9 text-sm bg-card"
+   738→                      />
+   739→                    </div>
+   740→                  </div>
+   741→
+   742→                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+   743→                    <div className="space-y-1">
+   744→                      <Label className="text-xs flex items-center gap-1"><Hash className="h-3 w-3" /> {t('cart.postalCode')} *</Label>
+   745→                      <Input
+   746→                        placeholder={t('cart.postalCode')}
+   747→                        value={billing.postalCode}
+   748→                        onChange={(e) => updateBilling('postalCode', e.target.value)}
+   749→                        className="h-9 text-sm bg-card"
+   750→                      />
+   751→                    </div>
+   752→                    <div className="space-y-1">
+   753→                      <Label className="text-xs flex items-center gap-1"><Phone className="h-3 w-3" /> {t('cart.phone')} *</Label>
+   754→                      <Input
+   755→                        placeholder={t('cart.phone')}
+   756→                        type="tel"
+   757→                        value={billing.phone}
+   758→                        onChange={(e) => updateBilling('phone', e.target.value)}
+   759→                        className="h-9 text-sm bg-card"
+   760→                      />
+   761→                    </div>
+   762→                  </div>
+   763→
+   764→                  <div className="space-y-1">
+   765→                    <Label className="text-xs flex items-center gap-1"><MapPin className="h-3 w-3" /> {t('cart.street')} *</Label>
+   766→                    <Input
+   767→                      placeholder={t('cart.street')}
+   768→                      value={billing.street}
+   769→                      onChange={(e) => updateBilling('street', e.target.value)}
+   770→                      className="h-9 text-sm bg-card"
+   771→                    />
+   772→                  </div>
+   773→
+   774→                  <div className="space-y-1">
+   775→                    <Label className="text-xs flex items-center gap-1"><MailOpen className="h-3 w-3" /> {t('cart.email')} *</Label>
+   776→                    <Input
+   777→                      placeholder={t('cart.email')}
+   778→                      type="email"
+   779→                      value={billing.email}
+   780→                      onChange={(e) => updateBilling('email', e.target.value)}
+   781→                      className="h-9 text-sm bg-card"
+   782→                    />
+   783→                  </div>
+   784→
+   785→                  {billing.city && (
+   786→                    <div className={`text-xs rounded-md px-3 py-1.5 ${
+   787→                      deliveryZones.find(z => z.name === billing.city)?.type === 'free'
+   788→                        ? 'bg-green-500/10 text-green-500' : 'bg-amber-500/10 text-amber-500'
+   789→                    }`}>
+   790→                      {deliveryZones.find(z => z.name === billing.city)?.type === 'free'
+   791→                        ? t('cart.freeDeliveryZone') : `${t('cart.deliveryFee')}: ${settings?.deliveryFee ?? 8} ${t('general.tnd')}`}
+   792→                    </div>
+   793→                  )}
+   794→                </div>
+   795→
+   796→                <div className="flex gap-2">
+   797→                  <Button
+   798→                    className="flex-1 bg-thunder-accent hover:bg-thunder-accent-light text-white gap-2"
+   799→                    onClick={handleSendEmailOrder}
+   800→                    disabled={sendingEmail || !isBillingValid}
+   801→                  >
+   802→                    {sendingEmail ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+   803→                    {sendingEmail ? t('product.sending') : t('product.sendOrder')}
+   804→                  </Button>
+   805→                  <Button
+   806→                    variant="ghost"
+   807→                    size="sm"
+   808→                    onClick={() => setShowEmailForm(false)}
+   809→                    className="text-thunder-dimmed"
+   810→                  >
+   811→                    {t('product.cancel')}
+   812→                  </Button>
+   813→                </div>
+   814→              </div>
+   815→            )}
+   816→
+   817→            {/* Email sent confirmation */}
+   818→            {emailSent && (
+   819→              <div className="rounded-lg border border-green-500/30 bg-green-500/5 p-4 text-center space-y-2">
+   820→                <div className="h-12 w-12 rounded-full bg-green-500/15 flex items-center justify-center mx-auto">
+   821→                  <CheckCircle className="h-6 w-6 text-green-500" />
+   822→                </div>
+   823→                <p className="text-sm font-semibold text-green-600">{t('product.orderSent')}</p>
+   824→                <p className="text-xs text-thunder-dimmed">{t('product.orderSentDesc')}</p>
+   825→                <Button
+   826→                  variant="outline"
+   827→                  size="sm"
+   828→                  onClick={() => { setEmailSent(false); setShowEmailForm(false); }}
+   829→                  className="mt-1"
+   830→                >
+   831→                  {t('cart.close')}
+   832→                </Button>
+   833→              </div>
+   834→            )}
+   835→
+   836→            {/* Actions */}
+   837→            {!showEmailForm && (
+   838→              <div className="flex flex-col gap-2 mt-2">
+   839→                <Button
+   840→                  className="w-full bg-thunder-accent hover:bg-thunder-accent-light text-white gap-2"
+   841→                  onClick={handleAddToCart}
+   842→                  disabled={isOutOfStock}
+   843→                >
+   844→                  <ShoppingCart className="h-4 w-4" />
+   845→                  {isOutOfStock ? t('product.outOfStock') : t('product.addToCart')}
+   846→                </Button>
+   847→                <Button
+   848→                  variant="outline"
+   849→                  className="w-full border-green-600/30 text-green-600 hover:bg-green-600/10 gap-2"
+   850→                  onClick={handleWhatsAppOrder}
+   851→                >
+   852→                  <MessageCircle className="h-4 w-4" />
+   853→                  {t('product.orderWhatsApp')}
+   854→                </Button>
+   855→                <Button
+   856→                  variant="outline"
+   857→                  className="w-full border-thunder-accent/30 text-thunder-accent hover:bg-thunder-accent/10 gap-2"
+   858→                  onClick={handleEmailOrderClick}
+   859→                  disabled={isOutOfStock}
+   860→                >
+   861→                  <Mail className="h-4 w-4" />
+   862→                  {t('product.orderEmail')}
+   863→                </Button>
+   864→              </div>
+   865→            )}
+   866→
+   867→            {/* Footer features */}
+   868→            <div className="grid grid-cols-3 gap-2 mt-2 pt-3 border-t border-border">
+   869→              <div className="flex flex-col items-center gap-1 text-center">
+   870→                <Truck className="h-4 w-4 text-thunder-accent" />
+   871→                <span className="text-[10px] text-thunder-dimmed">{t('product.delivery')}</span>
+   872→              </div>
+   873→              <div className="flex flex-col items-center gap-1 text-center">
+   874→                <Shield className="h-4 w-4 text-thunder-accent" />
+   875→                <span className="text-[10px] text-thunder-dimmed">{t('product.quality')}</span>
+   876→              </div>
+   877→              <div className="flex flex-col items-center gap-1 text-center">
+   878→                <CreditCard className="h-4 w-4 text-thunder-accent" />
+   879→                <span className="text-[10px] text-thunder-dimmed">{t('product.payment')}</span>
+   880→              </div>
+   881→            </div>
+   882→          </div>
+   883→        </div>
+   884→      </DialogContent>
+   885→    </Dialog>
+   886→  );
+   887→}
+   888→

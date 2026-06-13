@@ -1,0 +1,2002 @@
+     1→'use client';
+     2→
+     3→import { useState, useEffect, useCallback } from 'react';
+     4→import { motion, AnimatePresence } from 'framer-motion';
+     5→import { toast } from 'sonner';
+     6→import {
+     7→  BarChart3, Package, Coins, ShoppingCart, DollarSign,
+     8→  Plus, Pencil, Trash2, RefreshCw, ChevronDown, ChevronUp,
+     9→  X, AlertTriangle, TrendingUp, TrendingDown, Printer,
+    10→  Box, Cog, Zap, Gift, Truck, MoreHorizontal,
+    11→  PackageCheck, CircleDot, Minus, Search
+    12→} from 'lucide-react';
+    13→import {
+    14→  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
+    15→} from 'recharts';
+    16→import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+    17→import { Button } from '@/components/ui/button';
+    18→import { Input } from '@/components/ui/input';
+    19→import { Label } from '@/components/ui/label';
+    20→import { Badge } from '@/components/ui/badge';
+    21→import { Progress } from '@/components/ui/progress';
+    22→import { Skeleton } from '@/components/ui/skeleton';
+    23→import { Separator } from '@/components/ui/separator';
+    24→import { ScrollArea } from '@/components/ui/scroll-area';
+    25→import {
+    26→  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+    27→} from '@/components/ui/dialog';
+    28→import {
+    29→  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+    30→} from '@/components/ui/select';
+    31→import {
+    32→  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+    33→  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+    34→} from '@/components/ui/alert-dialog';
+    35→
+    36→// ============================
+    37→// TYPES
+    38→// ============================
+    39→
+    40→interface FilamentSpool {
+    41→  id: number;
+    42→  type: string;
+    43→  color: string;
+    44→  colorHex: string;
+    45→  totalWeightG: number;
+    46→  remainingWeightG: number;
+    47→  costDinars: number;
+    48→  supplier: string;
+    49→  purchaseDate: string;
+    50→  createdAt: string;
+    51→  updatedAt: string;
+    52→}
+    53→
+    54→interface GadgetItem {
+    55→  id: number;
+    56→  name: string;
+    57→  category: string;
+    58→  quantity: number;
+    59→  minQuantity: number;
+    60→  costPerUnit: number;
+    61→  supplier: string;
+    62→  createdAt: string;
+    63→  updatedAt: string;
+    64→}
+    65→
+    66→interface GadgetCostEntry {
+    67→  name: string;
+    68→  quantity: number;
+    69→  costPerUnit: number;
+    70→}
+    71→
+    72→interface ProductCost {
+    73→  id: number;
+    74→  productName: string;
+    75→  filamentType: string;
+    76→  filamentGrams: number;
+    77→  printTimeMin: number;
+    78→  packagingCost: number;
+    79→  gadgetCostsJson: string;
+    80→  electricityCost: number;
+    81→  totalCost: number;
+    82→  sellingPrice: number;
+    83→  profitMargin: number;
+    84→  notes: string;
+    85→  createdAt: string;
+    86→  updatedAt: string;
+    87→}
+    88→
+    89→interface Machine {
+    90→  id: number;
+    91→  name: string;
+    92→  totalCostDinars: number;
+    93→  paidAmountDinars: number;
+    94→  purchaseDate: string;
+    95→  estimatedLifeHours: number;
+    96→  totalUsageHours: number;
+    97→  hourlyDepreciation: number;
+    98→  status: string;
+    99→  createdAt: string;
+   100→  updatedAt: string;
+   101→  paidPercentage?: number;
+   102→}
+   103→
+   104→interface Expense {
+   105→  id: number;
+   106→  description: string;
+   107→  amount: number;
+   108→  category: string;
+   109→  date: string;
+   110→  createdAt: string;
+   111→  updatedAt: string;
+   112→}
+   113→
+   114→interface RevenueEntry {
+   115→  id: number;
+   116→  source: string;
+   117→  orderId: number | null;
+   118→  description: string;
+   119→  amount: number;
+   120→  date: string;
+   121→  createdAt: string;
+   122→  updatedAt: string;
+   123→}
+   124→
+   125→interface Order {
+   126→  id: number;
+   127→  customerName: string;
+   128→  customerPhone: string;
+   129→  customerZone: string;
+   130→  items: string;
+   131→  subtotal: number;
+   132→  deliveryFee: number;
+   133→  total: number;
+   134→  status: string;
+   135→  createdAt: string;
+   136→  updatedAt: string;
+   137→}
+   138→
+   139→interface DashboardData {
+   140→  totalFilaments: { count: number; totalRemaining: number; totalValue: number };
+   141→  totalGadgets: { count: number; lowStockItems: GadgetItem[] };
+   142→  totalOrders: { count: number; pendingOrders: number };
+   143→  totalRevenue: number;
+   144→  totalExpenses: number;
+   145→  profit: number;
+   146→  machines: Machine[];
+   147→  recentOrders: Order[];
+   148→}
+   149→
+   150→type TabId = 'dashboard' | 'stock' | 'costs' | 'orders' | 'finance';
+   151→
+   152→// ============================
+   153→// API HELPERS
+   154→// ============================
+   155→
+   156→async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
+   157→  const res = await fetch(url, {
+   158→    headers: { 'Content-Type': 'application/json', ...options?.headers },
+   159→    ...options,
+   160→  });
+   161→  const json = await res.json();
+   162→  if (!res.ok) {
+   163→    throw new Error(json.error || 'Erreur serveur');
+   164→  }
+   165→  return json.data ?? json;
+   166→}
+   167→
+   168→// ============================
+   169→// CONSTANTS
+   170→// ============================
+   171→
+   172→const FILAMENT_TYPES = ['PLA', 'PETG', 'TPU', 'ABS'];
+   173→const GADGET_CATEGORIES = ['gadget', 'packaging', 'other'];
+   174→const EXPENSE_CATEGORIES = [
+   175→  { value: 'machine', label: 'Machine' },
+   176→  { value: 'filament', label: 'Filament' },
+   177→  { value: 'gadget', label: 'Gadget' },
+   178→  { value: 'electricity', label: 'Électricité' },
+   179→  { value: 'packaging', label: 'Emballage' },
+   180→  { value: 'delivery', label: 'Livraison' },
+   181→  { value: 'other', label: 'Autre' },
+   182→];
+   183→const REVENUE_SOURCES = [
+   184→  { value: 'website_order', label: 'Commande site' },
+   185→  { value: 'manual_order', label: 'Commande manuelle' },
+   186→  { value: 'other', label: 'Autre' },
+   187→];
+   188→const ORDER_STATUSES = [
+   189→  { value: 'pending', label: 'En attente', color: 'bg-orange-500' },
+   190→  { value: 'confirmed', label: 'Confirmée', color: 'bg-blue-500' },
+   191→  { value: 'shipped', label: 'Expédiée', color: 'bg-purple-500' },
+   192→  { value: 'delivered', label: 'Livrée', color: 'bg-green-500' },
+   193→  { value: 'cancelled', label: 'Annulée', color: 'bg-red-500' },
+   194→];
+   195→const GADGET_SUGGESTIONS = [
+   196→  'Aimant Néodyme', 'Clicker MX', 'Chaîne porte-clé', 'Anneau porte-clé',
+   197→  'Boîte cadeau', 'Sac cadeau',
+   198→];
+   199→
+   200→const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
+   201→  { id: 'dashboard', label: 'Dashboard', icon: <BarChart3 className="size-5" /> },
+   202→  { id: 'stock', label: 'Stock', icon: <Package className="size-5" /> },
+   203→  { id: 'costs', label: 'Coûts', icon: <Coins className="size-5" /> },
+   204→  { id: 'orders', label: 'Commandes', icon: <ShoppingCart className="size-5" /> },
+   205→  { id: 'finance', label: 'Finance', icon: <DollarSign className="size-5" /> },
+   206→];
+   207→
+   208→// ============================
+   209→// HELPER COMPONENTS
+   210→// ============================
+   211→
+   212→function formatTND(amount: number): string {
+   213→  return `${amount.toFixed(2)} TND`;
+   214→}
+   215→
+   216→function formatDate(dateStr: string): string {
+   217→  try {
+   218→    return new Date(dateStr).toLocaleDateString('fr-TN', {
+   219→      day: '2-digit', month: '2-digit', year: 'numeric',
+   220→    });
+   221→  } catch {
+   222→    return dateStr;
+   223→  }
+   224→}
+   225→
+   226→function marginColor(margin: number): string {
+   227→  if (margin < 20) return 'text-red-400';
+   228→  if (margin < 40) return 'text-orange-400';
+   229→  return 'text-green-400';
+   230→}
+   231→
+   232→function progressColor(pct: number): string {
+   233→  if (pct < 25) return 'bg-red-500';
+   234→  if (pct < 50) return 'bg-orange-500';
+   235→  return 'bg-green-500';
+   236→}
+   237→
+   238→function StatusBadge({ status }: { status: string }) {
+   239→  const s = ORDER_STATUSES.find(o => o.value === status);
+   240→  return (
+   241→    <Badge className={`${s?.color || 'bg-gray-500'} text-white border-0 text-[10px] px-1.5 py-0`}>
+   242→      {s?.label || status}
+   243→    </Badge>
+   244→  );
+   245→}
+   246→
+   247→function EmptyState({ icon, message }: { icon: React.ReactNode; message: string }) {
+   248→  return (
+   249→    <div className="flex flex-col items-center justify-center py-12 text-muted-foreground gap-3">
+   250→      <div className="size-12 opacity-40">{icon}</div>
+   251→      <p className="text-sm text-center">{message}</p>
+   252→    </div>
+   253→  );
+   254→}
+   255→
+   256→function LoadingSkeleton({ count = 3 }: { count?: number }) {
+   257→  return (
+   258→    <div className="space-y-3 p-4">
+   259→      {Array.from({ length: count }).map((_, i) => (
+   260→        <Skeleton key={i} className="h-20 w-full rounded-lg" />
+   261→      ))}
+   262→    </div>
+   263→  );
+   264→}
+   265→
+   266→// ============================
+   267→// MAIN COMPONENT
+   268→// ============================
+   269→
+   270→export function StockClient() {
+   271→  const [activeTab, setActiveTab] = useState<TabId>('dashboard');
+   272→  const [pin, setPin] = useState('');
+   273→  const [unlocked, setUnlocked] = useState(false);
+   274→  const [pinError, setPinError] = useState(false);
+   275→
+   276→  // Simple PIN lock — only you can access the app
+   277→  const APP_PIN = '3210'; // Change this to your preferred PIN
+   278→
+   279→  const handlePinSubmit = () => {
+   280→    if (pin === APP_PIN) {
+   281→      setUnlocked(true);
+   282→      setPinError(false);
+   283→    } else {
+   284→      setPinError(true);
+   285→      setPin('');
+   286→    }
+   287→  };
+   288→
+   289→  if (!unlocked) {
+   290→    return (
+   291→      <div className="flex flex-col min-h-screen bg-background text-foreground items-center justify-center p-8">
+   292→        <div className="size-16 rounded-2xl bg-primary flex items-center justify-center mb-6">
+   293→          <Zap className="size-8 text-primary-foreground" />
+   294→        </div>
+   295→        <h1 className="text-lg font-bold mb-1">Thunder 3D</h1>
+   296→        <p className="text-sm text-muted-foreground mb-6">Gestion de Stock</p>
+   297→        <div className="w-full max-w-[240px] space-y-3">
+   298→          <Input
+   299→            type="password"
+   300→            inputMode="numeric"
+   301→            maxLength={6}
+   302→            placeholder="Code PIN"
+   303→            value={pin}
+   304→            onChange={(e) => { setPin(e.target.value); setPinError(false); }}
+   305→            onKeyDown={(e) => { if (e.key === 'Enter') handlePinSubmit(); }}
+   306→            className="text-center text-2xl tracking-[0.5em] h-14"
+   307→          />
+   308→          {pinError && (
+   309→            <p className="text-xs text-destructive text-center">Code incorrect</p>
+   310→          )}
+   311→          <Button className="w-full" onClick={handlePinSubmit}>
+   312→            Déverrouiller
+   313→          </Button>
+   314→        </div>
+   315→      </div>
+   316→    );
+   317→  }
+   318→
+   319→  return (
+   320→    <div className="flex flex-col min-h-screen bg-background text-foreground">
+   321→      {/* Header */}
+   322→      <header className="sticky top-0 z-40 bg-card/80 backdrop-blur-lg border-b border-border px-4 py-3">
+   323→        <div className="flex items-center gap-2">
+   324→          <div className="size-8 rounded-lg bg-primary flex items-center justify-center">
+   325→            <Zap className="size-4 text-primary-foreground" />
+   326→          </div>
+   327→          <div>
+   328→            <h1 className="text-base font-bold text-foreground leading-tight">Thunder 3D</h1>
+   329→            <p className="text-[10px] text-muted-foreground leading-tight">Gestion de Stock</p>
+   330→          </div>
+   331→        </div>
+   332→      </header>
+   333→
+   334→      {/* Main Content */}
+   335→      <main className="flex-1 overflow-y-auto pb-20">
+   336→        <AnimatePresence mode="wait">
+   337→          <motion.div
+   338→            key={activeTab}
+   339→            initial={{ opacity: 0, y: 8 }}
+   340→            animate={{ opacity: 1, y: 0 }}
+   341→            exit={{ opacity: 0, y: -8 }}
+   342→            transition={{ duration: 0.2 }}
+   343→          >
+   344→            {activeTab === 'dashboard' && <DashboardTab />}
+   345→            {activeTab === 'stock' && <StockTab />}
+   346→            {activeTab === 'costs' && <CostsTab />}
+   347→            {activeTab === 'orders' && <OrdersTab />}
+   348→            {activeTab === 'finance' && <FinanceTab />}
+   349→          </motion.div>
+   350→        </AnimatePresence>
+   351→      </main>
+   352→
+   353→      {/* Bottom Tab Bar */}
+   354→      <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/90 backdrop-blur-lg border-t border-border safe-bottom">
+   355→        <div className="flex items-center justify-around max-w-lg mx-auto">
+   356→          {TABS.map(tab => (
+   357→            <button
+   358→              key={tab.id}
+   359→              onClick={() => setActiveTab(tab.id)}
+   360→              className={`flex flex-col items-center gap-0.5 py-2 px-3 min-w-[56px] transition-colors ${
+   361→                activeTab === tab.id
+   362→                  ? 'text-primary'
+   363→                  : 'text-muted-foreground hover:text-foreground'
+   364→              }`}
+   365→            >
+   366→              {tab.icon}
+   367→              <span className="text-[10px] font-medium">{tab.label}</span>
+   368→              {activeTab === tab.id && (
+   369→                <motion.div
+   370→                  layoutId="tab-indicator"
+   371→                  className="absolute bottom-0 h-0.5 w-12 bg-primary rounded-full"
+   372→                />
+   373→              )}
+   374→            </button>
+   375→          ))}
+   376→        </div>
+   377→      </nav>
+   378→    </div>
+   379→  );
+   380→}
+   381→
+   382→// ============================
+   383→// TAB 1: DASHBOARD
+   384→// ============================
+   385→
+   386→function DashboardTab() {
+   387→  const [data, setData] = useState<DashboardData | null>(null);
+   388→  const [loading, setLoading] = useState(true);
+   389→
+   390→  const fetchDashboard = useCallback(async () => {
+   391→    setLoading(true);
+   392→    try {
+   393→      const d = await apiFetch<DashboardData>('/api/stock/dashboard');
+   394→      setData(d);
+   395→    } catch {
+   396→      toast.error('Erreur lors du chargement du dashboard');
+   397→    } finally {
+   398→      setLoading(false);
+   399→    }
+   400→  }, []);
+   401→
+   402→  useEffect(() => { fetchDashboard(); }, [fetchDashboard]);
+   403→
+   404→  if (loading) return <LoadingSkeleton count={5} />;
+   405→  if (!data) return <EmptyState icon={<BarChart3 />} message="Impossible de charger les données" />;
+   406→
+   407→  const machinePct = data.machines.length > 0
+   408→    ? data.machines.reduce((sum, m) => sum + (m.paidPercentage || 0), 0) / data.machines.length
+   409→    : 0;
+   410→
+   411→  // Simple chart data
+   412→  const chartData = [
+   413→    { name: 'Ce mois', revenus: data.totalRevenue, depenses: data.totalExpenses },
+   414→  ];
+   415→
+   416→  return (
+   417→    <div className="p-4 space-y-4">
+   418→      {/* Refresh */}
+   419→      <div className="flex justify-end">
+   420→        <Button variant="ghost" size="sm" onClick={fetchDashboard}>
+   421→          <RefreshCw className="size-4 mr-1" /> Actualiser
+   422→        </Button>
+   423→      </div>
+   424→
+   425→      {/* Machine ROI */}
+   426→      {data.machines.length > 0 && (
+   427→        <Card>
+   428→          <CardHeader className="pb-2">
+   429→            <CardTitle className="text-sm flex items-center gap-2">
+   430→              <Cog className="size-4 text-primary" />
+   431→              ROI Machine
+   432→            </CardTitle>
+   433→          </CardHeader>
+   434→          <CardContent>
+   435→            {data.machines.map(m => {
+   436→              const pct = m.paidPercentage || 0;
+   437→              return (
+   438→                <div key={m.id} className="mb-3 last:mb-0">
+   439→                  <div className="flex justify-between text-xs mb-1">
+   440→                    <span className="font-medium">{m.name}</span>
+   441→                    <span className="text-muted-foreground">
+   442→                      {formatTND(m.paidAmountDinars)} / {formatTND(m.totalCostDinars)}
+   443→                    </span>
+   444→                  </div>
+   445→                  <div className="flex items-center gap-2">
+   446→                    <div className="flex-1 h-3 bg-muted rounded-full overflow-hidden">
+   447→                      <motion.div
+   448→                        initial={{ width: 0 }}
+   449→                        animate={{ width: `${Math.min(pct, 100)}%` }}
+   450→                        transition={{ duration: 0.8, ease: 'easeOut' }}
+   451→                        className={`h-full rounded-full ${progressColor(pct)}`}
+   452→                      />
+   453→                    </div>
+   454→                    <span className={`text-xs font-bold ${pct < 25 ? 'text-red-400' : pct < 50 ? 'text-orange-400' : 'text-green-400'}`}>
+   455→                      {pct.toFixed(0)}%
+   456→                    </span>
+   457→                  </div>
+   458→                </div>
+   459→              );
+   460→            })}
+   461→          </CardContent>
+   462→        </Card>
+   463→      )}
+   464→
+   465→      {/* Quick Stats */}
+   466→      <div className="grid grid-cols-3 gap-3">
+   467→        <Card>
+   468→          <CardContent className="p-3 text-center">
+   469→            <TrendingUp className="size-4 text-green-400 mx-auto mb-1" />
+   470→            <p className="text-[10px] text-muted-foreground">Revenus</p>
+   471→            <p className="text-sm font-bold text-green-400">{formatTND(data.totalRevenue)}</p>
+   472→          </CardContent>
+   473→        </Card>
+   474→        <Card>
+   475→          <CardContent className="p-3 text-center">
+   476→            <TrendingDown className="size-4 text-red-400 mx-auto mb-1" />
+   477→            <p className="text-[10px] text-muted-foreground">Dépenses</p>
+   478→            <p className="text-sm font-bold text-red-400">{formatTND(data.totalExpenses)}</p>
+   479→          </CardContent>
+   480→        </Card>
+   481→        <Card>
+   482→          <CardContent className="p-3 text-center">
+   483→            <DollarSign className="size-4 text-primary mx-auto mb-1" />
+   484→            <p className="text-[10px] text-muted-foreground">Bénéfice</p>
+   485→            <p className={`text-sm font-bold ${data.profit >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+   486→              {formatTND(data.profit)}
+   487→            </p>
+   488→          </CardContent>
+   489→        </Card>
+   490→      </div>
+   491→
+   492→      {/* Low Stock Alerts */}
+   493→      {data.totalGadgets.lowStockItems.length > 0 && (
+   494→        <Card>
+   495→          <CardHeader className="pb-2">
+   496→            <CardTitle className="text-sm flex items-center gap-2">
+   497→              <AlertTriangle className="size-4 text-orange-400" />
+   498→              Stock Faible
+   499→            </CardTitle>
+   500→          </CardHeader>
+   501→          <CardContent>
+   502→            <div className="space-y-2">
+   503→              {data.totalGadgets.lowStockItems.map(g => (
+   504→                <div key={g.id} className="flex items-center justify-between text-xs">
+   505→                  <span className="flex items-center gap-2">
+   506→                    <span className="size-2 rounded-full bg-orange-400" />
+   507→                    {g.name}
+   508→                  </span>
+   509→                  <span className="text-orange-400 font-medium">
+   510→                    {g.quantity}/{g.minQuantity}
+   511→                  </span>
+   512→                </div>
+   513→              ))}
+   514→            </div>
+   515→          </CardContent>
+   516→        </Card>
+   517→      )}
+   518→
+   519→      {/* Revenue vs Expenses Chart */}
+   520→      <Card>
+   521→        <CardHeader className="pb-2">
+   522→          <CardTitle className="text-sm">Revenus vs Dépenses</CardTitle>
+   523→        </CardHeader>
+   524→        <CardContent>
+   525→          <div className="h-40">
+   526→            <ResponsiveContainer width="100%" height="100%">
+   527→              <BarChart data={chartData}>
+   528→                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+   529→                <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }} />
+   530→                <YAxis tick={{ fontSize: 10, fill: 'var(--color-muted-foreground)' }} width={45} />
+   531→                <Tooltip
+   532→                  contentStyle={{
+   533→                    backgroundColor: 'var(--color-card)',
+   534→                    border: '1px solid var(--color-border)',
+   535→                    borderRadius: '8px',
+   536→                    fontSize: '12px',
+   537→                  }}
+   538→                  formatter={(value: number) => [formatTND(value)]}
+   539→                />
+   540→                <Bar dataKey="revenus" fill="#4ade80" radius={[4, 4, 0, 0]} name="Revenus" />
+   541→                <Bar dataKey="depenses" fill="#ef4444" radius={[4, 4, 0, 0]} name="Dépenses" />
+   542→              </BarChart>
+   543→            </ResponsiveContainer>
+   544→          </div>
+   545→        </CardContent>
+   546→      </Card>
+   547→
+   548→      {/* Recent Orders */}
+   549→      <Card>
+   550→        <CardHeader className="pb-2">
+   551→          <CardTitle className="text-sm flex items-center gap-2">
+   552→            <ShoppingCart className="size-4 text-primary" />
+   553→            Commandes récentes
+   554→          </CardTitle>
+   555→        </CardHeader>
+   556→        <CardContent>
+   557→          {data.recentOrders.length === 0 ? (
+   558→            <p className="text-xs text-muted-foreground">Aucune commande</p>
+   559→          ) : (
+   560→            <div className="space-y-2">
+   561→              {data.recentOrders.map(order => (
+   562→                <div key={order.id} className="flex items-center justify-between text-xs py-1.5 border-b border-border last:border-0">
+   563→                  <div>
+   564→                    <p className="font-medium">{order.customerName}</p>
+   565→                    <p className="text-muted-foreground">{formatDate(order.createdAt)}</p>
+   566→                  </div>
+   567→                  <div className="flex items-center gap-2">
+   568→                    <span className="font-medium">{formatTND(order.total / 1000)}</span>
+   569→                    <StatusBadge status={order.status} />
+   570→                  </div>
+   571→                </div>
+   572→              ))}
+   573→            </div>
+   574→          )}
+   575→        </CardContent>
+   576→      </Card>
+   577→    </div>
+   578→  );
+   579→}
+   580→
+   581→// ============================
+   582→// TAB 2: STOCK
+   583→// ============================
+   584→
+   585→function StockTab() {
+   586→  const [subTab, setSubTab] = useState<'filaments' | 'gadgets'>('filaments');
+   587→
+   588→  return (
+   589→    <div className="flex flex-col">
+   590→      {/* Sub-tab selector */}
+   591→      <div className="flex gap-2 p-4 pb-2">
+   592→        <Button
+   593→          variant={subTab === 'filaments' ? 'default' : 'outline'}
+   594→          size="sm"
+   595→          onClick={() => setSubTab('filaments')}
+   596→          className="flex-1"
+   597→        >
+   598→          <Package className="size-3.5 mr-1" /> Filaments
+   599→        </Button>
+   600→        <Button
+   601→          variant={subTab === 'gadgets' ? 'default' : 'outline'}
+   602→          size="sm"
+   603→          onClick={() => setSubTab('gadgets')}
+   604→          className="flex-1"
+   605→        >
+   606→          <Box className="size-3.5 mr-1" /> Gadgets
+   607→        </Button>
+   608→      </div>
+   609→
+   610→      {subTab === 'filaments' ? <FilamentsList /> : <GadgetsList />}
+   611→    </div>
+   612→  );
+   613→}
+   614→
+   615→// -- Filaments Sub-tab --
+   616→
+   617→function FilamentsList() {
+   618→  const [filaments, setFilaments] = useState<FilamentSpool[]>([]);
+   619→  const [loading, setLoading] = useState(true);
+   620→  const [dialogOpen, setDialogOpen] = useState(false);
+   621→  const [editingFilament, setEditingFilament] = useState<FilamentSpool | null>(null);
+   622→  const [deleteConfirm, setDeleteConfirm] = useState<FilamentSpool | null>(null);
+   623→
+   624→  // Form state
+   625→  const [formType, setFormType] = useState('PLA');
+   626→  const [formColor, setFormColor] = useState('');
+   627→  const [formColorHex, setFormColorHex] = useState('#FFFFFF');
+   628→  const [formTotalWeight, setFormTotalWeight] = useState(1000);
+   629→  const [formRemainingWeight, setFormRemainingWeight] = useState(1000);
+   630→  const [formCost, setFormCost] = useState(0);
+   631→  const [formSupplier, setFormSupplier] = useState('');
+   632→
+   633→  const fetchFilaments = useCallback(async () => {
+   634→    setLoading(true);
+   635→    try {
+   636→      const data = await apiFetch<FilamentSpool[]>('/api/stock/filaments');
+   637→      setFilaments(data);
+   638→    } catch {
+   639→      toast.error('Erreur lors du chargement des filaments');
+   640→    } finally {
+   641→      setLoading(false);
+   642→    }
+   643→  }, []);
+   644→
+   645→  useEffect(() => { fetchFilaments(); }, [fetchFilaments]);
+   646→
+   647→  const resetForm = () => {
+   648→    setFormType('PLA');
+   649→    setFormColor('');
+   650→    setFormColorHex('#FFFFFF');
+   651→    setFormTotalWeight(1000);
+   652→    setFormRemainingWeight(1000);
+   653→    setFormCost(0);
+   654→    setFormSupplier('');
+   655→    setEditingFilament(null);
+   656→  };
+   657→
+   658→  const openEdit = (f: FilamentSpool) => {
+   659→    setEditingFilament(f);
+   660→    setFormType(f.type);
+   661→    setFormColor(f.color);
+   662→    setFormColorHex(f.colorHex);
+   663→    setFormTotalWeight(f.totalWeightG);
+   664→    setFormRemainingWeight(f.remainingWeightG);
+   665→    setFormCost(f.costDinars);
+   666→    setFormSupplier(f.supplier);
+   667→    setDialogOpen(true);
+   668→  };
+   669→
+   670→  const openAdd = () => {
+   671→    resetForm();
+   672→    setDialogOpen(true);
+   673→  };
+   674→
+   675→  const handleSubmit = async () => {
+   676→    if (!formColor.trim()) {
+   677→      toast.error('La couleur est requise');
+   678→      return;
+   679→    }
+   680→    try {
+   681→      const body = {
+   682→        type: formType,
+   683→        color: formColor,
+   684→        colorHex: formColorHex,
+   685→        totalWeightG: formTotalWeight,
+   686→        remainingWeightG: formRemainingWeight,
+   687→        costDinars: formCost,
+   688→        supplier: formSupplier,
+   689→      };
+   690→
+   691→      if (editingFilament) {
+   692→        await apiFetch(`/api/stock/filaments/${editingFilament.id}`, {
+   693→          method: 'PUT',
+   694→          body: JSON.stringify(body),
+   695→        });
+   696→        toast.success('Filament mis à jour');
+   697→      } else {
+   698→        await apiFetch('/api/stock/filaments', {
+   699→          method: 'POST',
+   700→          body: JSON.stringify(body),
+   701→        });
+   702→        toast.success('Filament ajouté');
+   703→      }
+   704→      setDialogOpen(false);
+   705→      resetForm();
+   706→      fetchFilaments();
+   707→    } catch (e) {
+   708→      toast.error(e instanceof Error ? e.message : 'Erreur');
+   709→    }
+   710→  };
+   711→
+   712→  const handleDelete = async () => {
+   713→    if (!deleteConfirm) return;
+   714→    try {
+   715→      await apiFetch(`/api/stock/filaments/${deleteConfirm.id}`, { method: 'DELETE' });
+   716→      toast.success('Filament supprimé');
+   717→      setDeleteConfirm(null);
+   718→      fetchFilaments();
+   719→    } catch {
+   720→      toast.error('Erreur lors de la suppression');
+   721→    }
+   722→  };
+   723→
+   724→  return (
+   725→    <div className="p-4 space-y-3">
+   726→      <div className="flex justify-between items-center">
+   727→        <h2 className="text-sm font-semibold">Filaments ({filaments.length})</h2>
+   728→        <div className="flex gap-2">
+   729→          <Button variant="ghost" size="sm" onClick={fetchFilaments}>
+   730→            <RefreshCw className="size-3.5" />
+   731→          </Button>
+   732→          <Button size="sm" onClick={openAdd}>
+   733→            <Plus className="size-3.5 mr-1" /> Ajouter
+   734→          </Button>
+   735→        </div>
+   736→      </div>
+   737→
+   738→      {loading ? (
+   739→        <LoadingSkeleton count={4} />
+   740→      ) : filaments.length === 0 ? (
+   741→        <EmptyState icon={<Package />} message="Aucun filament. Ajoutez votre premier filament !" />
+   742→      ) : (
+   743→        <div className="space-y-3">
+   744→          {filaments.map(f => {
+   745→            const pct = f.totalWeightG > 0 ? (f.remainingWeightG / f.totalWeightG) * 100 : 0;
+   746→            return (
+   747→              <motion.div
+   748→                key={f.id}
+   749→                initial={{ opacity: 0, y: 10 }}
+   750→                animate={{ opacity: 1, y: 0 }}
+   751→                transition={{ duration: 0.2 }}
+   752→              >
+   753→                <Card
+   754→                  className="cursor-pointer hover:border-primary/50 transition-colors"
+   755→                  onClick={() => openEdit(f)}
+   756→                >
+   757→                  <CardContent className="p-4">
+   758→                    <div className="flex items-start justify-between mb-2">
+   759→                      <div className="flex items-center gap-2">
+   760→                        <span
+   761→                          className="size-4 rounded-full border border-border shrink-0"
+   762→                          style={{ backgroundColor: f.colorHex }}
+   763→                        />
+   764→                        <div>
+   765→                          <p className="text-sm font-medium">{f.color}</p>
+   766→                          <p className="text-[10px] text-muted-foreground">{f.type} • {f.supplier || 'N/A'}</p>
+   767→                        </div>
+   768→                      </div>
+   769→                      <div className="flex items-center gap-1">
+   770→                        <Button
+   771→                          variant="ghost"
+   772→                          size="sm"
+   773→                          className="size-7 p-0 text-muted-foreground hover:text-destructive"
+   774→                          onClick={(e) => { e.stopPropagation(); setDeleteConfirm(f); }}
+   775→                        >
+   776→                          <Trash2 className="size-3.5" />
+   777→                        </Button>
+   778→                      </div>
+   779→                    </div>
+   780→                    <div className="flex items-center gap-2 mb-1">
+   781→                      <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+   782→                        <div
+   783→                          className={`h-full rounded-full ${progressColor(pct)}`}
+   784→                          style={{ width: `${pct}%` }}
+   785→                        />
+   786→                      </div>
+   787→                      <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+   788→                        {f.remainingWeightG}/{f.totalWeightG}g
+   789→                      </span>
+   790→                    </div>
+   791→                    <p className="text-xs font-medium text-primary">{formatTND(f.costDinars)}</p>
+   792→                  </CardContent>
+   793→                </Card>
+   794→              </motion.div>
+   795→            );
+   796→          })}
+   797→        </div>
+   798→      )}
+   799→
+   800→      {/* Add/Edit Dialog */}
+   801→      <Dialog open={dialogOpen} onOpenChange={(open) => { if (!open) resetForm(); setDialogOpen(open); }}>
+   802→        <DialogContent className="max-h-[85vh] overflow-y-auto">
+   803→          <DialogHeader>
+   804→            <DialogTitle>{editingFilament ? 'Modifier le filament' : 'Ajouter un filament'}</DialogTitle>
+   805→            <DialogDescription>
+   806→              {editingFilament ? 'Modifiez les informations du filament' : 'Entrez les informations du nouveau filament'}
+   807→            </DialogDescription>
+   808→          </DialogHeader>
+   809→          <div className="space-y-4">
+   810→            <div>
+   811→              <Label>Type</Label>
+   812→              <Select value={formType} onValueChange={setFormType}>
+   813→                <SelectTrigger className="w-full mt-1"><SelectValue /></SelectTrigger>
+   814→                <SelectContent>
+   815→                  {FILAMENT_TYPES.map(t => (
+   816→                    <SelectItem key={t} value={t}>{t}</SelectItem>
+   817→                  ))}
+   818→                </SelectContent>
+   819→              </Select>
+   820→            </div>
+   821→            <div>
+   822→              <Label>Couleur</Label>
+   823→              <Input className="mt-1" value={formColor} onChange={e => setFormColor(e.target.value)} placeholder="Ex: Rouge" />
+   824→            </div>
+   825→            <div>
+   826→              <Label>Couleur HEX</Label>
+   827→              <div className="flex gap-2 mt-1">
+   828→                <Input value={formColorHex} onChange={e => setFormColorHex(e.target.value)} className="flex-1" />
+   829→                <input
+   830→                  type="color"
+   831→                  value={formColorHex}
+   832→                  onChange={e => setFormColorHex(e.target.value)}
+   833→                  className="size-9 rounded border border-border cursor-pointer bg-transparent"
+   834→                />
+   835→              </div>
+   836→            </div>
+   837→            <div className="grid grid-cols-2 gap-3">
+   838→              <div>
+   839→                <Label>Poids total (g)</Label>
+   840→                <Input type="number" className="mt-1" value={formTotalWeight} onChange={e => setFormTotalWeight(Number(e.target.value))} />
+   841→              </div>
+   842→              <div>
+   843→                <Label>Poids restant (g)</Label>
+   844→                <Input type="number" className="mt-1" value={formRemainingWeight} onChange={e => setFormRemainingWeight(Number(e.target.value))} />
+   845→              </div>
+   846→            </div>
+   847→            <div>
+   848→              <Label>Coût (TND)</Label>
+   849→              <Input type="number" step="0.01" className="mt-1" value={formCost} onChange={e => setFormCost(Number(e.target.value))} />
+   850→            </div>
+   851→            <div>
+   852→              <Label>Fournisseur</Label>
+   853→              <Input className="mt-1" value={formSupplier} onChange={e => setFormSupplier(e.target.value)} placeholder="Ex: Amazon, AliExpress" />
+   854→            </div>
+   855→          </div>
+   856→          <DialogFooter>
+   857→            <Button variant="outline" onClick={() => { setDialogOpen(false); resetForm(); }}>Annuler</Button>
+   858→            <Button onClick={handleSubmit}>{editingFilament ? 'Modifier' : 'Ajouter'}</Button>
+   859→          </DialogFooter>
+   860→        </DialogContent>
+   861→      </Dialog>
+   862→
+   863→      {/* Delete Confirmation */}
+   864→      <AlertDialog open={!!deleteConfirm} onOpenChange={() => setDeleteConfirm(null)}>
+   865→        <AlertDialogContent>
+   866→          <AlertDialogHeader>
+   867→            <AlertDialogTitle>Supprimer ce filament ?</AlertDialogTitle>
+   868→            <AlertDialogDescription>
+   869→              Cette action est irréversible. Le filament &quot;{deleteConfirm?.color}&quot; sera définitivement supprimé.
+   870→            </AlertDialogDescription>
+   871→          </AlertDialogHeader>
+   872→          <AlertDialogFooter>
+   873→            <AlertDialogCancel>Annuler</AlertDialogCancel>
+   874→            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-white hover:bg-destructive/90">
+   875→              Supprimer
+   876→            </AlertDialogAction>
+   877→          </AlertDialogFooter>
+   878→        </AlertDialogContent>
+   879→      </AlertDialog>
+   880→    </div>
+   881→  );
+   882→}
+   883→
+   884→// -- Gadgets Sub-tab --
+   885→
+   886→function GadgetsList() {
+   887→  const [gadgets, setGadgets] = useState<GadgetItem[]>([]);
+   888→  const [loading, setLoading] = useState(true);
+   889→  const [dialogOpen, setDialogOpen] = useState(false);
+   890→  const [editingGadget, setEditingGadget] = useState<GadgetItem | null>(null);
+   891→  const [deleteConfirm, setDeleteConfirm] = useState<GadgetItem | null>(null);
+   892→
+   893→  // Form state
+   894→  const [formName, setFormName] = useState('');
+   895→  const [formCategory, setFormCategory] = useState('gadget');
+   896→  const [formQuantity, setFormQuantity] = useState(0);
+   897→  const [formMinQuantity, setFormMinQuantity] = useState(10);
+   898→  const [formCostPerUnit, setFormCostPerUnit] = useState(0);
+   899→  const [formSupplier, setFormSupplier] = useState('');
+   900→
+   901→  const fetchGadgets = useCallback(async () => {
+   902→    setLoading(true);
+   903→    try {
+   904→      const data = await apiFetch<GadgetItem[]>('/api/stock/gadgets');
+   905→      setGadgets(data);
+   906→    } catch {
+   907→      toast.error('Erreur lors du chargement des gadgets');
+   908→    } finally {
+   909→      setLoading(false);
+   910→    }
+   911→  }, []);
+   912→
+   913→  useEffect(() => { fetchGadgets(); }, [fetchGadgets]);
+   914→
+   915→  const resetForm = () => {
+   916→    setFormName('');
+   917→    setFormCategory('gadget');
+   918→    setFormQuantity(0);
+   919→    setFormMinQuantity(10);
+   920→    setFormCostPerUnit(0);
+   921→    setFormSupplier('');
+   922→    setEditingGadget(null);
+   923→  };
+   924→
+   925→  const openEdit = (g: GadgetItem) => {
+   926→    setEditingGadget(g);
+   927→    setFormName(g.name);
+   928→    setFormCategory(g.category);
+   929→    setFormQuantity(g.quantity);
+   930→    setFormMinQuantity(g.minQuantity);
+   931→    setFormCostPerUnit(g.costPerUnit);
+   932→    setFormSupplier(g.supplier);
+   933→    setDialogOpen(true);
+   934→  };
+   935→
+   936→  const openAdd = () => {
+   937→    resetForm();
+   938→    setDialogOpen(true);
+   939→  };
+   940→
+   941→  const selectSuggestion = (name: string) => {
+   942→    setFormName(name);
+   943→  };
+   944→
+   945→  const handleSubmit = async () => {
+   946→    if (!formName.trim()) {
+   947→      toast.error('Le nom est requis');
+   948→      return;
+   949→    }
+   950→    try {
+   951→      const body = {
+   952→        name: formName,
+   953→        category: formCategory,
+   954→        quantity: formQuantity,
+   955→        minQuantity: formMinQuantity,
+   956→        costPerUnit: formCostPerUnit,
+   957→        supplier: formSupplier,
+   958→      };
+   959→
+   960→      if (editingGadget) {
+   961→        await apiFetch(`/api/stock/gadgets/${editingGadget.id}`, {
+   962→          method: 'PUT',
+   963→          body: JSON.stringify(body),
+   964→        });
+   965→        toast.success('Gadget mis à jour');
+   966→      } else {
+   967→        await apiFetch('/api/stock/gadgets', {
+   968→          method: 'POST',
+   969→          body: JSON.stringify(body),
+   970→        });
+   971→        toast.success('Gadget ajouté');
+   972→      }
+   973→      setDialogOpen(false);
+   974→      resetForm();
+   975→      fetchGadgets();
+   976→    } catch (e) {
+   977→      toast.error(e instanceof Error ? e.message : 'Erreur');
+   978→    }
+   979→  };
+   980→
+   981→  const handleDelete = async () => {
+   982→    if (!deleteConfirm) return;
+   983→    try {
+   984→      await apiFetch(`/api/stock/gadgets/${deleteConfirm.id}`, { method: 'DELETE' });
+   985→      toast.success('Gadget supprimé');
+   986→      setDeleteConfirm(null);
+   987→      fetchGadgets();
+   988→    } catch {
+   989→      toast.error('Erreur lors de la suppression');
+   990→    }
+   991→  };
+   992→
+   993→  return (
+   994→    <div className="p-4 space-y-3">
+   995→      <div className="flex justify-between items-center">
+   996→        <h2 className="text-sm font-semibold">Gadgets ({gadgets.length})</h2>
+   997→        <div className="flex gap-2">
+   998→          <Button variant="ghost" size="sm" onClick={fetchGadgets}>
+   999→            <RefreshCw className="size-3.5" />
+  1000→          </Button>
+  1001→          <Button size="sm" onClick={openAdd}>
+  1002→            <Plus className="size-3.5 mr-1" /> Ajouter
+  1003→          </Button>
+  1004→        </div>
+  1005→      </div>
+  1006→
+  1007→      {loading ? (
+  1008→        <LoadingSkeleton count={4} />
+  1009→      ) : gadgets.length === 0 ? (
+  1010→        <EmptyState icon={<Box />} message="Aucun gadget. Ajoutez votre premier gadget !" />
+  1011→      ) : (
+  1012→        <div className="space-y-3">
+  1013→          {gadgets.map(g => {
+  1014→            const pct = g.minQuantity > 0 ? Math.min((g.quantity / g.minQuantity) * 100, 100) : 100;
+  1015→            const isLow = g.quantity < g.minQuantity;
+  1016→            return (
+  1017→              <motion.div
+  1018→                key={g.id}
+  1019→                initial={{ opacity: 0, y: 10 }}
+  1020→                animate={{ opacity: 1, y: 0 }}
+  1021→                transition={{ duration: 0.2 }}
+  1022→              >
+  1023→                <Card
+  1024→                  className={`cursor-pointer hover:border-primary/50 transition-colors ${isLow ? 'border-red-500/50' : ''}`}
+  1025→                  onClick={() => openEdit(g)}
+  1026→                >
+  1027→                  <CardContent className="p-4">
+  1028→                    <div className="flex items-start justify-between mb-2">
+  1029→                      <div>
+  1030→                        <p className="text-sm font-medium flex items-center gap-2">
+  1031→                          {g.name}
+  1032→                          {isLow && <AlertTriangle className="size-3.5 text-red-400" />}
+  1033→                        </p>
+  1034→                        <p className="text-[10px] text-muted-foreground">
+  1035→                          {g.category === 'gadget' ? 'Gadget' : g.category === 'packaging' ? 'Emballage' : 'Autre'}
+  1036→                          {g.supplier ? ` • ${g.supplier}` : ''}
+  1037→                        </p>
+  1038→                      </div>
+  1039→                      <div className="flex items-center gap-1">
+  1040→                        <Button
+  1041→                          variant="ghost"
+  1042→                          size="sm"
+  1043→                          className="size-7 p-0 text-muted-foreground hover:text-destructive"
+  1044→                          onClick={(e) => { e.stopPropagation(); setDeleteConfirm(g); }}
+  1045→                        >
+  1046→                          <Trash2 className="size-3.5" />
+  1047→                        </Button>
+  1048→                      </div>
+  1049→                    </div>
+  1050→                    <div className="flex items-center gap-2 mb-1">
+  1051→                      <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+  1052→                        <div
+  1053→                          className={`h-full rounded-full ${isLow ? 'bg-red-500' : progressColor(pct)}`}
+  1054→                          style={{ width: `${pct}%` }}
+  1055→                        />
+  1056→                      </div>
+  1057→                      <span className={`text-[10px] ${isLow ? 'text-red-400 font-medium' : 'text-muted-foreground'}`}>
+  1058→                        {g.quantity}/{g.minQuantity}
+  1059→                      </span>
+  1060→                    </div>
+  1061→                    <p className="text-xs font-medium text-primary">{formatTND(g.costPerUnit)} / unité</p>
+  1062→                  </CardContent>
+  1063→                </Card>
+  1064→              </motion.div>
+  1065→            );
+  1066→          })}
+  1067→        </div>
+  1068→      )}
+  1069→
+  1070→      {/* Add/Edit Dialog */}
+  1071→      <Dialog open={dialogOpen} onOpenChange={(open) => { if (!open) resetForm(); setDialogOpen(open); }}>
+  1072→        <DialogContent className="max-h-[85vh] overflow-y-auto">
+  1073→          <DialogHeader>
+  1074→            <DialogTitle>{editingGadget ? 'Modifier le gadget' : 'Ajouter un gadget'}</DialogTitle>
+  1075→            <DialogDescription>
+  1076→              {editingGadget ? 'Modifiez les informations du gadget' : 'Entrez les informations du nouveau gadget'}
+  1077→            </DialogDescription>
+  1078→          </DialogHeader>
+  1079→          <div className="space-y-4">
+  1080→            {!editingGadget && (
+  1081→              <div>
+  1082→                <Label>Suggestions rapides</Label>
+  1083→                <div className="flex flex-wrap gap-1.5 mt-1">
+  1084→                  {GADGET_SUGGESTIONS.map(s => (
+  1085→                    <Button
+  1086→                      key={s}
+  1087→                      variant="outline"
+  1088→                      size="sm"
+  1089→                      className="text-[11px] h-7"
+  1090→                      onClick={() => selectSuggestion(s)}
+  1091→                    >
+  1092→                      {s}
+  1093→                    </Button>
+  1094→                  ))}
+  1095→                </div>
+  1096→              </div>
+  1097→            )}
+  1098→            <div>
+  1099→              <Label>Nom</Label>
+  1100→              <Input className="mt-1" value={formName} onChange={e => setFormName(e.target.value)} placeholder="Ex: Aimant Néodyme" />
+  1101→            </div>
+  1102→            <div>
+  1103→              <Label>Catégorie</Label>
+  1104→              <Select value={formCategory} onValueChange={setFormCategory}>
+  1105→                <SelectTrigger className="w-full mt-1"><SelectValue /></SelectTrigger>
+  1106→                <SelectContent>
+  1107→                  <SelectItem value="gadget">Gadget</SelectItem>
+  1108→                  <SelectItem value="packaging">Emballage</SelectItem>
+  1109→                  <SelectItem value="other">Autre</SelectItem>
+  1110→                </SelectContent>
+  1111→              </Select>
+  1112→            </div>
+  1113→            <div className="grid grid-cols-2 gap-3">
+  1114→              <div>
+  1115→                <Label>Quantité</Label>
+  1116→                <Input type="number" className="mt-1" value={formQuantity} onChange={e => setFormQuantity(Number(e.target.value))} />
+  1117→              </div>
+  1118→              <div>
+  1119→                <Label>Quantité min</Label>
+  1120→                <Input type="number" className="mt-1" value={formMinQuantity} onChange={e => setFormMinQuantity(Number(e.target.value))} />
+  1121→              </div>
+  1122→            </div>
+  1123→            <div>
+  1124→              <Label>Coût unitaire (TND)</Label>
+  1125→              <Input type="number" step="0.01" className="mt-1" value={formCostPerUnit} onChange={e => setFormCostPerUnit(Number(e.target.value))} />
+  1126→            </div>
+  1127→            <div>
+  1128→              <Label>Fournisseur</Label>
+  1129→              <Input className="mt-1" value={formSupplier} onChange={e => setFormSupplier(e.target.value)} placeholder="Ex: AliExpress" />
+  1130→            </div>
+  1131→          </div>
+  1132→          <DialogFooter>
+  1133→            <Button variant="outline" onClick={() => { setDialogOpen(false); resetForm(); }}>Annuler</Button>
+  1134→            <Button onClick={handleSubmit}>{editingGadget ? 'Modifier' : 'Ajouter'}</Button>
+  1135→          </DialogFooter>
+  1136→        </DialogContent>
+  1137→      </Dialog>
+  1138→
+  1139→      {/* Delete Confirmation */}
+  1140→      <AlertDialog open={!!deleteConfirm} onOpenChange={() => setDeleteConfirm(null)}>
+  1141→        <AlertDialogContent>
+  1142→          <AlertDialogHeader>
+  1143→            <AlertDialogTitle>Supprimer ce gadget ?</AlertDialogTitle>
+  1144→            <AlertDialogDescription>
+  1145→              Cette action est irréversible. Le gadget &quot;{deleteConfirm?.name}&quot; sera définitivement supprimé.
+  1146→            </AlertDialogDescription>
+  1147→          </AlertDialogHeader>
+  1148→          <AlertDialogFooter>
+  1149→            <AlertDialogCancel>Annuler</AlertDialogCancel>
+  1150→            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-white hover:bg-destructive/90">
+  1151→              Supprimer
+  1152→            </AlertDialogAction>
+  1153→          </AlertDialogFooter>
+  1154→        </AlertDialogContent>
+  1155→      </AlertDialog>
+  1156→    </div>
+  1157→  );
+  1158→}
+  1159→
+  1160→// ============================
+  1161→// TAB 3: COÛTS
+  1162→// ============================
+  1163→
+  1164→function CostsTab() {
+  1165→  const [costs, setCosts] = useState<ProductCost[]>([]);
+  1166→  const [loading, setLoading] = useState(true);
+  1167→  const [expandedId, setExpandedId] = useState<number | null>(null);
+  1168→  const [dialogOpen, setDialogOpen] = useState(false);
+  1169→  const [editingCost, setEditingCost] = useState<ProductCost | null>(null);
+  1170→  const [deleteConfirm, setDeleteConfirm] = useState<ProductCost | null>(null);
+  1171→
+  1172→  // Form state
+  1173→  const [formProductName, setFormProductName] = useState('');
+  1174→  const [formFilamentType, setFormFilamentType] = useState('PLA');
+  1175→  const [formFilamentGrams, setFormFilamentGrams] = useState(0);
+  1176→  const [formPrintTimeMin, setFormPrintTimeMin] = useState(0);
+  1177→  const [formPackagingCost, setFormPackagingCost] = useState(0);
+  1178→  const [formElectricityCost, setFormElectricityCost] = useState(0);
+  1179→  const [formSellingPrice, setFormSellingPrice] = useState(0);
+  1180→  const [formNotes, setFormNotes] = useState('');
+  1181→  const [formGadgetCosts, setFormGadgetCosts] = useState<GadgetCostEntry[]>([]);
+  1182→
+  1183→  const fetchCosts = useCallback(async () => {
+  1184→    setLoading(true);
+  1185→    try {
+  1186→      const data = await apiFetch<ProductCost[]>('/api/stock/costs');
+  1187→      setCosts(data);
+  1188→    } catch {
+  1189→      toast.error('Erreur lors du chargement des coûts');
+  1190→    } finally {
+  1191→      setLoading(false);
+  1192→    }
+  1193→  }, []);
+  1194→
+  1195→  useEffect(() => { fetchCosts(); }, [fetchCosts]);
+  1196→
+  1197→  const resetForm = () => {
+  1198→    setFormProductName('');
+  1199→    setFormFilamentType('PLA');
+  1200→    setFormFilamentGrams(0);
+  1201→    setFormPrintTimeMin(0);
+  1202→    setFormPackagingCost(0);
+  1203→    setFormElectricityCost(0);
+  1204→    setFormSellingPrice(0);
+  1205→    setFormNotes('');
+  1206→    setFormGadgetCosts([]);
+  1207→    setEditingCost(null);
+  1208→  };
+  1209→
+  1210→  const openEdit = (c: ProductCost) => {
+  1211→    setEditingCost(c);
+  1212→    setFormProductName(c.productName);
+  1213→    setFormFilamentType(c.filamentType);
+  1214→    setFormFilamentGrams(c.filamentGrams);
+  1215→    setFormPrintTimeMin(c.printTimeMin);
+  1216→    setFormPackagingCost(c.packagingCost);
+  1217→    setFormElectricityCost(c.electricityCost);
+  1218→    setFormSellingPrice(c.sellingPrice);
+  1219→    setFormNotes(c.notes);
+  1220→    try {
+  1221→      setFormGadgetCosts(JSON.parse(c.gadgetCostsJson || '[]'));
+  1222→    } catch {
+  1223→      setFormGadgetCosts([]);
+  1224→    }
+  1225→    setDialogOpen(true);
+  1226→  };
+  1227→
+  1228→  const openAdd = () => {
+  1229→    resetForm();
+  1230→    setDialogOpen(true);
+  1231→  };
+  1232→
+  1233→  const addGadgetCostEntry = () => {
+  1234→    setFormGadgetCosts(prev => [...prev, { name: '', quantity: 1, costPerUnit: 0 }]);
+  1235→  };
+  1236→
+  1237→  const removeGadgetCostEntry = (index: number) => {
+  1238→    setFormGadgetCosts(prev => prev.filter((_, i) => i !== index));
+  1239→  };
+  1240→
+  1241→  const updateGadgetCostEntry = (index: number, field: keyof GadgetCostEntry, value: string | number) => {
+  1242→    setFormGadgetCosts(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : item));
+  1243→  };
+  1244→
+  1245→  const handleSubmit = async () => {
+  1246→    if (!formProductName.trim()) {
+  1247→      toast.error('Le nom du produit est requis');
+  1248→      return;
+  1249→    }
+  1250→    try {
+  1251→      const body = {
+  1252→        productName: formProductName,
+  1253→        filamentType: formFilamentType,
+  1254→        filamentGrams: formFilamentGrams,
+  1255→        printTimeMin: formPrintTimeMin,
+  1256→        packagingCost: formPackagingCost,
+  1257→        electricityCost: formElectricityCost,
+  1258→        sellingPrice: formSellingPrice,
+  1259→        gadgetCostsJson: JSON.stringify(formGadgetCosts),
+  1260→        notes: formNotes,
+  1261→      };
+  1262→
+  1263→      if (editingCost) {
+  1264→        await apiFetch(`/api/stock/costs/${editingCost.id}`, {
+  1265→          method: 'PUT',
+  1266→          body: JSON.stringify(body),
+  1267→        });
+  1268→        toast.success('Coût produit mis à jour');
+  1269→      } else {
+  1270→        await apiFetch('/api/stock/costs', {
+  1271→          method: 'POST',
+  1272→          body: JSON.stringify(body),
+  1273→        });
+  1274→        toast.success('Coût produit ajouté');
+  1275→      }
+  1276→      setDialogOpen(false);
+  1277→      resetForm();
+  1278→      fetchCosts();
+  1279→    } catch (e) {
+  1280→      toast.error(e instanceof Error ? e.message : 'Erreur');
+  1281→    }
+  1282→  };
+  1283→
+  1284→  const handleDelete = async () => {
+  1285→    if (!deleteConfirm) return;
+  1286→    try {
+  1287→      await apiFetch(`/api/stock/costs/${deleteConfirm.id}`, { method: 'DELETE' });
+  1288→      toast.success('Coût produit supprimé');
+  1289→      setDeleteConfirm(null);
+  1290→      fetchCosts();
+  1291→    } catch {
+  1292→      toast.error('Erreur lors de la suppression');
+  1293→    }
+  1294→  };
+  1295→
+  1296→  return (
+  1297→    <div className="p-4 space-y-3">
+  1298→      <div className="flex justify-between items-center">
+  1299→        <h2 className="text-sm font-semibold">Coûts Produits ({costs.length})</h2>
+  1300→        <div className="flex gap-2">
+  1301→          <Button variant="ghost" size="sm" onClick={fetchCosts}>
+  1302→            <RefreshCw className="size-3.5" />
+  1303→          </Button>
+  1304→          <Button size="sm" onClick={openAdd}>
+  1305→            <Plus className="size-3.5 mr-1" /> Ajouter
+  1306→          </Button>
+  1307→        </div>
+  1308→      </div>
+  1309→
+  1310→      {loading ? (
+  1311→        <LoadingSkeleton count={4} />
+  1312→      ) : costs.length === 0 ? (
+  1313→        <EmptyState icon={<Coins />} message="Aucun coût produit. Calculez votre premier produit !" />
+  1314→      ) : (
+  1315→        <div className="space-y-3">
+  1316→          {costs.map(c => {
+  1317→            const isExpanded = expandedId === c.id;
+  1318→            let gadgetItems: GadgetCostEntry[] = [];
+  1319→            try { gadgetItems = JSON.parse(c.gadgetCostsJson || '[]'); } catch { /* empty */ }
+  1320→
+  1321→            return (
+  1322→              <motion.div
+  1323→                key={c.id}
+  1324→                initial={{ opacity: 0, y: 10 }}
+  1325→                animate={{ opacity: 1, y: 0 }}
+  1326→                transition={{ duration: 0.2 }}
+  1327→              >
+  1328→                <Card className="overflow-hidden">
+  1329→                  <CardContent className="p-4">
+  1330→                    <div
+  1331→                      className="flex items-start justify-between cursor-pointer"
+  1332→                      onClick={() => setExpandedId(isExpanded ? null : c.id)}
+  1333→                    >
+  1334→                      <div>
+  1335→                        <p className="text-sm font-medium">{c.productName}</p>
+  1336→                        <div className="flex items-center gap-2 mt-1">
+  1337→                          <span className="text-xs text-muted-foreground">Vente: {formatTND(c.sellingPrice)}</span>
+  1338→                          <span className="text-xs text-muted-foreground">Coût: {formatTND(c.totalCost)}</span>
+  1339→                        </div>
+  1340→                        <div className="flex items-center gap-1 mt-1">
+  1341→                          <span className={`text-xs font-bold ${marginColor(c.profitMargin)}`}>
+  1342→                            Marge: {c.profitMargin.toFixed(1)}%
+  1343→                          </span>
+  1344→                        </div>
+  1345→                      </div>
+  1346→                      <div className="flex items-center gap-1">
+  1347→                        <Button
+  1348→                          variant="ghost"
+  1349→                          size="sm"
+  1350→                          className="size-7 p-0 text-muted-foreground"
+  1351→                          onClick={(e) => { e.stopPropagation(); openEdit(c); }}
+  1352→                        >
+  1353→                          <Pencil className="size-3.5" />
+  1354→                        </Button>
+  1355→                        <Button
+  1356→                          variant="ghost"
+  1357→                          size="sm"
+  1358→                          className="size-7 p-0 text-muted-foreground hover:text-destructive"
+  1359→                          onClick={(e) => { e.stopPropagation(); setDeleteConfirm(c); }}
+  1360→                        >
+  1361→                          <Trash2 className="size-3.5" />
+  1362→                        </Button>
+  1363→                        {isExpanded ? <ChevronUp className="size-4 text-muted-foreground" /> : <ChevronDown className="size-4 text-muted-foreground" />}
+  1364→                      </div>
+  1365→                    </div>
+  1366→
+  1367→                    <AnimatePresence>
+  1368→                      {isExpanded && (
+  1369→                        <motion.div
+  1370→                          initial={{ height: 0, opacity: 0 }}
+  1371→                          animate={{ height: 'auto', opacity: 1 }}
+  1372→                          exit={{ height: 0, opacity: 0 }}
+  1373→                          transition={{ duration: 0.2 }}
+  1374→                          className="overflow-hidden"
+  1375→                        >
+  1376→                          <Separator className="my-3" />
+  1377→                          <div className="space-y-1.5 text-xs">
+  1378→                            <div className="flex justify-between">
+  1379→                              <span className="text-muted-foreground">Filament ({c.filamentType})</span>
+  1380→                              <span>{c.filamentGrams}g</span>
+  1381→                            </div>
+  1382→                            <div className="flex justify-between">
+  1383→                              <span className="text-muted-foreground">Temps d&apos;impression</span>
+  1384→                              <span>{c.printTimeMin} min</span>
+  1385→                            </div>
+  1386→                            <div className="flex justify-between">
+  1387→                              <span className="text-muted-foreground">Électricité</span>
+  1388→                              <span>{formatTND(c.electricityCost)}</span>
+  1389→                            </div>
+  1390→                            <div className="flex justify-between">
+  1391→                              <span className="text-muted-foreground">Emballage</span>
+  1392→                              <span>{formatTND(c.packagingCost)}</span>
+  1393→                            </div>
+  1394→                            {gadgetItems.map((g, i) => (
+  1395→                              <div key={i} className="flex justify-between">
+  1396→                                <span className="text-muted-foreground">Gadget: {g.name}</span>
+  1397→                                <span>{g.quantity}x {formatTND(g.costPerUnit)}</span>
+  1398→                              </div>
+  1399→                            ))}
+  1400→                            <Separator className="my-1" />
+  1401→                            <div className="flex justify-between font-medium">
+  1402→                              <span>Coût total</span>
+  1403→                              <span>{formatTND(c.totalCost)}</span>
+  1404→                            </div>
+  1405→                            <div className="flex justify-between font-medium">
+  1406→                              <span>Prix de vente</span>
+  1407→                              <span>{formatTND(c.sellingPrice)}</span>
+  1408→                            </div>
+  1409→                            <div className="flex justify-between font-bold">
+  1410→                              <span>Marge</span>
+  1411→                              <span className={marginColor(c.profitMargin)}>{c.profitMargin.toFixed(1)}%</span>
+  1412→                            </div>
+  1413→                            {c.notes && (
+  1414→                              <p className="text-muted-foreground italic mt-2">{c.notes}</p>
+  1415→                            )}
+  1416→                          </div>
+  1417→                        </motion.div>
+  1418→                      )}
+  1419→                    </AnimatePresence>
+  1420→                  </CardContent>
+  1421→                </Card>
+  1422→              </motion.div>
+  1423→            );
+  1424→          })}
+  1425→        </div>
+  1426→      )}
+  1427→
+  1428→      {/* Add/Edit Dialog */}
+  1429→      <Dialog open={dialogOpen} onOpenChange={(open) => { if (!open) resetForm(); setDialogOpen(open); }}>
+  1430→        <DialogContent className="max-h-[85vh] overflow-y-auto">
+  1431→          <DialogHeader>
+  1432→            <DialogTitle>{editingCost ? 'Modifier le coût' : 'Ajouter un coût produit'}</DialogTitle>
+  1433→            <DialogDescription>
+  1434→              Le coût total et la marge seront calculés automatiquement
+  1435→            </DialogDescription>
+  1436→          </DialogHeader>
+  1437→          <div className="space-y-4">
+  1438→            <div>
+  1439→              <Label>Nom du produit</Label>
+  1440→              <Input className="mt-1" value={formProductName} onChange={e => setFormProductName(e.target.value)} placeholder="Ex: Porte-clé Renard" />
+  1441→            </div>
+  1442→            <div className="grid grid-cols-2 gap-3">
+  1443→              <div>
+  1444→                <Label>Type filament</Label>
+  1445→                <Select value={formFilamentType} onValueChange={setFormFilamentType}>
+  1446→                  <SelectTrigger className="w-full mt-1"><SelectValue /></SelectTrigger>
+  1447→                  <SelectContent>
+  1448→                    {FILAMENT_TYPES.map(t => (
+  1449→                      <SelectItem key={t} value={t}>{t}</SelectItem>
+  1450→                    ))}
+  1451→                  </SelectContent>
+  1452→                </Select>
+  1453→              </div>
+  1454→              <div>
+  1455→                <Label>Grammes filament</Label>
+  1456→                <Input type="number" className="mt-1" value={formFilamentGrams} onChange={e => setFormFilamentGrams(Number(e.target.value))} />
+  1457→              </div>
+  1458→            </div>
+  1459→            <div className="grid grid-cols-2 gap-3">
+  1460→              <div>
+  1461→                <Label>Temps d&apos;impression (min)</Label>
+  1462→                <Input type="number" className="mt-1" value={formPrintTimeMin} onChange={e => setFormPrintTimeMin(Number(e.target.value))} />
+  1463→              </div>
+  1464→              <div>
+  1465→                <Label>Coût électricité (TND)</Label>
+  1466→                <Input type="number" step="0.01" className="mt-1" value={formElectricityCost} onChange={e => setFormElectricityCost(Number(e.target.value))} />
+  1467→              </div>
+  1468→            </div>
+  1469→            <div>
+  1470→              <Label>Coût emballage (TND)</Label>
+  1471→              <Input type="number" step="0.01" className="mt-1" value={formPackagingCost} onChange={e => setFormPackagingCost(Number(e.target.value))} />
+  1472→            </div>
+  1473→
+  1474→            {/* Gadget Costs Dynamic List */}
+  1475→            <div>
+  1476→              <div className="flex items-center justify-between mb-2">
+  1477→                <Label>Gadgets utilisés</Label>
+  1478→                <Button variant="outline" size="sm" className="h-7 text-[11px]" onClick={addGadgetCostEntry}>
+  1479→                  <Plus className="size-3 mr-1" /> Ajouter
+  1480→                </Button>
+  1481→              </div>
+  1482→              {formGadgetCosts.length === 0 ? (
+  1483→                <p className="text-xs text-muted-foreground">Aucun gadget ajouté</p>
+  1484→              ) : (
+  1485→                <div className="space-y-2">
+  1486→                  {formGadgetCosts.map((g, i) => (
+  1487→                    <div key={i} className="flex gap-2 items-end">
+  1488→                      <div className="flex-1">
+  1489→                        <Input
+  1490→                          placeholder="Nom"
+  1491→                          value={g.name}
+  1492→                          onChange={e => updateGadgetCostEntry(i, 'name', e.target.value)}
+  1493→                          className="h-8 text-xs"
+  1494→                        />
+  1495→                      </div>
+  1496→                      <div className="w-16">
+  1497→                        <Input
+  1498→                          type="number"
+  1499→                          placeholder="Qté"
+  1500→                          value={g.quantity}
+  1501→                          onChange={e => updateGadgetCostEntry(i, 'quantity', Number(e.target.value))}
+  1502→                          className="h-8 text-xs"
+  1503→                        />
+  1504→                      </div>
+  1505→                      <div className="w-20">
+  1506→                        <Input
+  1507→                          type="number"
+  1508→                          step="0.01"
+  1509→                          placeholder="Coût"
+  1510→                          value={g.costPerUnit}
+  1511→                          onChange={e => updateGadgetCostEntry(i, 'costPerUnit', Number(e.target.value))}
+  1512→                          className="h-8 text-xs"
+  1513→                        />
+  1514→                      </div>
+  1515→                      <Button
+  1516→                        variant="ghost"
+  1517→                        size="sm"
+  1518→                        className="size-8 p-0 text-muted-foreground hover:text-destructive shrink-0"
+  1519→                        onClick={() => removeGadgetCostEntry(i)}
+  1520→                      >
+  1521→                        <X className="size-3.5" />
+  1522→                      </Button>
+  1523→                    </div>
+  1524→                  ))}
+  1525→                </div>
+  1526→              )}
+  1527→            </div>
+  1528→
+  1529→            <div>
+  1530→              <Label>Prix de vente (TND)</Label>
+  1531→              <Input type="number" step="0.01" className="mt-1" value={formSellingPrice} onChange={e => setFormSellingPrice(Number(e.target.value))} />
+  1532→            </div>
+  1533→            <div>
+  1534→              <Label>Notes</Label>
+  1535→              <Input className="mt-1" value={formNotes} onChange={e => setFormNotes(e.target.value)} placeholder="Notes optionnelles" />
+  1536→            </div>
+  1537→          </div>
+  1538→          <DialogFooter>
+  1539→            <Button variant="outline" onClick={() => { setDialogOpen(false); resetForm(); }}>Annuler</Button>
+  1540→            <Button onClick={handleSubmit}>{editingCost ? 'Modifier' : 'Ajouter'}</Button>
+  1541→          </DialogFooter>
+  1542→        </DialogContent>
+  1543→      </Dialog>
+  1544→
+  1545→      {/* Delete Confirmation */}
+  1546→      <AlertDialog open={!!deleteConfirm} onOpenChange={() => setDeleteConfirm(null)}>
+  1547→        <AlertDialogContent>
+  1548→          <AlertDialogHeader>
+  1549→            <AlertDialogTitle>Supprimer ce coût ?</AlertDialogTitle>
+  1550→            <AlertDialogDescription>
+  1551→              Cette action est irréversible. Le coût de &quot;{deleteConfirm?.productName}&quot; sera définitivement supprimé.
+  1552→            </AlertDialogDescription>
+  1553→          </AlertDialogHeader>
+  1554→          <AlertDialogFooter>
+  1555→            <AlertDialogCancel>Annuler</AlertDialogCancel>
+  1556→            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-white hover:bg-destructive/90">
+  1557→              Supprimer
+  1558→            </AlertDialogAction>
+  1559→          </AlertDialogFooter>
+  1560→        </AlertDialogContent>
+  1561→      </AlertDialog>
+  1562→    </div>
+  1563→  );
+  1564→}
+  1565→
+  1566→// ============================
+  1567→// TAB 4: COMMANDES
+  1568→// ============================
+  1569→
+  1570→function OrdersTab() {
+  1571→  const [orders, setOrders] = useState<Order[]>([]);
+  1572→  const [loading, setLoading] = useState(true);
+  1573→  const [expandedId, setExpandedId] = useState<number | null>(null);
+  1574→  const [dialogOpen, setDialogOpen] = useState(false);
+  1575→
+  1576→  // Form state for manual order
+  1577→  const [formCustomerName, setFormCustomerName] = useState('');
+  1578→  const [formCustomerPhone, setFormCustomerPhone] = useState('');
+  1579→  const [formCustomerZone, setFormCustomerZone] = useState('');
+  1580→  const [formItems, setFormItems] = useState('');
+  1581→  const [formSubtotal, setFormSubtotal] = useState(0);
+  1582→  const [formDeliveryFee, setFormDeliveryFee] = useState(0);
+  1583→  const [formTotal, setFormTotal] = useState(0);
+  1584→
+  1585→  const fetchOrders = useCallback(async () => {
+  1586→    setLoading(true);
+  1587→    try {
+  1588→      const data = await apiFetch<Order[]>('/api/orders');
+  1589→      setOrders(data);
+  1590→    } catch {
+  1591→      toast.error('Erreur lors du chargement des commandes');
+  1592→    } finally {
+  1593→      setLoading(false);
+  1594→    }
+  1595→  }, []);
+  1596→
+  1597→  useEffect(() => { fetchOrders(); }, [fetchOrders]);
+  1598→
+  1599→  const resetForm = () => {
+  1600→    setFormCustomerName('');
+  1601→    setFormCustomerPhone('');
+  1602→    setFormCustomerZone('');
+  1603→    setFormItems('');
+  1604→    setFormSubtotal(0);
+  1605→    setFormDeliveryFee(0);
+  1606→    setFormTotal(0);
+  1607→  };
+  1608→
+  1609→  const handleAddManualOrder = async () => {
+  1610→    if (!formCustomerName.trim() || !formCustomerPhone.trim() || !formCustomerZone.trim()) {
+  1611→      toast.error('Veuillez remplir tous les champs obligatoires');
+  1612→      return;
+  1613→    }
+  1614→    try {
+  1615→      const itemsArray = formItems
+  1616→        ? formItems.split('\n').filter(l => l.trim()).map(l => ({ name: l.trim(), qty: 1 }))
+  1617→        : [{ name: 'Commande manuelle', qty: 1 }];
+  1618→
+  1619→      await apiFetch('/api/orders', {
+  1620→        method: 'POST',
+  1621→        body: JSON.stringify({
+  1622→          customerName: formCustomerName,
+  1623→          customerPhone: formCustomerPhone,
+  1624→          customerZone: formCustomerZone,
+  1625→          items: itemsArray,
+  1626→          subtotal: formSubtotal * 1000,
+  1627→          deliveryFee: formDeliveryFee * 1000,
+  1628→          total: formTotal * 1000,
+  1629→        }),
+  1630→      });
+  1631→      toast.success('Commande ajoutée');
+  1632→      setDialogOpen(false);
+  1633→      resetForm();
+  1634→      fetchOrders();
+  1635→    } catch (e) {
+  1636→      toast.error(e instanceof Error ? e.message : 'Erreur');
+  1637→    }
+  1638→  };
+  1639→
+  1640→  const markAsDelivered = async (order: Order) => {
+  1641→    try {
+  1642→      await apiFetch(`/api/orders/${order.id}`, {
+  1643→        method: 'PUT',
+  1644→        body: JSON.stringify({ status: 'delivered' }),
+  1645→      });
+  1646→      // Auto-create revenue entry
+  1647→      await apiFetch('/api/stock/revenue', {
+  1648→        method: 'POST',
+  1649→        body: JSON.stringify({
+  1650→          source: order.status === 'pending' ? 'manual_order' : 'website_order',
+  1651→          orderId: order.id,
+  1652→          description: `Commande #${order.id} - ${order.customerName}`,
+  1653→          amount: order.total / 1000,
+  1654→        }),
+  1655→      });
+  1656→      toast.success('Commande marquée comme livrée et revenu enregistré');
+  1657→      fetchOrders();
+  1658→    } catch (e) {
+  1659→      toast.error(e instanceof Error ? e.message : 'Erreur');
+  1660→    }
+  1661→  };
+  1662→
+  1663→  const updateOrderStatus = async (orderId: number, status: string) => {
+  1664→    try {
+  1665→      await apiFetch(`/api/orders/${orderId}`, {
+  1666→        method: 'PUT',
+  1667→        body: JSON.stringify({ status }),
+  1668→      });
+  1669→      toast.success('Statut mis à jour');
+  1670→      fetchOrders();
+  1671→    } catch (e) {
+  1672→      toast.error(e instanceof Error ? e.message : 'Erreur');
+  1673→    }
+  1674→  };
+  1675→
+  1676→  return (
+  1677→    <div className="p-4 space-y-3">
+  1678→      <div className="flex justify-between items-center">
+  1679→        <h2 className="text-sm font-semibold">Commandes ({orders.length})</h2>
+  1680→        <div className="flex gap-2">
+  1681→          <Button variant="ghost" size="sm" onClick={fetchOrders}>
+  1682→            <RefreshCw className="size-3.5" />
+  1683→          </Button>
+  1684→          <Button size="sm" onClick={() => { resetForm(); setDialogOpen(true); }}>
+  1685→            <Plus className="size-3.5 mr-1" /> Ajouter
+  1686→          </Button>
+  1687→        </div>
+  1688→      </div>
+  1689→
+  1690→      {loading ? (
+  1691→        <LoadingSkeleton count={4} />
+  1692→      ) : orders.length === 0 ? (
+  1693→        <EmptyState icon={<ShoppingCart />} message="Aucune commande pour le moment" />
+  1694→      ) : (
+  1695→        <div className="space-y-3">
+  1696→          {orders.map(order => {
+  1697→            const isExpanded = expandedId === order.id;
+  1698→            let itemsList: Array<{ name: string; qty?: number; price?: number }> = [];
+  1699→            try { itemsList = JSON.parse(order.items); } catch { itemsList = [{ name: order.items }]; }
+  1700→
+  1701→            return (
+  1702→              <motion.div
+  1703→                key={order.id}
+  1704→                initial={{ opacity: 0, y: 10 }}
+  1705→                animate={{ opacity: 1, y: 0 }}
+  1706→                transition={{ duration: 0.2 }}
+  1707→              >
+  1708→                <Card className="overflow-hidden">
+  1709→                  <CardContent className="p-4">
+  1710→                    <div
+  1711→                      className="flex items-start justify-between cursor-pointer"
+  1712→                      onClick={() => setExpandedId(isExpanded ? null : order.id)}
+  1713→                    >
+  1714→                      <div>
+  1715→                        <p className="text-sm font-medium">#{order.id} - {order.customerName}</p>
+  1716→                        <div className="flex items-center gap-2 mt-1">
+  1717→                          <span className="text-xs text-muted-foreground">{order.customerZone}</span>
+  1718→                          <span className="text-xs text-muted-foreground">•</span>
+  1719→                          <span className="text-xs text-muted-foreground">{itemsList.length} article(s)</span>
+  1720→                        </div>
+  1721→                      </div>
+  1722→                      <div className="flex items-center gap-2">
+  1723→                        <span className="text-sm font-bold">{formatTND(order.total / 1000)}</span>
+  1724→                        <StatusBadge status={order.status} />
+  1725→                      </div>
+  1726→                    </div>
+  1727→
+  1728→                    <AnimatePresence>
+  1729→                      {isExpanded && (
+  1730→                        <motion.div
+  1731→                          initial={{ height: 0, opacity: 0 }}
+  1732→                          animate={{ height: 'auto', opacity: 1 }}
+  1733→                          exit={{ height: 0, opacity: 0 }}
+  1734→                          transition={{ duration: 0.2 }}
+  1735→                          className="overflow-hidden"
+  1736→                        >
+  1737→                          <Separator className="my-3" />
+  1738→                          <div className="space-y-2 text-xs">
+  1739→                            <div className="flex justify-between">
+  1740→                              <span className="text-muted-foreground">Téléphone</span>
+  1741→                              <span>{order.customerPhone}</span>
+  1742→                            </div>
+  1743→                            <div className="flex justify-between">
+  1744→                              <span className="text-muted-foreground">Zone</span>
+  1745→                              <span>{order.customerZone}</span>
+  1746→                            </div>
+  1747→                            <div className="flex justify-between">
+  1748→                              <span className="text-muted-foreground">Date</span>
+  1749→                              <span>{formatDate(order.createdAt)}</span>
+  1750→                            </div>
+  1751→                            <Separator className="my-1" />
+  1752→                            <p className="font-medium">Articles:</p>
+  1753→                            {itemsList.map((item, i) => (
+  1754→                              <div key={i} className="flex justify-between pl-2">
+  1755→                                <span>{item.name}{item.qty ? ` x${item.qty}` : ''}</span>
+  1756→                                {item.price && <span>{formatTND(item.price / 1000)}</span>}
+  1757→                              </div>
+  1758→                            ))}
+  1759→                            <Separator className="my-1" />
+  1760→                            <div className="flex justify-between">
+  1761→                              <span className="text-muted-foreground">Sous-total</span>
+  1762→                              <span>{formatTND(order.subtotal / 1000)}</span>
+  1763→                            </div>
+  1764→                            <div className="flex justify-between">
+  1765→                              <span className="text-muted-foreground">Livraison</span>
+  1766→                              <span>{formatTND(order.deliveryFee / 1000)}</span>
+  1767→                            </div>
+  1768→                            <div className="flex justify-between font-bold">
+  1769→                              <span>Total</span>
+  1770→                              <span>{formatTND(order.total / 1000)}</span>
+  1771→                            </div>
+  1772→
+  1773→                            {/* Status actions */}
+  1774→                            <div className="flex flex-wrap gap-2 mt-3">
+  1775→                              {order.status !== 'delivered' && order.status !== 'cancelled' && (
+  1776→                                <Button
+  1777→                                  size="sm"
+  1778→                                  className="h-8 text-xs bg-green-600 hover:bg-green-700"
+  1779→                                  onClick={() => markAsDelivered(order)}
+  1780→                                >
+  1781→                                  <PackageCheck className="size-3.5 mr-1" /> Marquer livrée
+  1782→                                </Button>
+  1783→                              )}
+  1784→                              {order.status === 'pending' && (
+  1785→                                <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => updateOrderStatus(order.id, 'confirmed')}>
+  1786→                                  Confirmer
+  1787→                                </Button>
+  1788→                              )}
+  1789→                              {order.status === 'confirmed' && (
+  1790→                                <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => updateOrderStatus(order.id, 'shipped')}>
+  1791→                                  Expédier
+  1792→                                </Button>
+  1793→                              )}
+  1794→                              {order.status !== 'delivered' && order.status !== 'cancelled' && (
+  1795→                                <Button size="sm" variant="outline" className="h-8 text-xs text-red-400 hover:text-red-300" onClick={() => updateOrderStatus(order.id, 'cancelled')}>
+  1796→                                  Annuler
+  1797→                                </Button>
+  1798→                              )}
+  1799→                            </div>
+  1800→                          </div>
+  1801→                        </motion.div>
+  1802→                      )}
+  1803→                    </AnimatePresence>
+  1804→                  </CardContent>
+  1805→                </Card>
+  1806→              </motion.div>
+  1807→            );
+  1808→          })}
+  1809→        </div>
+  1810→      )}
+  1811→
+  1812→      {/* Add Manual Order Dialog */}
+  1813→      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+  1814→        <DialogContent className="max-h-[85vh] overflow-y-auto">
+  1815→          <DialogHeader>
+  1816→            <DialogTitle>Commande manuelle</DialogTitle>
+  1817→            <DialogDescription>Ajouter une commande hors ligne</DialogDescription>
+  1818→          </DialogHeader>
+  1819→          <div className="space-y-4">
+  1820→            <div>
+  1821→              <Label>Nom du client</Label>
+  1822→              <Input className="mt-1" value={formCustomerName} onChange={e => setFormCustomerName(e.target.value)} />
+  1823→            </div>
+  1824→            <div>
+  1825→              <Label>Téléphone</Label>
+  1826→              <Input className="mt-1" value={formCustomerPhone} onChange={e => setFormCustomerPhone(e.target.value)} />
+  1827→            </div>
+  1828→            <div>
+  1829→              <Label>Zone</Label>
+  1830→              <Input className="mt-1" value={formCustomerZone} onChange={e => setFormCustomerZone(e.target.value)} />
+  1831→            </div>
+  1832→            <div>
+  1833→              <Label>Articles (un par ligne)</Label>
+  1834→              <textarea
+  1835→                className="w-full mt-1 rounded-md border border-input bg-transparent px-3 py-2 text-sm min-h-[60px] focus:outline-none focus:ring-2 focus:ring-ring"
+  1836→                value={formItems}
+  1837→                onChange={e => setFormItems(e.target.value)}
+  1838→                placeholder="Porte-clé Renard&#10;Fidget Clicker"
+  1839→              />
+  1840→            </div>
+  1841→            <div className="grid grid-cols-3 gap-3">
+  1842→              <div>
+  1843→                <Label>Sous-total (TND)</Label>
+  1844→                <Input type="number" step="0.01" className="mt-1" value={formSubtotal} onChange={e => setFormSubtotal(Number(e.target.value))} />
+  1845→              </div>
+  1846→              <div>
+  1847→                <Label>Livraison (TND)</Label>
+  1848→                <Input type="number" step="0.01" className="mt-1" value={formDeliveryFee} onChange={e => setFormDeliveryFee(Number(e.target.value))} />
+  1849→              </div>
+  1850→              <div>
+  1851→                <Label>Total (TND)</Label>
+  1852→                <Input type="number" step="0.01" className="mt-1" value={formTotal} onChange={e => setFormTotal(Number(e.target.value))} />
+  1853→              </div>
+  1854→            </div>
+  1855→          </div>
+  1856→          <DialogFooter>
+  1857→            <Button variant="outline" onClick={() => setDialogOpen(false)}>Annuler</Button>
+  1858→            <Button onClick={handleAddManualOrder}>Ajouter</Button>
+  1859→          </DialogFooter>
+  1860→        </DialogContent>
+  1861→      </Dialog>
+  1862→    </div>
+  1863→  );
+  1864→}
+  1865→
+  1866→// ============================
+  1867→// TAB 5: FINANCE
+  1868→// ============================
+  1869→
+  1870→function FinanceTab() {
+  1871→  const [expenses, setExpenses] = useState<Expense[]>([]);
+  1872→  const [revenues, setRevenues] = useState<RevenueEntry[]>([]);
+  1873→  const [machines, setMachines] = useState<Machine[]>([]);
+  1874→  const [loading, setLoading] = useState(true);
+  1875→  const [financeSubTab, setFinanceSubTab] = useState<'overview' | 'expenses' | 'revenue'>('overview');
+  1876→
+  1877→  // Expense form
+  1878→  const [expenseDialogOpen, setExpenseDialogOpen] = useState(false);
+  1879→  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
+  1880→  const [deleteExpenseConfirm, setDeleteExpenseConfirm] = useState<Expense | null>(null);
+  1881→  const [expDesc, setExpDesc] = useState('');
+  1882→  const [expAmount, setExpAmount] = useState(0);
+  1883→  const [expCategory, setExpCategory] = useState('other');
+  1884→  const [expDate, setExpDate] = useState('');
+  1885→
+  1886→  // Revenue form
+  1887→  const [revenueDialogOpen, setRevenueDialogOpen] = useState(false);
+  1888→  const [editingRevenue, setEditingRevenue] = useState<RevenueEntry | null>(null);
+  1889→  const [deleteRevenueConfirm, setDeleteRevenueConfirm] = useState<RevenueEntry | null>(null);
+  1890→  const [revSource, setRevSource] = useState('other');
+  1891→  const [revDesc, setRevDesc] = useState('');
+  1892→  const [revAmount, setRevAmount] = useState(0);
+  1893→  const [revDate, setRevDate] = useState('');
+  1894→
+  1895→  // Machine payment form
+  1896→  const [machinePaymentDialog, setMachinePaymentDialog] = useState(false);
+  1897→  const [selectedMachine, setSelectedMachine] = useState<Machine | null>(null);
+  1898→  const [paymentAmount, setPaymentAmount] = useState(0);
+  1899→
+  1900→  const fetchFinance = useCallback(async () => {
+  1901→    setLoading(true);
+  1902→    try {
+  1903→      const now = new Date();
+  1904→      const from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+  1905→      const to = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999).toISOString();
+  1906→
+  1907→      const [expData, revData, machData] = await Promise.all([
+  1908→        apiFetch<Expense[]>(`/api/stock/expenses?from=${from}&to=${to}`),
+  1909→        apiFetch<RevenueEntry[]>(`/api/stock/revenue?from=${from}&to=${to}`),
+  1910→        apiFetch<Machine[]>('/api/stock/machines'),
+  1911→      ]);
+  1912→      setExpenses(expData);
+  1913→      setRevenues(revData);
+  1914→      setMachines(machData);
+  1915→    } catch {
+  1916→      toast.error('Erreur lors du chargement des données financières');
+  1917→    } finally {
+  1918→      setLoading(false);
+  1919→    }
+  1920→  }, []);
+  1921→
+  1922→  useEffect(() => { fetchFinance(); }, [fetchFinance]);
+  1923→
+  1924→  const totalExpenses = expenses.reduce((s, e) => s + e.amount, 0);
+  1925→  const totalRevenues = revenues.reduce((s, r) => s + r.amount, 0);
+  1926→  const netProfit = totalRevenues - totalExpenses;
+  1927→
+  1928→  // Chart data - last 6 months (simplified: just show current month)
+  1929→  const chartData = [
+  1930→    { name: 'Ce mois', revenus: totalRevenues, depenses: totalExpenses },
+  1931→  ];
+  1932→
+  1933→  // Expense CRUD
+  1934→  const resetExpenseForm = () => {
+  1935→    setExpDesc('');
+  1936→    setExpAmount(0);
+  1937→    setExpCategory('other');
+  1938→    setExpDate(new Date().toISOString().slice(0, 10));
+  1939→    setEditingExpense(null);
+  1940→  };
+  1941→
+  1942→  const handleExpenseSubmit = async () => {
+  1943→    if (!expDesc.trim()) { toast.error('Description requise'); return; }
+  1944→    if (expAmount <= 0) { toast.error('Montant doit être positif'); return; }
+  1945→    try {
+  1946→      const body = {
+  1947→        description: expDesc,
+  1948→        amount: expAmount,
+  1949→        category: expCategory,
+  1950→        date: expDate || new Date().toISOString(),
+  1951→      };
+  1952→      if (editingExpense) {
+  1953→        await apiFetch(`/api/stock/expenses/${editingExpense.id}`, { method: 'PUT', body: JSON.stringify(body) });
+  1954→        toast.success('Dépense mise à jour');
+  1955→      } else {
+  1956→        await apiFetch('/api/stock/expenses', { method: 'POST', body: JSON.stringify(body) });
+  1957→        toast.success('Dépense ajoutée');
+  1958→      }
+  1959→      setExpenseDialogOpen(false);
+  1960→      resetExpenseForm();
+  1961→      fetchFinance();
+  1962→    } catch (e) {
+  1963→      toast.error(e instanceof Error ? e.message : 'Erreur');
+  1964→    }
+  1965→  };
+  1966→
+  1967→  const handleDeleteExpense = async () => {
+  1968→    if (!deleteExpenseConfirm) return;
+  1969→    try {
+  1970→      await apiFetch(`/api/stock/expenses/${deleteExpenseConfirm.id}`, { method: 'DELETE' });
+  1971→      toast.success('Dépense supprimée');
+  1972→      setDeleteExpenseConfirm(null);
+  1973→      fetchFinance();
+  1974→    } catch {
+  1975→      toast.error('Erreur lors de la suppression');
+  1976→    }
+  1977→  };
+  1978→
+  1979→  // Revenue CRUD
+  1980→  const resetRevenueForm = () => {
+  1981→    setRevSource('other');
+  1982→    setRevDesc('');
+  1983→    setRevAmount(0);
+  1984→    setRevDate(new Date().toISOString().slice(0, 10));
+  1985→    setEditingRevenue(null);
+  1986→  };
+  1987→
+  1988→  const handleRevenueSubmit = async () => {
+  1989→    if (revAmount <= 0) { toast.error('Montant doit être positif'); return; }
+  1990→    try {
+  1991→      const body = {
+  1992→        source: revSource,
+  1993→        description: revDesc,
+  1994→        amount: revAmount,
+  1995→        date: revDate || new Date().toISOString(),
+  1996→      };
+  1997→      if (editingRevenue) {
+  1998→        await apiFetch(`/api/stock/revenue/${editingRevenue.id}`, { method: 'PUT', body: JSON.stringify(body) });
+  1999→        toast.success('Revenu mis à jour');
+  2000→      } else {
+
+[showing lines 1-2000 of 2500; use offset=2001 with limit to continue reading]
