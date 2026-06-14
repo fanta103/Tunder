@@ -178,16 +178,14 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
           <LanguageToggle />
           <ThemeToggle />
 
-          {/* Admin button — links to external admin dashboard */}
-          <a
-            href="https://thunder3d.vercel.app/admin"
-            target="_blank"
-            rel="noopener noreferrer"
+          {/* Admin button — links to admin dashboard page */}
+          <Link
+            href="/admin"
             className="h-9 w-9 inline-flex items-center justify-center rounded-md text-thunder-dimmed hover:text-thunder-accent transition-colors hover:bg-accent"
             aria-label="Administration"
           >
             <Settings className="h-4 w-4" />
-          </a>
+          </Link>
 
           {/* Cart */}
           <Button
