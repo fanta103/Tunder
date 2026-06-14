@@ -220,12 +220,40 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   useEffect(() => {
     videoRefs.current.forEach((video, idx) => {
       if (idx === selectedIndex) {
-        // Active slide: play video
-        video.play().catch(() => {
-          // Autoplay blocked — try muted
-          video.muted = true;
-          video.play().catch(() => {});
-        });
+        // Active slide: ensure video plays
+        const tryPlay = () => {
+          // Ensure muted for autoplay policy
+          if (!video.muted) video.muted = true;
+          video.play().catch(() => {
+            // If play failed, video may not be ready — wait for canplay
+            const onReady = () => {
+              video.play().catch(() => {});
+              video.removeEventListener('canplay', onReady);
+              video.removeEventListener('loadeddata', onReady);
+            };
+            video.addEventListener('canplay', onReady);
+            video.addEventListener('loadeddata', onReady);
+            // Force load if not already loading
+            if (video.readyState < 2) {
+              video.load();
+            }
+          });
+        };
+
+        if (video.readyState >= 3) {
+          // Already have enough data — play immediately
+          tryPlay();
+        } else {
+          // Not ready — load first, then play when ready
+          video.load();
+          const onReady = () => {
+            tryPlay();
+            video.removeEventListener('canplay', onReady);
+            video.removeEventListener('loadeddata', onReady);
+          };
+          video.addEventListener('canplay', onReady);
+          video.addEventListener('loadeddata', onReady);
+        }
       } else {
         // Inactive slide: pause and reset
         video.pause();
@@ -254,10 +282,18 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   // Get 3 unique rotating image indices for a slide (no duplicates!)
   const getRotatingIndices = (slideIndex: number, total: number): [number, number, number] => {
     if (total <= 1) return [0, 0, 0];
+    if (total === 2) {
+      // With 2 images, alternate: one shows img0, others show img1 (never same)
+      const base = (sideImageIndex[slideIndex] || 0) % 2;
+      const other = (base + 1) % 2;
+      // Rotate which image is center vs sides
+      if (base === 0) return [1, 0, 1]; // sides=img1, center=img0
+      return [0, 1, 0]; // sides=img0, center=img1
+    }
     const base = sideImageIndex[slideIndex] || 0;
     const i1 = base % total;
     const i2 = (base + 1) % total;
-    const i3 = total >= 3 ? (base + 2) % total : i2;
+    const i3 = (base + 2) % total;
     return [i1, i2, i3];
   };
 
@@ -331,7 +367,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                                 muted
                                 playsInline
                                 loop
-                                preload={isActive ? 'auto' : 'none'}
+                                preload="metadata"
                                 className="w-full h-full object-cover"
                               />
                               {/* Text overlay on mobile video */}
@@ -356,7 +392,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                               muted
                               playsInline
                               loop
-                              preload={isActive ? 'auto' : 'none'}
+                              preload="metadata"
                               className="w-full h-full object-cover"
                             />
                             {/* Video badge */}
