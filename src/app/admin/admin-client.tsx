@@ -67,8 +67,10 @@ import {
   Gift,
   Home,
   Zap,
+  Sparkles,
 } from 'lucide-react';
 import { useSiteData, type ProductWithRelations, type CategoryDB, type DeliveryZoneDB } from '@/lib/use-data';
+import { PacksTab } from '@/components/admin/packs-tab';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
@@ -826,7 +828,7 @@ export function AdminPageClient() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col h-[calc(100vh-3.5rem)]">
         <div className="px-4 pt-3 border-b border-border bg-background/95">
-          <TabsList className="w-full max-w-3xl grid grid-cols-6">
+          <TabsList className="w-full max-w-3xl grid grid-cols-7">
             <TabsTrigger value="products" className="text-xs gap-1">
               <Package className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Produits</span>
@@ -838,6 +840,10 @@ export function AdminPageClient() {
             <TabsTrigger value="categories" className="text-xs gap-1">
               <FolderOpen className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Catégories</span>
+            </TabsTrigger>
+            <TabsTrigger value="packs" className="text-xs gap-1">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Packs</span>
             </TabsTrigger>
             <TabsTrigger value="reels" className="text-xs gap-1">
               <Film className="h-3.5 w-3.5" />
@@ -1210,6 +1216,13 @@ export function AdminPageClient() {
                 </div>
               )}
             </div>
+          </ScrollArea>
+        </TabsContent>
+
+        {/* Packs Tab */}
+        <TabsContent value="packs" className="flex-1 overflow-hidden m-0">
+          <ScrollArea className="h-[calc(100vh-9rem)]">
+            <PacksTab />
           </ScrollArea>
         </TabsContent>
 

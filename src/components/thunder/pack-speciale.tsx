@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import {
   Gift, Plus, Check, ShoppingCart, Sparkles, Zap, ArrowRight,
   ChevronDown, MousePointerClick, X, Package, Star, Eye,
@@ -97,6 +97,31 @@ export function PackSpeciale() {
   const { t } = useI18n();
   const tDb = useTDb();
 
+  /* ─── Pack config from admin API ─── */
+  const [adminPacks, setAdminPacks] = useState<Array<{
+    key: string;
+    emoji: string;
+    nameFr: string;
+    nameAr: string;
+    badge?: string;
+    badgeColor?: string;
+    productIds: number[];
+    order: number;
+    isActive: boolean;
+    products: ProductWithRelations[];
+  }> | null>(null);
+
+  useEffect(() => {
+    fetch('/api/packs')
+      .then(res => res.ok ? res.json() : [])
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          setAdminPacks(data.filter((p: { isActive?: boolean }) => p.isActive !== false));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   /* ─── Derived data ─── */
   const eligibleProducts = useMemo(() => {
     return rawProducts
@@ -115,13 +140,36 @@ export function PackSpeciale() {
       .slice(0, 6);
   }, [rawProducts]);
 
-  // Build bundles from real product data
+  // Build bundles: use admin packs if available, otherwise fall back to hardcoded
   const bundles = useMemo(() => {
+    if (adminPacks && adminPacks.length > 0) {
+      // Admin-configured packs — use explicit product selection
+      return adminPacks
+        .filter(pack => pack.productIds && pack.productIds.length > 0)
+        .map(pack => {
+          // Resolve products by ID from all products (not just eligible, admin chose them)
+          const packProducts = pack.productIds
+            .map(id => rawProducts.find(p => p.id === id))
+            .filter((p): p is ProductWithRelations => !!p && p.stock > 0)
+            .slice(0, 3);
+          return {
+            key: pack.key,
+            emoji: pack.emoji,
+            nameFr: pack.nameFr,
+            nameAr: pack.nameAr,
+            badge: pack.badge || '',
+            badgeColor: pack.badgeColor || 'bg-yellow-500 text-white',
+            products: packProducts,
+          };
+        })
+        .filter(b => b.products.length >= 1);
+    }
+    // Fallback: hardcoded keyword-matching bundles
     return BUNDLE_DEFINITIONS.map(def => {
       const products = eligibleProducts.filter(def.filterFn).slice(0, 3);
       return { ...def, products };
     }).filter(b => b.products.length >= 3);
-  }, [eligibleProducts]);
+  }, [adminPacks, eligibleProducts, rawProducts]);
 
   /* ─── Custom builder state ─── */
   const [showCustomBuilder, setShowCustomBuilder] = useState(false);

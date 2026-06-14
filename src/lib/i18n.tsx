@@ -130,7 +130,7 @@ const translations = {
     // Pack Speciale
     'pack.specialOffer': 'Offre Spéciale',
     'pack.freeGift': 'Cadeau Gratuit',
-    'pack.title': 'Offre Spéciale',
+    'pack.title': 'Pack Spéciale',
     'pack.description': 'Choisissez 3 produits et un cadeau gratuit sera ajouté à votre panier !',
     'pack.chooseGift': 'Choisissez votre cadeau gratuit !',
     'pack.nameToCustomize': 'Nom à personnaliser sur le porte-clés *',
