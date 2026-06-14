@@ -321,13 +321,14 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
     return headers;
   };
 
-  // Helper to check for 401 and force re-login
-  const checkAuthResponse = (res: Response) => {
+  // Helper to check for 401 — returns false if unauthorized (no throw!)
+  const checkAuthResponse = (res: Response): boolean => {
     if (res.status === 401) {
       handleLogout();
       toast.error('Session expirée. Veuillez vous reconnecter.');
-      throw new Error('Unauthorized');
+      return false;
     }
+    return true;
   };
 
   // Products tab state
@@ -397,7 +398,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
     setMigrating(true);
     try {
       const res = await fetch('/api/db-migrate', { method: 'POST', headers: getAuthHeaders() });
-      checkAuthResponse(res);
+      if (!checkAuthResponse(res)) return;
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Erreur');
       toast.success(`Migration OK: ${data.results?.join(', ')}`);
@@ -419,8 +420,19 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
         handleLogout();
         return;
       }
+      if (!res.ok) {
+        toast.error('Erreur serveur lors du chargement des reels');
+        return;
+      }
       const data = await res.json();
-      setReels(data);
+      // Validate: API must return an array
+      if (Array.isArray(data)) {
+        setReels(data);
+      } else {
+        console.error('Reels API returned non-array:', data);
+        setReels([]);
+        toast.error('Format de données invalide pour les reels');
+      }
     } catch {
       toast.error('Erreur lors du chargement des reels');
     } finally {
@@ -438,8 +450,19 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
         handleLogout();
         return;
       }
+      if (!res.ok) {
+        toast.error('Erreur serveur lors du chargement des commandes');
+        return;
+      }
       const data = await res.json();
-      setOrders(data);
+      // Validate: API must return an array
+      if (Array.isArray(data)) {
+        setOrders(data);
+      } else {
+        console.error('Orders API returned non-array:', data);
+        setOrders([]);
+        toast.error('Format de données invalide pour les commandes');
+      }
     } catch {
       toast.error('Erreur lors du chargement des commandes');
     } finally {
@@ -546,7 +569,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
           headers: getAuthHeaders(),
           body: JSON.stringify(payload),
         });
-        checkAuthResponse(res);
+        if (!checkAuthResponse(res)) return;
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
           throw new Error(data.error || 'Erreur serveur');
@@ -558,7 +581,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
           headers: getAuthHeaders(),
           body: JSON.stringify(payload),
         });
-        checkAuthResponse(res);
+        if (!checkAuthResponse(res)) return;
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
           throw new Error(data.error || 'Erreur serveur');
@@ -580,7 +603,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
     if (!deleteProductDialog) return;
     try {
       const res = await fetch(`/api/products/${deleteProductDialog.id}`, { method: 'DELETE', headers: getAuthHeaders() });
-      checkAuthResponse(res);
+      if (!checkAuthResponse(res)) return;
       if (!res.ok) throw new Error();
       toast.success('Produit supprimé');
       setDeleteProductDialog(null);
@@ -648,7 +671,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
         headers: getAuthHeaders(),
         body: JSON.stringify(categoryForm),
       });
-      checkAuthResponse(res);
+      if (!checkAuthResponse(res)) return;
       toast.success(editingCategory ? 'Catégorie mise à jour' : 'Catégorie créée');
       setCategoryDialogOpen(false);
       queryClient.invalidateQueries({ queryKey: ['categories'] });
@@ -661,7 +684,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
     if (!deleteCategoryDialog) return;
     try {
       const res = await fetch(`/api/categories/${deleteCategoryDialog.id}`, { method: 'DELETE', headers: getAuthHeaders() });
-      checkAuthResponse(res);
+      if (!checkAuthResponse(res)) return;
       toast.success('Catégorie supprimée');
       setDeleteCategoryDialog(null);
       queryClient.invalidateQueries({ queryKey: ['categories'] });
@@ -678,7 +701,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
         headers: getAuthHeaders(),
         body: JSON.stringify({ status }),
       });
-      checkAuthResponse(res);
+      if (!checkAuthResponse(res)) return;
       if (!res.ok) throw new Error();
       toast.success('Statut mis à jour');
       loadOrders();
@@ -696,7 +719,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
         headers: getAuthHeaders(),
         body: JSON.stringify(settingsForm),
       });
-      checkAuthResponse(res);
+      if (!checkAuthResponse(res)) return;
       if (!res.ok) throw new Error();
       toast.success('Paramètres sauvegardés');
       queryClient.invalidateQueries({ queryKey: ['settings'] });
@@ -712,7 +735,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
     setSeeding(true);
     try {
       const res = await fetch('/api/seed', { method: 'POST', headers: getAuthHeaders() });
-      checkAuthResponse(res);
+      if (!checkAuthResponse(res)) return;
       if (!res.ok) throw new Error();
       toast.success('Base de données réinitialisée');
       refetch();
@@ -1099,7 +1122,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                                       headers: getAuthHeaders(),
                                       body: JSON.stringify({ productId: product.id, isGift: !isGift }),
                                     });
-                                    checkAuthResponse(res);
+                                    if (!checkAuthResponse(res)) return;
                                     if (!res.ok) throw new Error();
                                     queryClient.invalidateQueries({ queryKey: ['products'] });
                                     toast.success(isGift ? 'Cadeau retiré' : 'Produit ajouté comme cadeau');
@@ -1125,7 +1148,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                                         headers: getAuthHeaders(),
                                         body: JSON.stringify({ productId: product.id, personalizable: !product.personalizable }),
                                       });
-                                      checkAuthResponse(res);
+                                      if (!checkAuthResponse(res)) return;
                                       if (!res.ok) throw new Error();
                                       queryClient.invalidateQueries({ queryKey: ['products'] });
                                       toast.success(product.personalizable ? 'Personnalisation retirée' : 'Personnalisation activée');
@@ -1344,7 +1367,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                                 if (!confirm('Supprimer ce reel ?')) return;
                                 try {
                                   const res = await fetch(`/api/reels/${reel.id}`, { method: 'DELETE', headers: getAuthHeaders() });
-                                  checkAuthResponse(res);
+                                  if (!checkAuthResponse(res)) return;
                                   if (!res.ok) throw new Error();
                                   toast.success('Reel supprimé');
                                   loadReels();
@@ -1711,7 +1734,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                           order: reelForm.order,
                         }),
                       });
-                      checkAuthResponse(res);
+                      if (!checkAuthResponse(res)) return;
                       if (!res.ok) throw new Error();
                       toast.success('Reel modifié');
                     } else {
@@ -1721,7 +1744,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
                         headers: getAuthHeaders(),
                         body: JSON.stringify(reelForm),
                       });
-                      checkAuthResponse(res);
+                      if (!checkAuthResponse(res)) return;
                       if (!res.ok) throw new Error();
                       toast.success('Reel créé');
                     }
