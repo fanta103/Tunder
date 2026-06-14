@@ -6,7 +6,6 @@ import { HydrationBoundary, DehydratedState } from '@tanstack/react-query';
 import { Navbar } from '@/components/thunder/navbar';
 import { HeroCarousel } from '@/components/thunder/hero-carousel';
 import { PackSpeciale } from '@/components/thunder/pack-speciale';
-import { FlashBanner } from '@/components/thunder/flash-banner';
 import { Sidebar } from '@/components/thunder/sidebar';
 import { ProductGrid } from '@/components/thunder/product-grid';
 import { Footer } from '@/components/thunder/footer';
@@ -94,11 +93,6 @@ export function HomeClient({ dehydratedState }: HomeClientProps) {
             const el = document.getElementById('explorer');
             if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }} />
-        </div>
-
-        {/* Flash Banner - VRAI bord à bord, zero padding */}
-        <div className="mt-3 sm:mt-4">
-          <FlashBanner />
         </div>
 
         {/* Pack Spéciale - VRAI bord à bord, zero padding */}
