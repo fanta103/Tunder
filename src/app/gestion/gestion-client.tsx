@@ -275,9 +275,40 @@ function LoadingSkeleton({ count = 3 }: { count?: number }) {
 export function StockClient() {
   const [activeTab, setActiveTab] = useState<TabId>('dashboard');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false); // Wait for session restore before rendering
   const [password, setPassword] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState(false);
+
+  // Restore session from sessionStorage on mount
+  useEffect(() => {
+    try {
+      const savedToken = sessionStorage.getItem('admin_token');
+      if (savedToken) {
+        // Verify the saved token is still valid
+        fetch('/api/auth/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${savedToken}` },
+        })
+          .then(res => {
+            if (res.ok) {
+              setIsAuthenticated(true);
+            } else {
+              sessionStorage.removeItem('admin_token');
+            }
+          })
+          .catch(() => {
+            // Network error — keep token, try again later
+          })
+          .finally(() => setAuthChecked(true));
+      } else {
+        setAuthChecked(true);
+      }
+    } catch {
+      // sessionStorage not available (SSR, etc.)
+      setAuthChecked(true);
+    }
+  }, []);
 
   const handleLogin = async () => {
     setAuthLoading(true);
@@ -300,6 +331,16 @@ export function StockClient() {
     }
     setAuthLoading(false);
   };
+
+  if (!authChecked) {
+    return (
+      <div className="flex flex-col min-h-screen bg-background text-foreground items-center justify-center p-8">
+        <div className="size-16 rounded-2xl bg-primary flex items-center justify-center mb-6 animate-pulse">
+          <Zap className="size-8 text-primary-foreground" />
+        </div>
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return (
