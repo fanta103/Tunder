@@ -1,6 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 
+// Map a Prisma Machine object to the client-expected format
+function mapMachine(m: Awaited<ReturnType<typeof db.machine.findFirst>> & { maintenanceCount?: number }) {
+  if (!m) return null;
+  const purchasePriceTND = m.purchasePrice / 1000;
+  return {
+    id: m.id,
+    name: m.name,
+    model: m.model,
+    totalCostDinars: purchasePriceTND,
+    paidAmountDinars: purchasePriceTND, // No separate paid tracking — assume fully paid
+    purchaseDate: m.purchaseDate.toISOString(),
+    estimatedLifeHours: 10000, // Default estimate
+    totalUsageHours: m.totalHours,
+    hourlyDepreciation: m.hourlyRate / 1000, // millimes → TND
+    status: m.status,
+    maintenanceNotes: m.maintenanceNotes,
+    maintenanceCount: (m as { maintenanceCount?: number }).maintenanceCount,
+    paidPercentage: 100, // Fully paid by default
+    createdAt: m.createdAt.toISOString(),
+    updatedAt: m.updatedAt.toISOString(),
+  };
+}
+
 export async function GET() {
   try {
     const machines = await db.machine.findMany({
@@ -10,10 +33,9 @@ export async function GET() {
       },
     });
 
-    const result = machines.map((m) => ({
+    const result = machines.map((m) => mapMachine({
       ...m,
       maintenanceCount: m._count.maintenances,
-      _count: undefined,
     }));
 
     return NextResponse.json(result);
@@ -49,7 +71,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return NextResponse.json(machine, { status: 201 });
+    return NextResponse.json(mapMachine(machine), { status: 201 });
   } catch (error) {
     console.error('Error creating machine:', error);
     return NextResponse.json({ error: 'Failed to create machine' }, { status: 400 });

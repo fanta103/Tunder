@@ -459,8 +459,12 @@ function DashboardTab() {
   if (loading) return <LoadingSkeleton count={5} />;
   if (!data) return <EmptyState icon={<BarChart3 />} message="Impossible de charger les données" />;
 
-  const machinePct = data.machines.length > 0
-    ? data.machines.reduce((sum, m) => sum + (m.paidPercentage || 0), 0) / data.machines.length
+  const machines = data.machines || [];
+  const lowStockItems = data.totalGadgets?.lowStockItems || [];
+  const recentOrders = data.recentOrders || [];
+
+  const machinePct = machines.length > 0
+    ? machines.reduce((sum, m) => sum + (m.paidPercentage || 0), 0) / machines.length
     : 0;
 
   // Simple chart data
@@ -478,7 +482,7 @@ function DashboardTab() {
       </div>
 
       {/* Machine ROI */}
-      {data.machines.length > 0 && (
+      {machines.length > 0 && (
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm flex items-center gap-2">
@@ -487,7 +491,7 @@ function DashboardTab() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {data.machines.map(m => {
+            {machines.map(m => {
               const pct = m.paidPercentage || 0;
               return (
                 <div key={m.id} className="mb-3 last:mb-0">
@@ -545,7 +549,7 @@ function DashboardTab() {
       </div>
 
       {/* Low Stock Alerts */}
-      {data.totalGadgets.lowStockItems.length > 0 && (
+      {lowStockItems.length > 0 && (
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm flex items-center gap-2">
@@ -555,7 +559,7 @@ function DashboardTab() {
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              {data.totalGadgets.lowStockItems.map(g => (
+              {lowStockItems.map(g => (
                 <div key={g.id} className="flex items-center justify-between text-xs">
                   <span className="flex items-center gap-2">
                     <span className="size-2 rounded-full bg-orange-400" />
@@ -609,11 +613,11 @@ function DashboardTab() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {data.recentOrders.length === 0 ? (
+          {recentOrders.length === 0 ? (
             <p className="text-xs text-muted-foreground">Aucune commande</p>
           ) : (
             <div className="space-y-2">
-              {data.recentOrders.map(order => (
+              {recentOrders.map(order => (
                 <div key={order.id} className="flex items-center justify-between text-xs py-1.5 border-b border-border last:border-0">
                   <div>
                     <p className="font-medium">{order.customerName}</p>

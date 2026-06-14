@@ -62,7 +62,9 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   const tDb = useTDb();
   const [selectedIndex, setSelectedIndex] = useState(0);
   const progressRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const autoplayRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [progress, setProgress] = useState(0);
+  const isPausedRef = useRef(false);
 
   // Per-slide image cycling state
   const [activeImageIndex, setActiveImageIndex] = useState<Record<number, number>>({});
@@ -123,7 +125,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
           hasVideo: uniqueVideos.length > 0,
         };
       });
-  }, [categories, products]);
+  }, [categories, products, tDb]);
 
   const total = carouselSlides.length;
 
@@ -147,6 +149,33 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
     return () => { emblaApi.off('select', onSelect); };
   }, [emblaApi, onSelect]);
 
+  // Manual auto-advance timer — ensures reliable 7s slide rotation
+  // This acts as a reliable backup to the Embla Autoplay plugin
+  useEffect(() => {
+    if (!emblaApi || total <= 1) return;
+
+    if (autoplayRef.current) clearInterval(autoplayRef.current);
+
+    autoplayRef.current = setInterval(() => {
+      if (!isPausedRef.current && emblaApi) {
+        emblaApi.scrollNext();
+      }
+    }, SLIDE_DURATION);
+
+    return () => {
+      if (autoplayRef.current) clearInterval(autoplayRef.current);
+    };
+  }, [emblaApi, total]);
+
+  // Pause/resume on mouse enter/leave
+  const handleMouseEnter = useCallback(() => {
+    isPausedRef.current = true;
+  }, []);
+
+  const handleMouseLeave = useCallback(() => {
+    isPausedRef.current = false;
+  }, []);
+
   // Progress bar — syncs with 7s slide duration
   useEffect(() => {
     if (total === 0) return;
@@ -154,13 +183,16 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
     setProgress(0);
     const tickInterval = 70; // ms per tick
     progressRef.current = setInterval(() => {
-      setProgress((p) => (p >= 100 ? 0 : p + (100 * tickInterval) / SLIDE_DURATION));
+      if (!isPausedRef.current) {
+        setProgress((p) => (p >= 100 ? 0 : p + (100 * tickInterval) / SLIDE_DURATION));
+      }
     }, tickInterval);
     return () => { if (progressRef.current) clearInterval(progressRef.current); };
   }, [selectedIndex, total]);
 
   // Auto-cycle images within each slide every 2 seconds
   useEffect(() => {
+    if (carouselSlides.length === 0) return;
     const interval = setInterval(() => {
       setActiveImageIndex((prev) => {
         const next = { ...prev };
@@ -174,7 +206,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
       });
     }, IMAGE_CYCLE_INTERVAL);
     return () => clearInterval(interval);
-  }, [carouselSlides]);
+  }, [carouselSlides.length]); // Only depend on length to avoid restarting
 
   const scrollPrev = useCallback(() => emblaApi?.scrollPrev(), [emblaApi]);
   const scrollNext = useCallback(() => emblaApi?.scrollNext(), [emblaApi]);
@@ -205,7 +237,11 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   if (total === 0) return null;
 
   return (
-    <div className="w-full relative overflow-hidden bg-white">
+    <div
+      className="w-full relative overflow-hidden bg-white"
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
       {/* Progress bar at top */}
       <div className="absolute top-0 left-0 right-0 h-[3px] bg-gray-100 z-20">
         <div

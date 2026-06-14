@@ -218,13 +218,20 @@ model Supplier {
 
 model ProductCost {
   id              Int      @id @default(autoincrement())
-  productId       Int
+  productId       Int      @default(0)
+  productName     String   @default("") // Name of the product being costed
+  filamentType    String   @default("PLA") // Type of filament used
+  filamentGrams   Int      @default(0) // Grams of filament used
+  printTimeMin    Int      @default(0) // Print time in minutes
   packagingCost   Int      @default(0) // TND millimes
-  gadgetCost      Int      @default(0) // TND millimes
+  gadgetCostsJson String   @default("[]") // JSON array of {name, quantity, costPerUnit}
+  gadgetCost      Int      @default(0) // TND millimes (sum of gadget costs)
   electricityCost Int      @default(0) // TND millimes
   marginPercent   Int      @default(50)
   totalCost       Int      @default(0) // TND millimes (auto-calculated)
   suggestedPrice  Int      @default(0) // TND millimes (auto-calculated)
+  sellingPrice    Int      @default(0) // TND millimes
+  profitMargin    Float    @default(0) // Auto-calculated percentage
   notes           String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -285,4 +292,43 @@ model ProductionQueue {
   updatedAt   DateTime @updatedAt
 
   @@map("production_queue")
+}
+
+model GadgetItem {
+  id          Int      @id @default(autoincrement())
+  name        String
+  category    String   @default("gadget") // "gadget" | "packaging" | "other"
+  quantity    Int      @default(0)
+  minQuantity Int      @default(10)
+  costPerUnit Float    @default(0) // TND
+  supplier    String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("gadget_items")
+}
+
+model Expense {
+  id          Int      @id @default(autoincrement())
+  description String
+  amount      Float    // TND
+  category    String   @default("other") // "machine" | "filament" | "gadget" | "electricity" | "packaging" | "delivery" | "other"
+  date        DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("expenses")
+}
+
+model RevenueEntry {
+  id          Int      @id @default(autoincrement())
+  source      String   @default("other") // "website_order" | "manual_order" | "other"
+  orderId     Int?
+  description String   @default("")
+  amount      Float    // TND
+  date        DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("revenue_entries")
 }

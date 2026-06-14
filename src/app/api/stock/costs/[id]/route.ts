@@ -17,14 +17,14 @@ async function calculateCosts(data: {
   sellingPrice: number;
   machineId?: number;
 }) {
-  const filamentsOfType = await db.filamentSpool.findMany({
-    where: { type: data.filamentType },
+  const filamentsOfType = await db.filament.findMany({
+    where: { type: data.filamentType, isActive: true },
   });
 
   let filamentCost = 0;
   if (filamentsOfType.length > 0) {
     const totalCostPerKg = filamentsOfType.reduce((sum, f) => {
-      const costPerKg = (f.costDinars / f.totalWeightG) * 1000;
+      const costPerKg = (f.price / 1000 / f.weightTotal) * 1000;
       return sum + costPerKg;
     }, 0);
     const avgCostPerKg = totalCostPerKg / filamentsOfType.length;
@@ -45,7 +45,8 @@ async function calculateCosts(data: {
       where: { id: data.machineId },
     });
     if (machine) {
-      machineDepreciation = (data.printTimeMin / 60) * machine.hourlyDepreciation;
+      const hourlyRateTND = machine.hourlyRate / 1000;
+      machineDepreciation = (data.printTimeMin / 60) * hourlyRateTND;
     }
   }
 
@@ -54,7 +55,27 @@ async function calculateCosts(data: {
     ? ((data.sellingPrice - totalCost) / data.sellingPrice) * 100
     : 0;
 
-  return { totalCost, profitMargin };
+  return { totalCost, profitMargin, gadgetCost };
+}
+
+function mapProductCost(c: Awaited<ReturnType<typeof db.productCost.findFirst>>) {
+  if (!c) return null;
+  return {
+    id: c.id,
+    productName: c.productName,
+    filamentType: c.filamentType,
+    filamentGrams: c.filamentGrams,
+    printTimeMin: c.printTimeMin,
+    packagingCost: c.packagingCost / 1000,
+    gadgetCostsJson: c.gadgetCostsJson,
+    electricityCost: c.electricityCost / 1000,
+    totalCost: c.totalCost / 1000,
+    sellingPrice: c.sellingPrice / 1000,
+    profitMargin: c.profitMargin,
+    notes: c.notes || '',
+    createdAt: c.createdAt.toISOString(),
+    updatedAt: c.updatedAt.toISOString(),
+  };
 }
 
 export async function PUT(
@@ -94,14 +115,14 @@ export async function PUT(
     const mergedFilamentType = filamentType ?? existing.filamentType;
     const mergedFilamentGrams = filamentGrams ?? existing.filamentGrams;
     const mergedPrintTimeMin = printTimeMin ?? existing.printTimeMin;
-    const mergedPackagingCost = packagingCost ?? existing.packagingCost;
+    const mergedPackagingCost = packagingCost ?? existing.packagingCost / 1000;
     const mergedGadgetCostsJson = gadgetCostsJson
       ? (typeof gadgetCostsJson === 'string' ? gadgetCostsJson : JSON.stringify(gadgetCostsJson))
       : existing.gadgetCostsJson;
-    const mergedElectricityCost = electricityCost ?? existing.electricityCost;
-    const mergedSellingPrice = sellingPrice ?? existing.sellingPrice;
+    const mergedElectricityCost = electricityCost ?? existing.electricityCost / 1000;
+    const mergedSellingPrice = sellingPrice ?? existing.sellingPrice / 1000;
 
-    const { totalCost, profitMargin } = await calculateCosts({
+    const { totalCost, profitMargin, gadgetCost } = await calculateCosts({
       filamentType: mergedFilamentType,
       filamentGrams: mergedFilamentGrams,
       printTimeMin: mergedPrintTimeMin,
@@ -117,25 +138,26 @@ export async function PUT(
     if (filamentType !== undefined) updateData.filamentType = filamentType;
     if (filamentGrams !== undefined) updateData.filamentGrams = filamentGrams;
     if (printTimeMin !== undefined) updateData.printTimeMin = printTimeMin;
-    if (packagingCost !== undefined) updateData.packagingCost = packagingCost;
+    if (packagingCost !== undefined) updateData.packagingCost = Math.round(packagingCost * 1000);
     if (gadgetCostsJson !== undefined) {
       updateData.gadgetCostsJson = typeof gadgetCostsJson === 'string'
         ? gadgetCostsJson
         : JSON.stringify(gadgetCostsJson);
     }
-    if (electricityCost !== undefined) updateData.electricityCost = electricityCost;
-    if (sellingPrice !== undefined) updateData.sellingPrice = sellingPrice;
+    if (electricityCost !== undefined) updateData.electricityCost = Math.round(electricityCost * 1000);
+    if (sellingPrice !== undefined) updateData.sellingPrice = Math.round(sellingPrice * 1000);
     if (notes !== undefined) updateData.notes = notes;
 
-    updateData.totalCost = totalCost;
+    updateData.totalCost = Math.round(totalCost * 1000);
     updateData.profitMargin = profitMargin;
+    updateData.gadgetCost = Math.round(gadgetCost * 1000);
 
     const productCost = await db.productCost.update({
       where: { id: numericId },
       data: updateData,
     });
 
-    return NextResponse.json({ data: productCost });
+    return NextResponse.json({ data: mapProductCost(productCost) });
   } catch (error) {
     console.error('Error updating product cost:', error);
     return NextResponse.json({ error: 'Failed to update product cost' }, { status: 400 });

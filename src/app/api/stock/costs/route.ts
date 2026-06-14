@@ -9,31 +9,27 @@ interface GadgetCostItem {
 
 /**
  * Calculate totalCost and profitMargin for a product cost entry.
- * - filamentCost = (filamentGrams / 1000) * (avg cost per kg of that filament type)
- * - gadgetCost = sum of all items in gadgetCostsJson
- * - machineDepreciation = (printTimeMin / 60) * hourlyDepreciation of the machine
- * - totalCost = filamentCost + electricityCost + packagingCost + gadgetCost + machineDepreciation
- * - profitMargin = ((sellingPrice - totalCost) / sellingPrice) * 100
+ * All monetary values in the DB are in millimes; the client sends TND.
  */
 async function calculateCosts(data: {
   filamentType: string;
   filamentGrams: number;
   printTimeMin: number;
-  packagingCost: number;
+  packagingCost: number; // TND
   gadgetCostsJson: string;
-  electricityCost: number;
-  sellingPrice: number;
+  electricityCost: number; // TND
+  sellingPrice: number; // TND
   machineId?: number;
 }) {
   // 1. Filament cost: average cost per kg of that filament type
-  const filamentsOfType = await db.filamentSpool.findMany({
-    where: { type: data.filamentType },
+  const filamentsOfType = await db.filament.findMany({
+    where: { type: data.filamentType, isActive: true },
   });
 
   let filamentCost = 0;
   if (filamentsOfType.length > 0) {
     const totalCostPerKg = filamentsOfType.reduce((sum, f) => {
-      const costPerKg = (f.costDinars / f.totalWeightG) * 1000;
+      const costPerKg = (f.price / 1000 / f.weightTotal) * 1000; // millimes→TND, then per kg
       return sum + costPerKg;
     }, 0);
     const avgCostPerKg = totalCostPerKg / filamentsOfType.length;
@@ -56,11 +52,12 @@ async function calculateCosts(data: {
       where: { id: data.machineId },
     });
     if (machine) {
-      machineDepreciation = (data.printTimeMin / 60) * machine.hourlyDepreciation;
+      const hourlyRateTND = machine.hourlyRate / 1000; // millimes → TND
+      machineDepreciation = (data.printTimeMin / 60) * hourlyRateTND;
     }
   }
 
-  // 4. Total cost
+  // 4. Total cost (all in TND)
   const totalCost = filamentCost + data.electricityCost + data.packagingCost + gadgetCost + machineDepreciation;
 
   // 5. Profit margin
@@ -68,7 +65,28 @@ async function calculateCosts(data: {
     ? ((data.sellingPrice - totalCost) / data.sellingPrice) * 100
     : 0;
 
-  return { totalCost, profitMargin };
+  return { totalCost, profitMargin, gadgetCost };
+}
+
+// Map a Prisma ProductCost object to the client-expected format
+function mapProductCost(c: Awaited<ReturnType<typeof db.productCost.findFirst>>) {
+  if (!c) return null;
+  return {
+    id: c.id,
+    productName: c.productName,
+    filamentType: c.filamentType,
+    filamentGrams: c.filamentGrams,
+    printTimeMin: c.printTimeMin,
+    packagingCost: c.packagingCost / 1000, // millimes → TND
+    gadgetCostsJson: c.gadgetCostsJson,
+    electricityCost: c.electricityCost / 1000, // millimes → TND
+    totalCost: c.totalCost / 1000, // millimes → TND
+    sellingPrice: c.sellingPrice / 1000, // millimes → TND
+    profitMargin: c.profitMargin,
+    notes: c.notes || '',
+    createdAt: c.createdAt.toISOString(),
+    updatedAt: c.updatedAt.toISOString(),
+  };
 }
 
 export async function GET() {
@@ -77,7 +95,7 @@ export async function GET() {
       orderBy: { createdAt: 'desc' },
     });
 
-    return NextResponse.json({ data: costs });
+    return NextResponse.json({ data: costs.map(mapProductCost) });
   } catch (error) {
     console.error('Error fetching product costs:', error);
     return NextResponse.json({ error: 'Failed to fetch product costs' }, { status: 500 });
@@ -111,7 +129,7 @@ export async function POST(request: NextRequest) {
       ? gadgetCostsJson
       : JSON.stringify(gadgetCostsJson || []);
 
-    const { totalCost, profitMargin } = await calculateCosts({
+    const { totalCost, profitMargin, gadgetCost } = await calculateCosts({
       filamentType: filamentType || 'PLA',
       filamentGrams: filamentGrams || 0,
       printTimeMin: printTimeMin || 0,
@@ -122,23 +140,25 @@ export async function POST(request: NextRequest) {
       machineId,
     });
 
+    // Store all monetary values in millimes
     const productCost = await db.productCost.create({
       data: {
         productName: productName.trim(),
         filamentType: filamentType || 'PLA',
         filamentGrams: filamentGrams || 0,
         printTimeMin: printTimeMin || 0,
-        packagingCost: packagingCost || 0,
+        packagingCost: Math.round((packagingCost || 0) * 1000),
         gadgetCostsJson: gadgetCostsStr,
-        electricityCost: electricityCost || 0,
-        totalCost,
-        sellingPrice,
+        gadgetCost: Math.round(gadgetCost * 1000),
+        electricityCost: Math.round((electricityCost || 0) * 1000),
+        totalCost: Math.round(totalCost * 1000),
+        sellingPrice: Math.round(sellingPrice * 1000),
         profitMargin,
         notes: notes || '',
       },
     });
 
-    return NextResponse.json({ data: productCost }, { status: 201 });
+    return NextResponse.json({ data: mapProductCost(productCost) }, { status: 201 });
   } catch (error) {
     console.error('Error creating product cost:', error);
     return NextResponse.json({ error: 'Failed to create product cost' }, { status: 400 });

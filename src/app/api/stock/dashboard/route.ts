@@ -3,110 +3,100 @@ import { db } from '@/lib/db';
 
 export async function GET() {
   try {
-    // Total revenue from delivered orders (total is already in millimes)
-    const deliveredOrders = await db.order.findMany({
-      where: { status: 'delivered' },
-      select: { total: true, items: true, createdAt: true },
+    // Fetch all the data in parallel
+    const [filaments, gadgets, orders, expenses, revenues, machines] = await Promise.all([
+      db.filament.findMany({ where: { isActive: true } }),
+      db.gadgetItem.findMany(),
+      db.order.findMany({ orderBy: { createdAt: 'desc' } }),
+      db.expense.findMany(),
+      db.revenueEntry.findMany(),
+      db.machine.findMany({
+        include: {
+          _count: { select: { maintenances: true } },
+        },
+      }),
+    ]);
+
+    // Total filaments summary
+    const totalFilaments = {
+      count: filaments.length,
+      totalRemaining: filaments.reduce((sum, f) => sum + f.weightRemaining, 0),
+      totalValue: filaments.reduce((sum, f) => sum + f.price, 0) / 1000, // millimes → TND
+    };
+
+    // Total gadgets summary — find low stock items
+    const lowStockItems = gadgets.filter(g => g.quantity < g.minQuantity);
+    const totalGadgets = {
+      count: gadgets.length,
+      lowStockItems: lowStockItems.map(g => ({
+        id: g.id,
+        name: g.name,
+        category: g.category,
+        quantity: g.quantity,
+        minQuantity: g.minQuantity,
+        costPerUnit: g.costPerUnit,
+        supplier: g.supplier,
+        createdAt: g.createdAt.toISOString(),
+        updatedAt: g.updatedAt.toISOString(),
+      })),
+    };
+
+    // Total orders summary
+    const pendingOrders = orders.filter(o => o.status === 'pending').length;
+    const totalOrders = {
+      count: orders.length,
+      pendingOrders,
+    };
+
+    // Revenue & expenses (all time, in TND)
+    const totalRevenue = revenues.reduce((sum, r) => sum + r.amount, 0);
+    const totalExpenses = expenses.reduce((sum, e) => sum + e.amount, 0);
+    const profit = totalRevenue - totalExpenses;
+
+    // Machines — map to client's expected format
+    const mappedMachines = machines.map(m => {
+      const purchasePriceTND = m.purchasePrice / 1000; // millimes → TND
+      const paidPercentage = purchasePriceTND > 0 ? Math.min(100, (purchasePriceTND / purchasePriceTND) * 100) : 0;
+      return {
+        id: m.id,
+        name: m.name,
+        totalCostDinars: purchasePriceTND,
+        paidAmountDinars: purchasePriceTND, // For now, assume fully paid (no separate paid tracking in schema)
+        purchaseDate: m.purchaseDate.toISOString(),
+        estimatedLifeHours: 10000, // Default estimate — not tracked in current schema
+        totalUsageHours: m.totalHours,
+        hourlyDepreciation: m.hourlyRate / 1000, // millimes → TND
+        status: m.status,
+        createdAt: m.createdAt.toISOString(),
+        updatedAt: m.updatedAt.toISOString(),
+        paidPercentage,
+      };
     });
 
-    const totalRevenue = deliveredOrders.reduce((sum, o) => sum + o.total, 0);
-
-    // Orders by status
-    const ordersByStatus = await db.order.groupBy({
-      by: ['status'],
-      _count: { status: true },
-    });
-
-    const orderStatusCounts = ordersByStatus.reduce(
-      (acc, item) => {
-        acc[item.status] = item._count.status;
-        return acc;
-      },
-      {} as Record<string, number>
-    );
-
-    // Low stock products (stock < 3)
-    const lowStockProducts = await db.product.findMany({
-      where: { stock: { lt: 3 } },
-      select: { id: true, name: true, stock: true, img: true },
-    });
-
-    // Low filament alerts: fetch active filaments and filter in JS
-    // (can't do cross-column comparison in Prisma easily)
-    const allActiveFilaments = await db.filament.findMany({
-      where: { isActive: true },
-    });
-    const lowFilamentAlerts = allActiveFilaments.filter(
-      (f) => f.weightRemaining < f.alertThreshold
-    );
-
-    // Top 5 selling products (parse items JSON from delivered orders)
-    const productSales: Record<number, number> = {};
-    for (const order of deliveredOrders) {
-      try {
-        const items = typeof order.items === 'string' ? JSON.parse(order.items) : order.items;
-        if (Array.isArray(items)) {
-          for (const item of items) {
-            const productId = item.productId || item.id;
-            const quantity = item.quantity || 1;
-            if (productId) {
-              productSales[productId] = (productSales[productId] || 0) + quantity;
-            }
-          }
-        }
-      } catch {
-        // skip unparseable items
-      }
-    }
-
-    const topProductIds = Object.entries(productSales)
-      .sort(([, a], [, b]) => b - a)
-      .slice(0, 5)
-      .map(([id]) => parseInt(id));
-
-    const topProducts = topProductIds.length > 0
-      ? await db.product.findMany({
-          where: { id: { in: topProductIds } },
-          select: { id: true, name: true, price: true, img: true },
-        })
-      : [];
-
-    const topSellingProducts = topProducts.map((p) => ({
-      ...p,
-      totalSold: productSales[p.id] || 0,
+    // Recent orders (last 10)
+    const recentOrders = orders.slice(0, 10).map(o => ({
+      id: o.id,
+      customerName: o.customerName,
+      customerPhone: o.customerPhone,
+      customerZone: o.customerZone,
+      items: o.items,
+      subtotal: o.subtotal,
+      deliveryFee: o.deliveryFee,
+      total: o.total,
+      status: o.status,
+      createdAt: o.createdAt.toISOString(),
+      updatedAt: o.updatedAt.toISOString(),
     }));
 
-    // Monthly revenue trend (last 6 months)
-    const now = new Date();
-    const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1);
-
-    const monthlyOrders = deliveredOrders.filter(
-      (o) => new Date(o.createdAt) >= sixMonthsAgo
-    );
-
-    const monthlyRevenue: { month: string; revenue: number }[] = [];
-    for (let i = 5; i >= 0; i--) {
-      const monthStart = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const monthEnd = new Date(now.getFullYear(), now.getMonth() - i + 1, 0, 23, 59, 59);
-      const monthKey = monthStart.toLocaleString('en', { year: 'numeric', month: 'short' });
-
-      const monthTotal = monthlyOrders
-        .filter((o) => {
-          const d = new Date(o.createdAt);
-          return d >= monthStart && d <= monthEnd;
-        })
-        .reduce((sum, o) => sum + o.total, 0);
-
-      monthlyRevenue.push({ month: monthKey, revenue: monthTotal });
-    }
-
     return NextResponse.json({
+      totalFilaments,
+      totalGadgets,
+      totalOrders,
       totalRevenue,
-      orderStatusCounts,
-      lowStockProducts,
-      lowFilamentAlerts,
-      topSellingProducts,
-      monthlyRevenue,
+      totalExpenses,
+      profit,
+      machines: mappedMachines,
+      recentOrders,
     });
   } catch (error) {
     console.error('Error fetching dashboard:', error);

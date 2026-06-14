@@ -1,6 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 
+// Map a Prisma Filament object to the client-expected format
+function mapFilament(f: Awaited<ReturnType<typeof db.filament.findFirst>>) {
+  if (!f) return null;
+  return {
+    id: f.id,
+    type: f.type,
+    color: f.color,
+    colorHex: f.colorHex,
+    totalWeightG: f.weightTotal,
+    remainingWeightG: f.weightRemaining,
+    costDinars: f.price / 1000,
+    supplier: f.supplier || '',
+    purchaseDate: f.purchaseDate.toISOString(),
+    isActive: f.isActive,
+    alertThreshold: f.alertThreshold,
+    brand: f.brand,
+    createdAt: f.createdAt.toISOString(),
+    updatedAt: f.updatedAt.toISOString(),
+  };
+}
+
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -17,7 +38,7 @@ export async function GET(
       return NextResponse.json({ error: 'Filament not found' }, { status: 404 });
     }
 
-    return NextResponse.json(filament);
+    return NextResponse.json(mapFilament(filament));
   } catch (error) {
     console.error('Error fetching filament:', error);
     return NextResponse.json({ error: 'Failed to fetch filament' }, { status: 500 });
@@ -36,22 +57,26 @@ export async function PUT(
     }
 
     const body = await request.json();
-    const { color, colorHex, type, brand, weightTotal, weightRemaining, price, supplier, purchaseDate, alertThreshold, isActive } = body;
+
+    // Accept both client field names and Prisma field names
+    const weightTotal = body.totalWeightG ?? body.weightTotal;
+    const weightRemaining = body.remainingWeightG ?? body.weightRemaining;
+    const price = body.costDinars ?? body.price; // Client sends TND
 
     // Build update data
     const data: Record<string, unknown> = {};
-    if (color !== undefined) data.color = color.trim();
-    if (colorHex !== undefined) data.colorHex = colorHex;
-    if (type !== undefined) data.type = type;
-    if (brand !== undefined) data.brand = brand;
+    if (body.color !== undefined) data.color = body.color.trim();
+    if (body.colorHex !== undefined) data.colorHex = body.colorHex;
+    if (body.type !== undefined) data.type = body.type;
+    if (body.brand !== undefined) data.brand = body.brand;
     if (weightTotal !== undefined) data.weightTotal = weightTotal;
     if (weightRemaining !== undefined) data.weightRemaining = weightRemaining;
-    if (supplier !== undefined) data.supplier = supplier || null;
-    if (purchaseDate !== undefined) data.purchaseDate = new Date(purchaseDate);
-    if (alertThreshold !== undefined) data.alertThreshold = alertThreshold;
-    if (isActive !== undefined) data.isActive = isActive;
+    if (body.supplier !== undefined) data.supplier = body.supplier || null;
+    if (body.purchaseDate !== undefined) data.purchaseDate = new Date(body.purchaseDate);
+    if (body.alertThreshold !== undefined) data.alertThreshold = body.alertThreshold;
+    if (body.isActive !== undefined) data.isActive = body.isActive;
 
-    // Price comes from UI in TND, convert to millimes
+    // Price comes from UI in TND, convert to millimes for storage
     if (price !== undefined) {
       data.price = Math.round(price * 1000);
     }
@@ -61,7 +86,7 @@ export async function PUT(
       data,
     });
 
-    return NextResponse.json(filament);
+    return NextResponse.json(mapFilament(filament));
   } catch (error) {
     console.error('Error updating filament:', error);
     return NextResponse.json({ error: 'Failed to update filament' }, { status: 400 });

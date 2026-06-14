@@ -1,6 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 
+// Map a Prisma Machine object to the client-expected format
+function mapMachine(m: Awaited<ReturnType<typeof db.machine.findFirst>>) {
+  if (!m) return null;
+  const purchasePriceTND = m.purchasePrice / 1000;
+  return {
+    id: m.id,
+    name: m.name,
+    model: m.model,
+    totalCostDinars: purchasePriceTND,
+    paidAmountDinars: purchasePriceTND,
+    purchaseDate: m.purchaseDate.toISOString(),
+    estimatedLifeHours: 10000,
+    totalUsageHours: m.totalHours,
+    hourlyDepreciation: m.hourlyRate / 1000,
+    status: m.status,
+    maintenanceNotes: m.maintenanceNotes,
+    paidPercentage: 100,
+    createdAt: m.createdAt.toISOString(),
+    updatedAt: m.updatedAt.toISOString(),
+  };
+}
+
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -21,7 +43,10 @@ export async function GET(
       return NextResponse.json({ error: 'Machine not found' }, { status: 404 });
     }
 
-    return NextResponse.json(machine);
+    return NextResponse.json({
+      ...mapMachine(machine),
+      maintenances: machine.maintenances,
+    });
   } catch (error) {
     console.error('Error fetching machine:', error);
     return NextResponse.json({ error: 'Failed to fetch machine' }, { status: 500 });
@@ -40,15 +65,19 @@ export async function PUT(
     }
 
     const body = await request.json();
-    const { name, model, purchaseDate, purchasePrice, totalHours, hourlyRate, status, maintenanceNotes } = body;
+
+    // Accept both client field names and Prisma field names
+    const purchasePrice = body.totalCostDinars ?? body.purchasePrice;
+    const hourlyRate = body.hourlyDepreciation ?? body.hourlyRate;
+    const totalHours = body.totalUsageHours ?? body.totalHours;
 
     const data: Record<string, unknown> = {};
-    if (name !== undefined) data.name = name.trim();
-    if (model !== undefined) data.model = model;
-    if (purchaseDate !== undefined) data.purchaseDate = new Date(purchaseDate);
+    if (body.name !== undefined) data.name = body.name.trim();
+    if (body.model !== undefined) data.model = body.model;
+    if (body.purchaseDate !== undefined) data.purchaseDate = new Date(body.purchaseDate);
     if (totalHours !== undefined) data.totalHours = totalHours;
-    if (status !== undefined) data.status = status;
-    if (maintenanceNotes !== undefined) data.maintenanceNotes = maintenanceNotes || null;
+    if (body.status !== undefined) data.status = body.status;
+    if (body.maintenanceNotes !== undefined) data.maintenanceNotes = body.maintenanceNotes || null;
 
     // purchasePrice and hourlyRate come from UI in TND, convert to millimes
     if (purchasePrice !== undefined) {
@@ -63,7 +92,7 @@ export async function PUT(
       data,
     });
 
-    return NextResponse.json(machine);
+    return NextResponse.json(mapMachine(machine));
   } catch (error) {
     console.error('Error updating machine:', error);
     return NextResponse.json({ error: 'Failed to update machine' }, { status: 400 });
