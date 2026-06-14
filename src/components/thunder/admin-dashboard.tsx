@@ -414,7 +414,11 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
     setLoadingReels(true);
     try {
       const res = await fetch('/api/reels', { headers: getAuthHeaders() });
-      checkAuthResponse(res);
+      if (res.status === 401) {
+        toast.error('Session expirée. Veuillez vous reconnecter.');
+        handleLogout();
+        return;
+      }
       const data = await res.json();
       setReels(data);
     } catch {
@@ -429,7 +433,11 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
     setLoadingOrders(true);
     try {
       const res = await fetch('/api/orders', { headers: getAuthHeaders() });
-      checkAuthResponse(res);
+      if (res.status === 401) {
+        toast.error('Session expirée. Veuillez vous reconnecter.');
+        handleLogout();
+        return;
+      }
       const data = await res.json();
       setOrders(data);
     } catch {
@@ -441,9 +449,11 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
 
   // Auto-load data when switching to reels or orders tab
   useEffect(() => {
+    if (!isAuthenticated || !adminToken) return;
     if (activeTab === 'reels' && reels.length === 0) loadReels();
     if (activeTab === 'orders' && orders.length === 0) loadOrders();
-  }, [activeTab]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, isAuthenticated]);
 
   // Sync settings form when settings load
   useEffect(() => {
