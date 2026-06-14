@@ -251,6 +251,16 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   const getActiveImg = (slideIndex: number): number => activeImageIndex[slideIndex] || 0;
   const getSideImg = (slideIndex: number): number => sideImageIndex[slideIndex] || 0;
 
+  // Get 3 unique rotating image indices for a slide (no duplicates!)
+  const getRotatingIndices = (slideIndex: number, total: number): [number, number, number] => {
+    if (total <= 1) return [0, 0, 0];
+    const base = sideImageIndex[slideIndex] || 0;
+    const i1 = base % total;
+    const i2 = (base + 1) % total;
+    const i3 = total >= 3 ? (base + 2) % total : i2;
+    return [i1, i2, i3];
+  };
+
   if (isProductsLoading) {
     return (
       <div className="w-full bg-white">
@@ -286,6 +296,8 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
             const sideIdx = getSideImg(index);
             const currentImg = slide.productImages[activeIdx] || slide.img;
             const isActive = index === selectedIndex;
+            // 3 unique rotating image indices (no duplicate images)
+            const [ri1, ri2, ri3] = getRotatingIndices(index, slide.productImages.length);
 
             return (
               <div key={`${slide.cat}-${index}`} className="flex-none w-full">
@@ -398,34 +410,34 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                         </div>
 
                         {/* === RIGHT: Rotating images === */}
-                        <div className="w-full sm:w-[50%] lg:w-[52%] flex items-center justify-center relative py-2 sm:py-6 sm:pl-4 lg:pl-6">
+                        <div className="w-full sm:w-[50%] lg:w-[52%] flex items-center justify-center relative py-2 sm:py-6 sm:pl-8 lg:pl-10">
                           {/* MOBILE: 2 rotating images side by side */}
                           <div className="sm:hidden flex items-center justify-center gap-2 w-full px-2">
                             {slide.productImages.length >= 1 && (
                               <div className="relative w-[47%] aspect-[3/4] rounded-xl overflow-hidden shadow-lg bg-card animate-float-left">
                                 <Image
-                                  key={`vm1-${sideIdx}`}
-                                  src={optimizeCloudinaryUrl(slide.productImages[sideIdx % slide.productImages.length], 300, { crop: 'fill', gravity: 'auto' })}
+                                  key={`vm1-${ri1}-${slide.productImages[ri1]}`}
+                                  src={optimizeCloudinaryUrl(slide.productImages[ri1], 300, { crop: 'fill', gravity: 'auto' })}
                                   alt=""
                                   fill
                                   className="object-cover animate-crossfade"
                                   sizes="45vw"
                                   loading="lazy"
-                                  unoptimized={isCloudinaryUrl(slide.productImages[sideIdx % slide.productImages.length])}
+                                  unoptimized={isCloudinaryUrl(slide.productImages[ri1])}
                                 />
                               </div>
                             )}
                             {slide.productImages.length >= 2 && (
                               <div className="relative w-[47%] aspect-[3/4] rounded-xl overflow-hidden shadow-lg bg-card animate-float-right">
                                 <Image
-                                  key={`vm2-${(sideIdx + 1) % slide.productImages.length}`}
-                                  src={optimizeCloudinaryUrl(slide.productImages[(sideIdx + 1) % slide.productImages.length], 300, { crop: 'fill', gravity: 'auto' })}
+                                  key={`vm2-${ri2}-${slide.productImages[ri2]}`}
+                                  src={optimizeCloudinaryUrl(slide.productImages[ri2], 300, { crop: 'fill', gravity: 'auto' })}
                                   alt=""
                                   fill
                                   className="object-cover animate-crossfade"
                                   sizes="45vw"
                                   loading="lazy"
-                                  unoptimized={isCloudinaryUrl(slide.productImages[(sideIdx + 1) % slide.productImages.length])}
+                                  unoptimized={isCloudinaryUrl(slide.productImages[ri2])}
                                 />
                               </div>
                             )}
@@ -433,18 +445,18 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
 
                           {/* DESKTOP: Stacked rotating images — 3 cards */}
                           <div className="hidden sm:flex items-center justify-center relative w-full h-[400px] lg:h-[500px]">
-                            {/* Back card — top-left, slightly rotated */}
+                            {/* Back card — top-left, slightly offset */}
                             {slide.productImages.length >= 3 && (
                               <div className="absolute left-[2%] top-[5%] w-[200px] lg:w-[250px] h-[260px] lg:h-[320px] rounded-xl overflow-hidden shadow-lg bg-card animate-float-left">
                                 <Image
-                                  key={`vr1-${sideIdx}`}
-                                  src={optimizeCloudinaryUrl(slide.productImages[sideIdx % slide.productImages.length], 400, { crop: 'fill', gravity: 'auto' })}
+                                  key={`vr1-${ri1}-${slide.productImages[ri1]}`}
+                                  src={optimizeCloudinaryUrl(slide.productImages[ri1], 400, { crop: 'fill', gravity: 'auto' })}
                                   alt=""
                                   fill
                                   className="object-cover animate-crossfade"
                                   sizes="220px"
                                   loading="lazy"
-                                  unoptimized={isCloudinaryUrl(slide.productImages[sideIdx % slide.productImages.length])}
+                                  unoptimized={isCloudinaryUrl(slide.productImages[ri1])}
                                 />
                               </div>
                             )}
@@ -452,30 +464,30 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                             {/* Center card — main, largest */}
                             <div className="relative z-10 w-[260px] lg:w-[320px] h-[340px] lg:h-[420px] rounded-xl overflow-hidden shadow-2xl bg-card border-2 border-background">
                               <Image
-                                key={`vc-${currentImg}`}
-                                src={optimizeCloudinaryUrl(currentImg, 500, { crop: 'fill', gravity: 'auto' })}
+                                key={`vc-${ri2}-${slide.productImages[ri2]}`}
+                                src={optimizeCloudinaryUrl(slide.productImages[ri2], 500, { crop: 'fill', gravity: 'auto' })}
                                 alt={`Impression 3D — ${slide.title}`}
                                 fill
                                 className="object-cover animate-crossfade"
                                 sizes="320px"
                                 loading={index === 0 ? 'eager' : 'lazy'}
                                 priority={index === 0}
-                                unoptimized={isCloudinaryUrl(currentImg)}
+                                unoptimized={isCloudinaryUrl(slide.productImages[ri2])}
                               />
                             </div>
 
-                            {/* Front card — bottom-right, slightly rotated */}
+                            {/* Front card — bottom-right, slightly offset */}
                             {slide.productImages.length >= 2 && (
                               <div className="absolute right-[2%] bottom-[5%] w-[200px] lg:w-[250px] h-[260px] lg:h-[320px] rounded-xl overflow-hidden shadow-lg bg-card animate-float-right">
                                 <Image
-                                  key={`vr2-${(sideIdx + 1) % slide.productImages.length}`}
-                                  src={optimizeCloudinaryUrl(slide.productImages[(sideIdx + 1) % slide.productImages.length], 400, { crop: 'fill', gravity: 'auto' })}
+                                  key={`vr2-${ri3}-${slide.productImages[ri3]}`}
+                                  src={optimizeCloudinaryUrl(slide.productImages[ri3], 400, { crop: 'fill', gravity: 'auto' })}
                                   alt=""
                                   fill
                                   className="object-cover animate-crossfade"
                                   sizes="220px"
                                   loading="lazy"
-                                  unoptimized={isCloudinaryUrl(slide.productImages[(sideIdx + 1) % slide.productImages.length])}
+                                  unoptimized={isCloudinaryUrl(slide.productImages[ri3])}
                                 />
                               </div>
                             )}
@@ -488,8 +500,8 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                                     key={i}
                                     className="h-1 rounded-full transition-all duration-300"
                                     style={{
-                                      width: i === activeIdx ? '10px' : '4px',
-                                      backgroundColor: i === activeIdx ? style.ctaColor : '#D1D5DB',
+                                      width: i === ri2 ? '10px' : '4px',
+                                      backgroundColor: i === ri2 ? style.ctaColor : '#D1D5DB',
                                     }}
                                   />
                                 ))}
@@ -582,14 +594,14 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                             {slide.productImages.length >= 2 && (
                               <div className="absolute left-0 w-[140px] lg:w-[180px] h-[280px] lg:h-[350px] rounded-l-none rounded-r-xl overflow-hidden shadow-lg bg-card animate-float-left">
                                 <Image
-                                  key={`ileft-${sideIdx}`}
-                                  src={optimizeCloudinaryUrl(slide.productImages[sideIdx % slide.productImages.length], 300, { crop: 'fill', gravity: 'auto' })}
+                                  key={`ileft-${ri1}-${slide.productImages[ri1]}`}
+                                  src={optimizeCloudinaryUrl(slide.productImages[ri1], 300, { crop: 'fill', gravity: 'auto' })}
                                   alt=""
                                   fill
                                   className="object-cover animate-crossfade"
                                   sizes="160px"
                                   loading="lazy"
-                                  unoptimized={isCloudinaryUrl(slide.productImages[sideIdx % slide.productImages.length])}
+                                  unoptimized={isCloudinaryUrl(slide.productImages[ri1])}
                                 />
                               </div>
                             )}
@@ -597,15 +609,15 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                             {/* CENTER image — 100% visible, main focus */}
                             <div className="relative z-10 w-[300px] lg:w-[370px] h-[380px] lg:h-[460px] rounded-xl overflow-hidden shadow-2xl bg-card border-2 border-background">
                               <Image
-                                key={`center-${currentImg}`}
-                                src={optimizeCloudinaryUrl(currentImg, 600, { crop: 'fill', gravity: 'auto' })}
+                                key={`center-${ri2}-${slide.productImages[ri2]}`}
+                                src={optimizeCloudinaryUrl(slide.productImages[ri2], 600, { crop: 'fill', gravity: 'auto' })}
                                 alt={`Impression 3D — ${slide.title}`}
                                 fill
                                 className="object-cover animate-crossfade"
                                 sizes="370px"
                                 loading={index === 0 ? 'eager' : 'lazy'}
                                 priority={index === 0}
-                                unoptimized={isCloudinaryUrl(currentImg)}
+                                unoptimized={isCloudinaryUrl(slide.productImages[ri2])}
                               />
                             </div>
 
@@ -613,14 +625,14 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                             {slide.productImages.length >= 2 && (
                               <div className="absolute right-0 w-[140px] lg:w-[180px] h-[280px] lg:h-[350px] rounded-l-xl rounded-r-none overflow-hidden shadow-lg bg-card animate-float-right">
                                 <Image
-                                  key={`iright-${(sideIdx + 1) % slide.productImages.length}`}
-                                  src={optimizeCloudinaryUrl(slide.productImages[(sideIdx + 1) % slide.productImages.length], 300, { crop: 'fill', gravity: 'auto' })}
+                                  key={`iright-${ri3}-${slide.productImages[ri3]}`}
+                                  src={optimizeCloudinaryUrl(slide.productImages[ri3], 300, { crop: 'fill', gravity: 'auto' })}
                                   alt=""
                                   fill
                                   className="object-cover animate-crossfade"
                                   sizes="160px"
                                   loading="lazy"
-                                  unoptimized={isCloudinaryUrl(slide.productImages[(sideIdx + 1) % slide.productImages.length])}
+                                  unoptimized={isCloudinaryUrl(slide.productImages[ri3])}
                                 />
                               </div>
                             )}
