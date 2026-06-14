@@ -107,15 +107,15 @@ export function useSiteData(): SiteData {
   const productsQuery = useQuery({
     queryKey: ['products'],
     queryFn: () => fetchJSON<ProductWithRelations[]>('/api/products?slim=1'),
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
+    staleTime: 1000 * 60 * 1,
+    refetchOnWindowFocus: true,
   });
 
   const categoriesQuery = useQuery({
     queryKey: ['categories'],
     queryFn: () => fetchJSON<CategoryDB[]>('/api/categories'),
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
+    staleTime: 1000 * 60 * 1,
+    refetchOnWindowFocus: true,
   });
 
   const deliveryZonesQuery = useQuery({

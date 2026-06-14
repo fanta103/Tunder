@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { revalidatePath } from 'next/cache';
 
 // GET /api/reviews?productId=1
 export async function GET(request: NextRequest) {
@@ -57,7 +58,13 @@ export async function POST(request: NextRequest) {
     }
 
     // Sanitize input — strip HTML tags to prevent stored XSS
-    const sanitize = (str: string) => str.replace(/<[^>]*>/g, '').trim();
+    const sanitize = (str: string) => str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;')
+      .trim();
 
     const review = await db.productReview.create({
       data: {
@@ -67,6 +74,17 @@ export async function POST(request: NextRequest) {
         comment: sanitize(comment),
       },
     });
+
+    // Invalidate cached product page so the new review appears immediately
+    try {
+      const product = await db.product.findUnique({
+        where: { id: parseInt(productId) },
+        select: { slug: true },
+      });
+      if (product?.slug) {
+        revalidatePath(`/products/${product.slug}`);
+      }
+    } catch {}
 
     return NextResponse.json(review, { status: 201 });
   } catch (error) {

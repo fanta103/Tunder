@@ -94,8 +94,8 @@ interface ProductFormData {
   desc: string;
   descAr: string;
   stock: number | string;
-  colors: { colorId: string; name: string; nameAr: string; img: string }[];
-  media: { type: string; url: string; order: number }[];
+  colors: { id?: number; colorId: string; name: string; nameAr: string; img: string }[];
+  media: { id?: number; type: string; url: string; order: number }[];
 }
 
 const emptyProductForm: ProductFormData = {
@@ -487,8 +487,8 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
       desc: product.desc || '',
       descAr: product.descAr || '',
       stock: product.stock,
-      colors: product.colors.map((c) => ({ colorId: c.colorId, name: c.name, nameAr: c.nameAr || '', img: c.img })),
-      media: (product.media || []).map((m) => ({ type: m.type, url: m.url, order: m.order })),
+      colors: product.colors.map((c) => ({ id: c.id, colorId: c.colorId, name: c.name, nameAr: c.nameAr || '', img: c.img })),
+      media: (product.media || []).map((m) => ({ id: m.id, type: m.type, url: m.url, order: m.order })),
     });
     setProductDialogOpen(true);
   };
@@ -590,8 +590,8 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
           stock: newStock,
           isGift: product.isGift || false,
           personalizable: product.personalizable || false,
-          colors: product.colors.map((c) => ({ colorId: c.colorId, name: c.name, nameAr: c.nameAr || '', img: c.img })),
-          media: (product.media || []).map((m) => ({ type: m.type, url: m.url, order: m.order })),
+          colors: product.colors.map((c) => ({ id: c.id, colorId: c.colorId, name: c.name, nameAr: c.nameAr || '', img: c.img })),
+          media: (product.media || []).map((m) => ({ id: m.id, type: m.type, url: m.url, order: m.order })),
         }),
       });
       if (!res.ok) throw new Error();

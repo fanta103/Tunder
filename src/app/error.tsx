@@ -10,6 +10,7 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  // TODO: Integrate Sentry for production error monitoring (QAL-11)
   useEffect(() => {
     console.error('Application error:', error);
   }, [error]);

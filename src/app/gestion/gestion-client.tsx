@@ -154,9 +154,14 @@ type TabId = 'dashboard' | 'stock' | 'costs' | 'orders' | 'finance';
 // ============================
 
 async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
+  const token = sessionStorage.getItem('admin_token');
   const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
     ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+      ...options?.headers,
+    },
   });
   const json = await res.json();
   if (!res.ok) {
@@ -269,24 +274,34 @@ function LoadingSkeleton({ count = 3 }: { count?: number }) {
 
 export function StockClient() {
   const [activeTab, setActiveTab] = useState<TabId>('dashboard');
-  const [pin, setPin] = useState('');
-  const [unlocked, setUnlocked] = useState(false);
-  const [pinError, setPinError] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [password, setPassword] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState(false);
 
-  // Simple PIN lock — only you can access the app
-  const APP_PIN = '3210'; // Change this to your preferred PIN
-
-  const handlePinSubmit = () => {
-    if (pin === APP_PIN) {
-      setUnlocked(true);
-      setPinError(false);
-    } else {
-      setPinError(true);
-      setPin('');
+  const handleLogin = async () => {
+    setAuthLoading(true);
+    setAuthError(false);
+    try {
+      const res = await fetch('/api/auth/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${password}` },
+      });
+      if (res.ok) {
+        setIsAuthenticated(true);
+        sessionStorage.setItem('admin_token', password);
+      } else {
+        setAuthError(true);
+        toast.error('Mot de passe incorrect');
+      }
+    } catch {
+      setAuthError(true);
+      toast.error('Erreur de connexion');
     }
+    setAuthLoading(false);
   };
 
-  if (!unlocked) {
+  if (!isAuthenticated) {
     return (
       <div className="flex flex-col min-h-screen bg-background text-foreground items-center justify-center p-8">
         <div className="size-16 rounded-2xl bg-primary flex items-center justify-center mb-6">
@@ -297,19 +312,18 @@ export function StockClient() {
         <div className="w-full max-w-[240px] space-y-3">
           <Input
             type="password"
-            inputMode="numeric"
-            maxLength={6}
-            placeholder="Code PIN"
-            value={pin}
-            onChange={(e) => { setPin(e.target.value); setPinError(false); }}
-            onKeyDown={(e) => { if (e.key === 'Enter') handlePinSubmit(); }}
-            className="text-center text-2xl tracking-[0.5em] h-14"
+            placeholder="Mot de passe"
+            value={password}
+            onChange={(e) => { setPassword(e.target.value); setAuthError(false); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') handleLogin(); }}
+            className="text-center text-lg h-14"
+            disabled={authLoading}
           />
-          {pinError && (
-            <p className="text-xs text-destructive text-center">Code incorrect</p>
+          {authError && (
+            <p className="text-xs text-destructive text-center">Mot de passe incorrect</p>
           )}
-          <Button className="w-full" onClick={handlePinSubmit}>
-            Déverrouiller
+          <Button className="w-full" onClick={handleLogin} disabled={authLoading || !password}>
+            {authLoading ? 'Connexion...' : 'Se connecter'}
           </Button>
         </div>
       </div>

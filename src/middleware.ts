@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 
 // Stock app password — fallback if ADMIN_SECRET env var is not set
-const STOCK_PASSWORD = process.env.ADMIN_SECRET || 'Thunder3D2024!';
+const STOCK_PASSWORD = process.env.ADMIN_SECRET || '';
 
 // Map of ?cat= values to their SEO-friendly /categories/[slug] URLs
 const catRedirectMap: Record<string, string> = {
@@ -10,15 +10,18 @@ const catRedirectMap: Record<string, string> = {
   homedecor: '/categories/decoration-3d',
   gadgets: '/categories/gadgets-fidgets',
   custom3d: '/categories/piece-personnalisee',
-  Speciale: '/categories/editions-speciales',
-  Anime: '/categories/figurines-anime-manga',
+  speciale: '/categories/editions-speciales',
+  anime: '/categories/figurines-anime-manga',
   cupholder: '/categories/supports-tasses',
   mobile: '/categories/supports-smartphone',
 };
 
 function getClientIp(request: NextRequest): string {
-  return request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+  // On Vercel, x-vercel-forwarded-for is set by infrastructure and not spoofable
+  // x-forwarded-for can be spoofed by clients, so prefer Vercel's header
+  return request.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim()
     || request.headers.get('x-real-ip')
+    || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
     || 'unknown';
 }
 
@@ -81,7 +84,7 @@ export function middleware(request: NextRequest) {
     if (method === 'GET') {
       if (adminOnlyGetPaths.some(p => pathname === p || pathname.startsWith(p + '/'))) {
         const authHeader = request.headers.get('Authorization');
-        const token = authHeader?.replace('Bearer ', '');
+        const token = authHeader?.replace('Bearer ', '') || request.cookies.get('stock_token')?.value;
         if (token !== STOCK_PASSWORD) {
           return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
@@ -125,7 +128,7 @@ export function middleware(request: NextRequest) {
 
     // All other write operations require admin auth
     const authHeader = request.headers.get('Authorization');
-    const token = authHeader?.replace('Bearer ', '');
+    const token = authHeader?.replace('Bearer ', '') || request.cookies.get('stock_token')?.value;
 
     if (token === STOCK_PASSWORD) {
       return NextResponse.next();

@@ -14,6 +14,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    // Require explicit confirmation header for schema-altering operations
+    const confirmHeader = request.headers.get('x-confirm-migrate');
+    if (confirmHeader !== 'yes') {
+      return NextResponse.json({ 
+        error: 'Migration requires confirmation. Add x-confirm-migrate: yes header.' 
+      }, { status: 400 });
+    }
+
     const results: string[] = [];
 
     // Add 'order' column to products if missing

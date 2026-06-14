@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { revalidatePath } from 'next/cache';
 
 function validateNumericId(id: string): number | null {
   const num = parseInt(id);
@@ -59,20 +60,96 @@ export async function PUT(
     const body = await request.json();
     const { name, nameAr, slug, cat, price, originalPrice, img, badge, badgeAr, desc, descAr, stock, colors, media } = body;
 
-    // Update product atomically inside a transaction
-    const product = await db.$transaction(async (tx) => {
-      // Delete existing colors and media within transaction
-      await tx.productColor.deleteMany({ where: { productId: numericId } });
-      await tx.productMedia.deleteMany({ where: { productId: numericId } });
+    // Normalize category ID to lowercase to match category-seo.ts mapping
+    const normalizedCat = cat ? cat.toLowerCase().replace(/[^a-z0-9]/g, '') : undefined;
 
-      // Update product with new data
+    // Update product atomically inside a transaction
+    // Smart diffing: only delete colors/media that are NOT in the payload,
+    // then upsert the rest. This prevents accidental data loss.
+    const product = await db.$transaction(async (tx) => {
+      // --- Colors: smart diff ---
+      const existingColors = await tx.productColor.findMany({ where: { productId: numericId } });
+      const colorIdsInPayload = new Set(
+        (colors || []).filter((c: Record<string, unknown> & { id?: number }) => c.id).map((c: Record<string, unknown> & { id?: number }) => c.id)
+      );
+      // Delete colors that are no longer in the payload
+      const colorIdsToDelete = existingColors
+        .filter(c => !colorIdsInPayload.has(c.id))
+        .map(c => c.id);
+      if (colorIdsToDelete.length > 0) {
+        await tx.productColor.deleteMany({ where: { id: { in: colorIdsToDelete } } });
+      }
+      // Upsert colors from payload
+      for (const color of (colors || [])) {
+        if (color.id) {
+          await tx.productColor.update({
+            where: { id: color.id },
+            data: {
+              colorId: color.colorId,
+              name: color.name,
+              nameAr: color.nameAr || null,
+              img: color.img,
+            },
+          });
+        } else {
+          await tx.productColor.create({
+            data: {
+              productId: numericId,
+              colorId: color.colorId,
+              name: color.name,
+              nameAr: color.nameAr || null,
+              img: color.img,
+            },
+          });
+        }
+      }
+
+      // --- Media: smart diff ---
+      const existingMedia = await tx.productMedia.findMany({ where: { productId: numericId } });
+      const mediaIdsInPayload = new Set(
+        (media || []).filter((m: Record<string, unknown> & { id?: number }) => m.id).map((m: Record<string, unknown> & { id?: number }) => m.id)
+      );
+      // Delete media items that are no longer in the payload
+      const mediaIdsToDelete = existingMedia
+        .filter(m => !mediaIdsInPayload.has(m.id))
+        .map(m => m.id);
+      if (mediaIdsToDelete.length > 0) {
+        await tx.productMedia.deleteMany({ where: { id: { in: mediaIdsToDelete } } });
+      }
+      // Upsert media from payload — skip items with empty URLs (failed uploads)
+      for (const item of (media || [])) {
+        // Skip media items with empty URL (failed upload)
+        if (!item.url || item.url.trim() === '') continue;
+
+        if (item.id) {
+          await tx.productMedia.update({
+            where: { id: item.id },
+            data: {
+              type: item.type,
+              url: item.url,
+              order: item.order ?? 0,
+            },
+          });
+        } else {
+          await tx.productMedia.create({
+            data: {
+              productId: numericId,
+              type: item.type,
+              url: item.url,
+              order: item.order ?? 0,
+            },
+          });
+        }
+      }
+
+      // Update product fields (not colors/media — handled above)
       return tx.product.update({
         where: { id: numericId },
         data: {
           name,
           nameAr: nameAr || null,
           slug,
-          cat,
+          cat: normalizedCat || cat,
           price: Math.round(parseFloat(String(price)) * 100) / 100,
           originalPrice: originalPrice ? Math.round(parseFloat(String(originalPrice)) * 100) / 100 : null,
           img,
@@ -81,15 +158,26 @@ export async function PUT(
           desc,
           descAr: descAr || null,
           stock: parseInt(String(stock)) || 10,
-          colors: colors?.length > 0 ? { create: colors } : undefined,
-          media: media?.length > 0 ? { create: media } : undefined,
         },
         include: {
-          colors: true,
-          media: true,
+          colors: { orderBy: { id: 'asc' } },
+          media: { orderBy: { order: 'asc' } },
         },
       });
     });
+
+    // Invalidate cached pages so price/name changes appear immediately
+    revalidatePath('/');
+    revalidatePath(`/products/${product.slug}`);
+    // Also revalidate the layout to ensure navigation data is fresh
+    revalidatePath('/products', 'layout');
+    if (product.cat) {
+      const { getCategorySEOById } = await import('@/lib/category-seo');
+      const seo = getCategorySEOById(product.cat);
+      if (seo) revalidatePath(`/categories/${seo.slug}`);
+    }
+    // Also invalidate the product-by-slug API cache
+    revalidatePath(`/api/products/slug/${product.slug}`);
 
     return NextResponse.json(product);
   } catch (error) {
@@ -118,9 +206,22 @@ export async function DELETE(
       return NextResponse.json({ error: 'Invalid product ID' }, { status: 400 });
     }
 
+    // Fetch product slug before deleting for cache invalidation
+    const productToDelete = await db.product.findUnique({ where: { id: numericId }, select: { slug: true, cat: true } });
+
     await db.product.delete({
       where: { id: numericId },
     });
+
+    // Invalidate cached pages
+    revalidatePath('/');
+    if (productToDelete?.slug) revalidatePath(`/products/${productToDelete.slug}`);
+    if (productToDelete?.cat) {
+      const { getCategorySEOById } = await import('@/lib/category-seo');
+      const seo = getCategorySEOById(productToDelete.cat);
+      if (seo) revalidatePath(`/categories/${seo.slug}`);
+    }
+
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Error deleting product:', error);

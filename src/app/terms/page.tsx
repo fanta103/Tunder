@@ -12,6 +12,8 @@ export const metadata: Metadata = {
 };
 
 export default function TermsPage() {
+  const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'thunder3d.vercel.app';
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <nav className="mx-auto max-w-4xl px-3 sm:px-4 pt-20 pb-2" aria-label="Fil d'Ariane">
@@ -30,7 +32,7 @@ export default function TermsPage() {
             <h2 className="text-lg font-semibold text-foreground mb-3">1. Objet</h2>
             <p>
               Les présentes conditions générales de vente (&quot;CGV&quot;) régissent les ventes de produits imprimés en 3D
-              effectuées par Thunder 3D via son site web thunder3d.vercel.app. Toute commande implique l&apos;acceptation
+              effectuées par Thunder 3D via son site web {SITE_URL}. Toute commande implique l&apos;acceptation
               sans réserve des présentes CGV.
             </p>
           </section>

@@ -16,6 +16,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Valid email is required' }, { status: 400 });
     }
 
+    // Rate limit per email — max 5 abandoned carts per email per day
+    const recentCarts = await db.abandonedCart.count({
+      where: {
+        email,
+        createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+      },
+    });
+    if (recentCarts >= 5) {
+      return NextResponse.json({ error: 'Too many requests for this email. Please try again later.' }, { status: 429 });
+    }
+
     if (!items || !Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: 'items must be a non-empty array' }, { status: 400 });
     }

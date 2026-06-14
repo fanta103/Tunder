@@ -1,3 +1,6 @@
+// TODO: Upload and assign category-specific OG images (1200x630px) for each category
+// Currently all categories use the same OG image which hurts social sharing CTR (SEO-05)
+
 export interface CategorySEO {
   id: string;
   slug: string;
@@ -81,8 +84,8 @@ export const categorySEOMap: Record<string, CategorySEO> = {
     ],
     ogImage: 'https://res.cloudinary.com/dqj4f5dkg/image/upload/v1748790394/FlexiTiger_10_mixandmatch_jpg.jpg',
   },
-  Speciale: {
-    id: 'Speciale',
+  speciale: {
+    id: 'speciale',
     slug: 'editions-speciales',
     name: 'Éditions Spéciales',
     nameAr: 'إصدارات خاصة',
@@ -98,8 +101,8 @@ export const categorySEOMap: Record<string, CategorySEO> = {
     ],
     ogImage: 'https://res.cloudinary.com/dqj4f5dkg/image/upload/v1748790394/FlexiTiger_10_mixandmatch_jpg.jpg',
   },
-  Anime: {
-    id: 'Anime',
+  anime: {
+    id: 'anime',
     slug: 'figurines-anime-manga',
     name: 'Anime & Manga',
     nameAr: 'أنمي و مانغا',

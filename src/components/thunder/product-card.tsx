@@ -134,7 +134,6 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
         <div className="relative aspect-[4/5] overflow-hidden bg-thunder-surface">
           {optimizedImgUrl && (optimizedImgUrl.startsWith('http') || optimizedImgUrl.startsWith('/')) ? (
             <Image
-              key={currentImg} // Force re-render when image changes for smooth transition
               src={optimizedImgUrl}
               alt={`${tDb(product, 'name')} — Impression 3D Tunisie`}
               fill

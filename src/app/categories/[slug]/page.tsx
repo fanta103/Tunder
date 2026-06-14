@@ -5,6 +5,7 @@ import { getCategorySEOById, getAllCategorySlugs, getCategoryIdBySlug, categoryS
 import { getOptimizedImageUrl, isCloudinaryUrl } from '@/lib/cloudinary';
 import Link from 'next/link';
 import Image from 'next/image';
+import { Footer } from '@/components/thunder/footer';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://thunder3d.vercel.app';
 
@@ -34,6 +35,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     keywords: seo.keywords,
     alternates: {
       canonical: `${SITE_URL}/categories/${slug}`,
+      languages: {
+        fr: `${SITE_URL}/categories/${slug}`,
+        ar: `${SITE_URL}/categories/${slug}?lang=ar`,
+      },
     },
     openGraph: {
       title: seo.metaTitle,
@@ -210,11 +215,7 @@ export default async function CategoryPage({ params }: PageProps) {
         </nav>
 
         {/* Footer */}
-        <footer className="border-t border-border bg-card/50 py-4">
-          <div className="mx-auto max-w-7xl px-3 sm:px-4 text-center text-xs text-thunder-dimmed">
-            © {new Date().getFullYear()} Thunder 3D — Impression 3D Tunisie
-          </div>
-        </footer>
+        <Footer />
       </div>
     </>
   );

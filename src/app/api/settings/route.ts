@@ -4,7 +4,15 @@ import { db } from '@/lib/db';
 export async function GET() {
   try {
     const settings = await db.siteSetting.findUnique({ where: { id: 1 } });
-    return NextResponse.json(settings);
+    // Only expose storefront-needed fields publicly
+    return NextResponse.json({
+      freeZones: settings?.freeZones ?? '',
+      deliveryFee: settings?.deliveryFee ?? 7,
+      whatsapp: settings?.whatsapp ?? '',
+      whatsappUrl: settings?.whatsappUrl ?? '',
+      instagramUrl: settings?.instagramUrl ?? '',
+      facebookUrl: settings?.facebookUrl ?? '',
+    });
   } catch (error) {
     console.error('Error fetching settings:', error);
     return NextResponse.json({ error: 'Failed to fetch settings' }, { status: 500 });

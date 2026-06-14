@@ -362,6 +362,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const setLocale = useCallback((newLocale: Locale) => {
     setLocaleState(newLocale);
     localStorage.setItem('thunder3d-locale', newLocale);
+    document.cookie = `lang=${newLocale}; path=/; max-age=${60 * 60 * 24 * 365}`;
     // Update HTML attributes
     document.documentElement.lang = newLocale;
     document.documentElement.dir = newLocale === 'ar' ? 'rtl' : 'ltr';

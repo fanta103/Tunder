@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // TODO: Fix TypeScript errors in stock module and remove ignoreBuildErrors (SEC-20)
   // Skip TypeScript errors during build — stock module references Prisma models not yet in schema
   typescript: {
     ignoreBuildErrors: true,
@@ -63,6 +64,8 @@ const nextConfig: NextConfig = {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()',
           },
+          // TODO: CSP currently allows 'unsafe-inline' and 'unsafe-eval' in script-src for Next.js compatibility.
+          // This reduces CSP's XSS mitigation effectiveness. Plan: migrate to nonce-based CSP.
           {
             key: 'Content-Security-Policy',
             value: [

@@ -86,7 +86,7 @@ export function HomeClient({ dehydratedState }: HomeClientProps) {
       </div>
 
       {/* Main content */}
-      <main className="flex-1 pt-16 sm:pt-[72px] lg:pt-20">
+      <main id="main-content" className="flex-1 pt-16 sm:pt-[72px] lg:pt-20">
         {/* Hero section — full width, no container constraints */}
         <div className="pt-3 sm:pt-4">
           <HeroCarousel onCategoryClick={() => {

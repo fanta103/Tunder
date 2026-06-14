@@ -66,4 +66,9 @@ server.log
 # Dev destination file
 /destination_site.json
 # Caddyfile (local dev proxy)
-/Caddyfile
+/Caddyfiletool-results/
+tool-results/
+generate_audit.py
+download/Thunder3D_Audit_Report.pdf
+.env
+.env.local
