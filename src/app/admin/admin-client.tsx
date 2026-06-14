@@ -371,6 +371,9 @@ export function AdminPageClient() {
   const [batchUploading, setBatchUploading] = useState(false);
   const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0 });
 
+  // Active tab — auto-load data on tab switch
+  const [activeTab, setActiveTab] = useState('products');
+
   // Seeding state
   const [seeding, setSeeding] = useState(false);
 
@@ -398,7 +401,12 @@ export function AdminPageClient() {
   const loadReels = async () => {
     setLoadingReels(true);
     try {
-      const res = await fetch('/api/reels');
+      const res = await fetch('/api/reels', { headers: getAuthHeaders() });
+      if (res.status === 401) {
+        toast.error('Session expirée. Veuillez vous reconnecter.');
+        handleLogout();
+        return;
+      }
       const data = await res.json();
       setReels(data);
     } catch {
@@ -412,7 +420,12 @@ export function AdminPageClient() {
   const loadOrders = async () => {
     setLoadingOrders(true);
     try {
-      const res = await fetch('/api/orders');
+      const res = await fetch('/api/orders', { headers: getAuthHeaders() });
+      if (res.status === 401) {
+        toast.error('Session expirée. Veuillez vous reconnecter.');
+        handleLogout();
+        return;
+      }
       const data = await res.json();
       setOrders(data);
     } catch {
@@ -421,6 +434,14 @@ export function AdminPageClient() {
       setLoadingOrders(false);
     }
   };
+
+  // Auto-load data when switching to reels or orders tab
+  useEffect(() => {
+    if (!isAuthenticated || !adminToken) return;
+    if (activeTab === 'reels' && reels.length === 0) loadReels();
+    if (activeTab === 'orders' && orders.length === 0) loadOrders();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, isAuthenticated]);
 
   // Sync settings form when settings load
   useEffect(() => {
@@ -780,7 +801,7 @@ export function AdminPageClient() {
         </div>
       ) : (
 
-      <Tabs defaultValue="products" className="flex flex-col h-[calc(100vh-3.5rem)]">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col h-[calc(100vh-3.5rem)]">
         <div className="px-4 pt-3 border-b border-border bg-background/95">
           <TabsList className="w-full max-w-3xl grid grid-cols-6">
             <TabsTrigger value="products" className="text-xs gap-1">
@@ -1176,6 +1197,10 @@ export function AdminPageClient() {
               <div className="flex items-center justify-between">
                 <p className="text-sm text-thunder-dimmed">Gérer les reels vidéo</p>
                 <div className="flex items-center gap-2">
+                  <Button size="sm" variant="outline" className="gap-1" onClick={loadReels} disabled={loadingReels}>
+                    <Film className="h-4 w-4" />
+                    Rafraîchir
+                  </Button>
                   <label className="cursor-pointer">
                     <input
                       type="file"
