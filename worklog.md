@@ -298,3 +298,26 @@ Stage Summary:
 - One-click add for pre-curated bundles (solves the "I tapped expecting product details" problem)
 - Custom builder preserved for users who want full control
 - File: src/components/thunder/pack-speciale.tsx (fully rewritten)
+
+---
+Task ID: 1b
+Agent: main
+Task: Adapt bundle definitions to match actual Thunder 3D product catalog
+
+Work Log:
+- Fetched live product data from API: 44 products across 6 categories
+- Categories: keychain (9), gadgets (13), homedecor (10), Anime (5), Speciale (4), custom3d (3)
+- Gift products: Batman Porte-Clé, Jeu du cercle, Goomba, Luffy keychain, Porte-clés Personnalisé
+- Replaced generic bundles (Gamer/Kawaii/Décoration) with catalog-specific ones:
+  - 🦁 Pack Animaux Flex — Renard, Tigre, Lion, Chat, Lionne, Paresseux (BEST-SELLER 🏆)
+  - 📱 Pack Bureau & Tech — Supports, Robot, Clicker, Infinity Cube, Pieuvre (POPULAIRE 🔥)
+  - 🍵 Pack Zen & Déco — Encens holders, Fleurs, Baleine, Amour figures (NOUVEAU ✨)
+  - ⚔️ Pack Anime — One Piece, DragonBall, Stranger Things (EXCLUSIF 🎌)
+- Updated grid to xl:grid-cols-5 for 4 bundles + 1 custom card
+- Improved Pack Sur Mesure card: min-height, flexbox centering, compact slots, "parmi tout le catalogue" text
+- Build passes successfully
+
+Stage Summary:
+- Bundles now auto-populate from real product data using name-based filtering
+- 4 themed bundles match actual store categories and product themes
+- Pack Sur Mesure card allows full custom selection from all eligible products

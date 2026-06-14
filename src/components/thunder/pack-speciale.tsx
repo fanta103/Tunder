@@ -28,48 +28,65 @@ interface BundleDef {
 
 const BUNDLE_DEFINITIONS: BundleDef[] = [
   {
-    key: 'gamer',
-    emoji: '🎮',
-    nameFr: 'Pack Gamer',
-    nameAr: 'باقة غيمر',
-    badge: 'POPULAIRE 🔥',
-    badgeColor: 'bg-orange-500 text-white',
-    filterFn: (p) => {
-      const n = p.name.toLowerCase();
-      return n.includes('gamer') || n.includes('ps') || n.includes('xbox')
-        || n.includes('gaming') || n.includes('controller') || n.includes('manette')
-        || n.includes('console') || p.cat === 'gadgets';
-    },
-  },
-  {
-    key: 'kawaii',
-    emoji: '🌸',
-    nameFr: 'Pack Kawaii',
-    nameAr: 'باقة كاوائي',
+    key: 'flexi',
+    emoji: '🦁',
+    nameFr: 'Pack Animaux Flex',
+    nameAr: 'باقة حيوانات مرنة',
     badge: 'BEST-SELLER 🏆',
     badgeColor: 'bg-yellow-500 text-white',
+    // Flexible animals: Renard, Tigre, Lion, Chat, Lionne, Paresseux
     filterFn: (p) => {
       const n = p.name.toLowerCase();
-      return n.includes('kawaii') || n.includes('cute') || n.includes('chat')
-        || n.includes('lapin') || n.includes('panda') || n.includes('butterfly')
-        || n.includes('fleur') || n.includes('coeur') || n.includes('heart')
-        || n.includes('mignon') || n.includes('poussin') || n.includes('renard')
-        || p.cat === 'keychain';
+      return n.includes('flexib') || n.includes('flexi')
+        || n.includes('renard') || n.includes('tigre') || n.includes('lion')
+        || n.includes('chat ') || n.includes('paresseux') || n.includes('lionne');
     },
   },
   {
-    key: 'deco',
-    emoji: '✨',
-    nameFr: 'Pack Décoration',
-    nameAr: 'باقة ديكور',
-    badge: 'NOUVEAU ✨',
-    badgeColor: 'bg-purple-500 text-white',
+    key: 'bureau',
+    emoji: '📱',
+    nameFr: 'Pack Bureau & Tech',
+    nameAr: 'باقة مكتب وتقنية',
+    badge: 'POPULAIRE 🔥',
+    badgeColor: 'bg-orange-500 text-white',
+    // Phone stands, card holders, desk accessories, robot, infinity cube
     filterFn: (p) => {
       const n = p.name.toLowerCase();
-      return n.includes('déco') || n.includes('deco') || n.includes('lumière')
-        || n.includes('lampe') || n.includes('vase') || n.includes('porte')
-        || n.includes('support') || n.includes('stand') || n.includes('organisation')
-        || p.cat === 'homedecor';
+      return n.includes('support') || n.includes('robot') || n.includes('cube')
+        || n.includes('porte-cart') || n.includes('carte visite') || n.includes('nfc')
+        || n.includes('clicker') || n.includes('pieuvre');
+    },
+  },
+  {
+    key: 'zen',
+    emoji: '🍵',
+    nameFr: 'Pack Zen & Déco',
+    nameAr: 'باقة زن وديكور',
+    badge: 'NOUVEAU ✨',
+    badgeColor: 'bg-purple-500 text-white',
+    // Incense holders, home decor, flowers, whale, love figures
+    filterFn: (p) => {
+      const n = p.name.toLowerCase();
+      return n.includes('encens') || n.includes('fleur') || n.includes('baleine')
+        || n.includes('amour') || n.includes('infinie') || n.includes('mère')
+        || n.includes('coton') || n.includes('moaï') || n.includes('samouraï')
+        || n.includes('guerrier') || n.includes('coeur') || n.includes('cœur')
+        || (p.cat === 'homedecor' && !n.includes('support'));
+    },
+  },
+  {
+    key: 'anime',
+    emoji: '⚔️',
+    nameFr: 'Pack Anime',
+    nameAr: 'باقة أنمي',
+    badge: 'EXCLUSIF 🎌',
+    badgeColor: 'bg-blue-500 text-white',
+    // One Piece, DragonBall, Stranger Things, anime items
+    filterFn: (p) => {
+      const n = p.name.toLowerCase();
+      return p.cat === 'Anime'
+        || n.includes('one piece') || n.includes('dragonball') || n.includes('luffy')
+        || n.includes('stranger') || n.includes('chapeau de paille');
     },
   },
 ];
@@ -594,7 +611,7 @@ export function PackSpeciale() {
                ════════════════════════════════════════════════════════════ */
             <>
               {/* ===== PRE-CURATED BUNDLE CARDS ===== */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-4 sm:mb-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4 mb-4 sm:mb-6">
                 {bundles.map((bundle) => {
                   const totalPrice = bundle.products.reduce((s, p) => s + p.price, 0);
                   const isJustAdded = bundleJustAdded === bundle.key;
@@ -619,7 +636,7 @@ export function PackSpeciale() {
                             <h4 className="text-base sm:text-lg font-extrabold text-foreground leading-tight">
                               {bundle.nameFr}
                             </h4>
-                            <p className="text-[10px] sm:text-xs text-thunder-dimmed">3 produits + 1 cadeau gratuit</p>
+                            <p className="text-[10px] sm:text-xs text-thunder-dimmed">3 produits + 1 cadeau 🎁</p>
                           </div>
                         </div>
 
@@ -701,7 +718,7 @@ export function PackSpeciale() {
 
                 {/* ===== PACK SUR MESURE CARD (Custom Builder) ===== */}
                 <div
-                  className="group relative rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-1"
+                  className="group relative rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-1 min-h-[260px] sm:min-h-[280px]"
                   onClick={() => setShowCustomBuilder(true)}
                 >
                   {/* Gradient border effect */}
@@ -709,28 +726,29 @@ export function PackSpeciale() {
                     <div className="h-full w-full rounded-2xl bg-card" />
                   </div>
 
-                  <div className="relative p-4 sm:p-5">
+                  <div className="relative p-4 sm:p-5 h-full flex flex-col">
                     {/* Dashed inner border accent */}
                     <div className="absolute inset-3 rounded-xl border-2 border-dashed border-thunder-accent/20 group-hover:border-thunder-accent/40 transition-colors pointer-events-none" />
 
-                    <div className="relative text-center py-4 sm:py-6">
+                    <div className="relative text-center flex-1 flex flex-col items-center justify-center py-3 sm:py-4">
                       <span className="text-3xl sm:text-4xl block mb-2">🎨</span>
                       <h4 className="text-base sm:text-lg font-extrabold text-foreground mb-1">
                         Pack Sur Mesure
                       </h4>
-                      <p className="text-[10px] sm:text-xs text-thunder-dimmed mb-4 max-w-[200px] mx-auto">
-                        Construisez votre propre pack en choisissant vos 3 produits préférés
+                      <p className="text-[10px] sm:text-xs text-thunder-dimmed mb-3 max-w-[220px] mx-auto leading-relaxed">
+                        Choisissez 3 produits parmi tout le catalogue + 1 cadeau gratuit
                       </p>
 
                       {/* Placeholder slots */}
-                      <div className="flex items-center justify-center gap-2 sm:gap-3 mb-4">
+                      <div className="flex items-center justify-center gap-1.5 sm:gap-2 mb-3">
                         {[1, 2, 3].map(i => (
-                          <div key={i} className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl border-2 border-dashed border-thunder-accent/30 flex items-center justify-center bg-thunder-accent/5 transition-colors group-hover:border-thunder-accent/50 group-hover:bg-thunder-accent/10">
-                            <Plus className="h-4 w-4 sm:h-5 sm:w-5 text-thunder-accent/50 group-hover:text-thunder-accent transition-colors" />
+                          <div key={i} className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg border-2 border-dashed border-thunder-accent/30 flex items-center justify-center bg-thunder-accent/5 transition-colors group-hover:border-thunder-accent/50 group-hover:bg-thunder-accent/10">
+                            <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-thunder-accent/50 group-hover:text-thunder-accent transition-colors" />
                           </div>
                         ))}
-                        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl border-2 border-dashed border-green-500/40 flex items-center justify-center bg-green-500/5">
-                          <Gift className="h-4 w-4 sm:h-5 sm:w-5 text-green-500" />
+                        <Plus className="h-3 w-3 text-thunder-accent/40" />
+                        <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg border-2 border-dashed border-green-500/40 flex items-center justify-center bg-green-500/5">
+                          <Gift className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-green-500" />
                         </div>
                       </div>
 
