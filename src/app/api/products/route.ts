@@ -81,8 +81,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'cat must be 50 characters or less' }, { status: 400 });
     }
 
-    // Normalize category ID to lowercase to match category-seo.ts mapping
-    const normalizedCat = cat.toLowerCase().replace(/[^a-z0-9]/g, '');
+    // Preserve the category ID as-is — must match the categories table (case-sensitive)
+    // e.g. "Speciale" and "Anime" use capital letters
 
     const priceNum = Math.round(parseFloat(String(price)) * 100) / 100;
     if (isNaN(priceNum) || priceNum < 0 || priceNum > 100000) {
@@ -114,7 +114,7 @@ export async function POST(request: NextRequest) {
         name,
         nameAr: nameAr || null,
         slug: finalSlug,
-        cat: normalizedCat,
+        cat: cat,
         price: priceNum,
         originalPrice: originalPrice ? Math.round(parseFloat(String(originalPrice)) * 100) / 100 : null,
         img: img || '',

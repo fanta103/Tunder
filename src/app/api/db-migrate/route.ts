@@ -86,6 +86,26 @@ export async function POST(request: NextRequest) {
       results.push(`categories.order: ${e.message}`);
     }
 
+    // Fix product category IDs to match the categories table (case-sensitive)
+    // e.g. "speciale" → "Speciale", "anime" → "Anime"
+    try {
+      const catFixes = await db.$executeRawUnsafe(`
+        UPDATE products SET cat = 'Speciale' WHERE cat = 'speciale';
+      `);
+      results.push(`Fixed speciale→Speciale: ${catFixes} rows`);
+    } catch (e: any) {
+      results.push(`speciale fix: ${e.message}`);
+    }
+
+    try {
+      const catFixes = await db.$executeRawUnsafe(`
+        UPDATE products SET cat = 'Anime' WHERE cat = 'anime';
+      `);
+      results.push(`Fixed anime→Anime: ${catFixes} rows`);
+    } catch (e: any) {
+      results.push(`anime fix: ${e.message}`);
+    }
+
     // Verify
     const testProduct = await db.product.findFirst({
       select: { id: true, order: true, isGift: true, personalizable: true },

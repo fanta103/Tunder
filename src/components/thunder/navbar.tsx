@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Zap, Search, ShoppingCart, Menu, X, Settings, Home, KeyRound, Gift, Paintbrush, Cpu, PenTool, Phone, Star } from 'lucide-react';
+import { Zap, Search, ShoppingCart, Menu, X, Home, KeyRound, Gift, Paintbrush, Cpu, PenTool, Phone, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -29,7 +29,7 @@ const navItemConfig = [
 ];
 
 export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
-  const { getCartCount, setCartOpen, searchQuery, setSearchQuery, mobileSidebarOpen, setMobileSidebarOpen, setAdminOpen, setSelectedCategory } = useStore();
+  const { getCartCount, setCartOpen, searchQuery, setSearchQuery, mobileSidebarOpen, setMobileSidebarOpen, setSelectedCategory } = useStore();
   const { t } = useI18n();
   const cartCount = getCartCount();
   const [searchOpen, setSearchOpen] = useState(false);
@@ -177,15 +177,6 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
         <div className="flex items-center gap-1 sm:gap-1.5 ml-auto shrink-0">
           <LanguageToggle />
           <ThemeToggle />
-
-          {/* Admin button — links to admin dashboard page */}
-          <Link
-            href="/admin"
-            className="h-9 w-9 inline-flex items-center justify-center rounded-md text-thunder-dimmed hover:text-thunder-accent transition-colors hover:bg-accent"
-            aria-label="Administration"
-          >
-            <Settings className="h-4 w-4" />
-          </Link>
 
           {/* Cart */}
           <Button

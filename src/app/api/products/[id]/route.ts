@@ -60,8 +60,8 @@ export async function PUT(
     const body = await request.json();
     const { name, nameAr, slug, cat, price, originalPrice, img, badge, badgeAr, desc, descAr, stock, colors, media } = body;
 
-    // Normalize category ID to lowercase to match category-seo.ts mapping
-    const normalizedCat = cat ? cat.toLowerCase().replace(/[^a-z0-9]/g, '') : undefined;
+    // Preserve the category ID as-is — must match the categories table (case-sensitive)
+    // e.g. "Speciale" and "Anime" use capital letters
 
     // Update product atomically inside a transaction
     // Smart diffing: only delete colors/media that are NOT in the payload,
@@ -149,7 +149,7 @@ export async function PUT(
           name,
           nameAr: nameAr || null,
           slug,
-          cat: normalizedCat || cat,
+          cat: cat,
           price: Math.round(parseFloat(String(price)) * 100) / 100,
           originalPrice: originalPrice ? Math.round(parseFloat(String(originalPrice)) * 100) / 100 : null,
           img,

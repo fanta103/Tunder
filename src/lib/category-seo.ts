@@ -84,8 +84,8 @@ export const categorySEOMap: Record<string, CategorySEO> = {
     ],
     ogImage: 'https://res.cloudinary.com/dqj4f5dkg/image/upload/v1748790394/FlexiTiger_10_mixandmatch_jpg.jpg',
   },
-  speciale: {
-    id: 'speciale',
+  Speciale: {
+    id: 'Speciale',
     slug: 'editions-speciales',
     name: 'Éditions Spéciales',
     nameAr: 'إصدارات خاصة',
@@ -101,8 +101,8 @@ export const categorySEOMap: Record<string, CategorySEO> = {
     ],
     ogImage: 'https://res.cloudinary.com/dqj4f5dkg/image/upload/v1748790394/FlexiTiger_10_mixandmatch_jpg.jpg',
   },
-  anime: {
-    id: 'anime',
+  Anime: {
+    id: 'Anime',
     slug: 'figurines-anime-manga',
     name: 'Anime & Manga',
     nameAr: 'أنمي و مانغا',
