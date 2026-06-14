@@ -147,20 +147,20 @@ export function PackSpeciale() {
 
   return (
     <section className="py-6 sm:py-8">
-      <div className="relative overflow-hidden border-2 border-green-500/30 bg-gradient-to-br from-green-500/8 via-emerald-500/5 to-thunder-accent/5">
+      <div className="relative overflow-hidden border-2 border-thunder-accent/40 bg-gradient-to-br from-thunder-accent/10 via-thunder-accent/5 to-green-500/5">
         <div className="relative p-4 sm:p-6 lg:p-8">
 
           {/* ===== HEADER — Big, clear, impossible to miss ===== */}
           <div className="text-center mb-5 sm:mb-6">
             <div className="inline-flex items-center gap-2 mb-2">
-              <Gift className="h-5 w-5 sm:h-6 sm:w-6 text-green-500" />
-              <span className="text-sm sm:text-base font-bold text-green-500 uppercase tracking-wider">{t('pack.specialOffer')}</span>
-              <Gift className="h-5 w-5 sm:h-6 sm:w-6 text-green-500" />
+              <Gift className="h-5 w-5 sm:h-6 sm:w-6 text-thunder-accent" />
+              <span className="text-sm sm:text-base font-bold text-thunder-accent uppercase tracking-wider">{t('pack.specialOffer')}</span>
+              <Gift className="h-5 w-5 sm:h-6 sm:w-6 text-thunder-accent" />
             </div>
-            <h3 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-foreground mb-2">
+            <h3 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-foreground mb-2">
               {t('pack.title')}
             </h3>
-            <p className="text-sm sm:text-base text-thunder-dimmed max-w-lg mx-auto">
+            <p className="text-sm sm:text-base text-foreground/70 max-w-lg mx-auto font-medium">
               {t('pack.description')}
             </p>
           </div>

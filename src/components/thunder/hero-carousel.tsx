@@ -40,13 +40,13 @@ const CATEGORY_STYLE: Record<string, {
   badge: string;
   ctaColor: string;
 }> = {
-  keychain: { badge: 'FABRIQU\u00C9 EN TUNISIE', ctaColor: '#E05A47' },
+  keychain: { badge: 'FABRIQUÉ EN TUNISIE', ctaColor: '#E05A47' },
   homedecor: { badge: 'COLLECTION DESIGN', ctaColor: '#0D9488' },
   gadgets: { badge: 'ANTI-STRESS & FUN', ctaColor: '#E05A47' },
-  custom3d: { badge: 'VOTRE ID\u00C9E, NOTRE IMPRESSION', ctaColor: '#D97706' },
-  Speciale: { badge: '\u00C9DITION LIMIT\u00C9E', ctaColor: '#E05A47' },
+  custom3d: { badge: 'VOTRE IDÉE, NOTRE IMPRESSION', ctaColor: '#D97706' },
+  Speciale: { badge: 'ÉDITION LIMITÉE', ctaColor: '#E05A47' },
   Anime: { badge: 'FIGURINES MANGA', ctaColor: '#C026D3' },
-  cupholder: { badge: 'CR\u00C9ATIF & ORIGINAL', ctaColor: '#E05A47' },
+  cupholder: { badge: 'CRÉATIF & ORIGINAL', ctaColor: '#E05A47' },
   mobile: { badge: 'MECHA DESIGN', ctaColor: '#4F46E5' },
 };
 
@@ -119,7 +119,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
           cat: cat.id,
           productCount: catProds.length,
           badge: style.badge,
-          ctaText: 'D\u00E9couvrir',
+          ctaText: 'Découvrir',
           productImages: uniqueImages.slice(0, 5),
           productVideos: uniqueVideos.slice(0, 2),
           hasVideo: uniqueVideos.length > 0,
@@ -238,12 +238,12 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
 
   return (
     <div
-      className="w-full relative overflow-hidden bg-white"
+      className="w-full relative overflow-hidden bg-background"
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
       {/* Progress bar at top */}
-      <div className="absolute top-0 left-0 right-0 h-[3px] bg-gray-100 z-20">
+      <div className="absolute top-0 left-0 right-0 h-[3px] bg-border z-20">
         <div
           className="h-full transition-all duration-75 ease-linear"
           style={{ width: `${progress}%`, backgroundColor: '#E05A47' }}
@@ -268,27 +268,27 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                       handleSlideClick(slide.cat);
                     }
                   }}
-                  className="block w-full bg-white"
+                  className="block w-full bg-background"
                 >
                   <div className="max-w-[1600px] mx-auto px-5 sm:px-8 lg:px-12">
-                    <div className="flex items-center min-h-[300px] sm:min-h-[400px] lg:min-h-[480px]">
+                    <div className="flex items-center min-h-[320px] sm:min-h-[420px] lg:min-h-[520px]">
 
                       {/* ===== LEFT COLUMN: Text content ===== */}
                       <div className="w-full sm:w-[42%] lg:w-[38%] py-8 sm:py-10 lg:py-14 pr-4 sm:pr-6 relative z-10">
-                        <span className="inline-block text-[11px] sm:text-xs font-semibold uppercase tracking-[0.2em] text-gray-400 mb-4 sm:mb-6">
+                        <span className="inline-block text-[11px] sm:text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-4 sm:mb-6">
                           {slide.badge}
                         </span>
 
-                        <h2 className="text-[30px] sm:text-[40px] lg:text-[48px] xl:text-[56px] font-extrabold text-gray-900 leading-[1.05] mb-4 sm:mb-5">
+                        <h2 className="text-[30px] sm:text-[40px] lg:text-[48px] xl:text-[56px] font-extrabold text-foreground leading-[1.05] mb-4 sm:mb-5">
                           {slide.title}
                         </h2>
 
-                        <p className="text-base sm:text-lg text-gray-500 mb-2">
-                          <span className="font-medium text-gray-400">D\u00E8s</span>{' '}
-                          <span className="font-bold text-gray-900">8 TND</span>
+                        <p className="text-base sm:text-lg text-muted-foreground mb-2">
+                          <span className="font-medium">Dès</span>{' '}
+                          <span className="font-bold text-foreground">8 TND</span>
                         </p>
-                        <p className="text-sm text-gray-400 mb-6 sm:mb-8">
-                          {slide.productCount} {slide.productCount > 1 ? 'produits' : 'produit'} \u2022 Livraison en Tunisie
+                        <p className="text-sm text-muted-foreground mb-6 sm:mb-8">
+                          {slide.productCount} {slide.productCount > 1 ? 'produits' : 'produit'} • Livraison en Tunisie
                         </p>
 
                         <span
@@ -321,10 +321,10 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
 
                         {/* VIDEO SLIDE: if category has a video, show it as the main element */}
                         {slide.hasVideo ? (
-                          <div className="relative flex items-center justify-center w-full h-[280px] sm:h-[340px] lg:h-[400px]">
+                          <div className="relative flex items-center justify-center w-full h-[300px] sm:h-[360px] lg:h-[440px]">
                             {/* Background image cards (decorative, slightly visible) */}
                             {slide.productImages.length >= 2 && (
-                              <div className="absolute left-[2%] sm:left-[5%] w-[120px] sm:w-[150px] lg:w-[180px] h-[160px] sm:h-[200px] lg:h-[240px] rounded-lg overflow-hidden shadow-lg transform -rotate-8 opacity-50 bg-gray-50">
+                              <div className="absolute left-[2%] sm:left-[5%] w-[140px] sm:w-[170px] lg:w-[210px] h-[180px] sm:h-[230px] lg:h-[280px] rounded-lg overflow-hidden shadow-lg transform -rotate-8 opacity-50 bg-card">
                                 <Image
                                   src={optimizeCloudinaryUrl(slide.productImages[1], 300, { crop: 'fill', gravity: 'auto' })}
                                   alt=""
@@ -338,13 +338,14 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                             )}
 
                             {/* Main video card — center, large */}
-                            <div className="absolute left-[15%] sm:left-[20%] lg:left-[22%] w-[200px] sm:w-[260px] lg:w-[320px] h-[240px] sm:h-[300px] lg:h-[360px] rounded-xl overflow-hidden shadow-2xl bg-black border-2 border-white z-10">
+                            <div className="absolute left-[15%] sm:left-[18%] lg:left-[20%] w-[240px] sm:w-[300px] lg:w-[380px] h-[280px] sm:h-[340px] lg:h-[420px] rounded-xl overflow-hidden shadow-2xl bg-black border-2 border-background z-10">
                               <video
                                 src={slide.productVideos[0]}
                                 muted
                                 playsInline
                                 loop
                                 autoPlay
+                                preload="auto"
                                 className="w-full h-full object-cover"
                               />
                               {/* Video badge */}
@@ -366,7 +367,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
 
                             {/* Right decorative image card */}
                             {slide.productImages.length >= 1 && (
-                              <div className="absolute right-[2%] sm:right-[5%] w-[110px] sm:w-[140px] lg:w-[160px] h-[150px] sm:h-[190px] lg:h-[220px] rounded-lg overflow-hidden shadow-lg transform rotate-6 opacity-50 bg-gray-50">
+                              <div className="absolute right-[2%] sm:right-[5%] w-[130px] sm:w-[160px] lg:w-[190px] h-[170px] sm:h-[220px] lg:h-[260px] rounded-lg overflow-hidden shadow-lg transform rotate-6 opacity-50 bg-card">
                                 <Image
                                   src={optimizeCloudinaryUrl(slide.productImages[0], 300, { crop: 'fill', gravity: 'auto' })}
                                   alt=""
@@ -381,10 +382,10 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                           </div>
                         ) : (
                           /* IMAGE SLIDE: rotating/cycling images — Bookworm overlapping style */
-                          <div className="relative flex items-center justify-center w-full h-[280px] sm:h-[340px] lg:h-[400px]">
+                          <div className="relative flex items-center justify-center w-full h-[300px] sm:h-[360px] lg:h-[440px]">
                             {/* Back card — 3rd image (or current+2 cycling) */}
                             {slide.productImages.length >= 3 && (
-                              <div className="absolute left-[5%] sm:left-[8%] w-[140px] sm:w-[180px] lg:w-[200px] h-[180px] sm:h-[230px] lg:h-[260px] rounded-lg overflow-hidden shadow-lg transform -rotate-6 opacity-80 bg-gray-50">
+                              <div className="absolute left-[5%] sm:left-[8%] w-[160px] sm:w-[200px] lg:w-[240px] h-[200px] sm:h-[260px] lg:h-[300px] rounded-lg overflow-hidden shadow-lg transform -rotate-6 opacity-80 bg-card">
                                 <Image
                                   src={optimizeCloudinaryUrl(slide.productImages[(activeIdx + 2) % slide.productImages.length], 300, { crop: 'fill', gravity: 'auto' })}
                                   alt=""
@@ -399,7 +400,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
 
                             {/* Middle card — next image in cycle */}
                             {slide.productImages.length >= 2 && (
-                              <div className="absolute left-[18%] sm:left-[22%] w-[150px] sm:w-[190px] lg:w-[220px] h-[200px] sm:h-[250px] lg:h-[290px] rounded-lg overflow-hidden shadow-xl transform -rotate-2 opacity-90 bg-gray-50">
+                              <div className="absolute left-[18%] sm:left-[22%] w-[170px] sm:w-[220px] lg:w-[260px] h-[220px] sm:h-[280px] lg:h-[330px] rounded-lg overflow-hidden shadow-xl transform -rotate-2 opacity-90 bg-card">
                                 <Image
                                   src={optimizeCloudinaryUrl(slide.productImages[(activeIdx + 1) % slide.productImages.length], 300, { crop: 'fill', gravity: 'auto' })}
                                   alt=""
@@ -413,11 +414,11 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                             )}
 
                             {/* Center card — current active image (largest, front) with smooth transition */}
-                            <div className="absolute left-[28%] sm:left-[33%] w-[170px] sm:w-[220px] lg:w-[260px] h-[220px] sm:h-[280px] lg:h-[330px] rounded-lg overflow-hidden shadow-2xl transform rotate-1 bg-gray-50 border-2 border-white">
+                            <div className="absolute left-[28%] sm:left-[33%] w-[190px] sm:w-[250px] lg:w-[300px] h-[240px] sm:h-[320px] lg:h-[380px] rounded-lg overflow-hidden shadow-2xl transform rotate-1 bg-card border-2 border-background">
                               <Image
                                 key={currentImg}
                                 src={optimizeCloudinaryUrl(currentImg, 400, { crop: 'fill', gravity: 'auto' })}
-                                alt={`Impression 3D \u2014 ${slide.title}`}
+                                alt={`Impression 3D — ${slide.title}`}
                                 fill
                                 className="object-cover animate-fadeIn"
                                 sizes="260px"
@@ -429,7 +430,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
 
                             {/* Right card — 4th image in cycle */}
                             {slide.productImages.length >= 4 && (
-                              <div className="absolute right-[5%] sm:right-[8%] w-[130px] sm:w-[170px] lg:w-[200px] h-[190px] sm:h-[240px] lg:h-[270px] rounded-lg overflow-hidden shadow-lg transform rotate-4 opacity-80 bg-gray-50">
+                              <div className="absolute right-[5%] sm:right-[8%] w-[150px] sm:w-[200px] lg:w-[240px] h-[210px] sm:h-[270px] lg:h-[310px] rounded-lg overflow-hidden shadow-lg transform rotate-4 opacity-80 bg-card">
                                 <Image
                                   src={optimizeCloudinaryUrl(slide.productImages[(activeIdx + 3) % slide.productImages.length], 300, { crop: 'fill', gravity: 'auto' })}
                                   alt=""
@@ -444,7 +445,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
 
                             {/* Far right edge — 5th image hint */}
                             {slide.productImages.length >= 5 && (
-                              <div className="absolute right-0 w-[80px] sm:w-[100px] lg:w-[120px] h-[160px] sm:h-[200px] lg:h-[230px] rounded-r-none rounded-l-lg overflow-hidden shadow-md transform rotate-6 opacity-60 bg-gray-50">
+                              <div className="absolute right-0 w-[100px] sm:w-[130px] lg:w-[160px] h-[180px] sm:h-[230px] lg:h-[270px] rounded-r-none rounded-l-lg overflow-hidden shadow-md transform rotate-6 opacity-60 bg-card">
                                 <Image
                                   src={optimizeCloudinaryUrl(slide.productImages[(activeIdx + 4) % slide.productImages.length], 200, { crop: 'fill', gravity: 'auto' })}
                                   alt=""
@@ -470,7 +471,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
         {/* Left arrow */}
         <button
           onClick={scrollPrev}
-          className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white hover:bg-gray-50 shadow-md border border-gray-200 flex items-center justify-center text-gray-600 hover:text-gray-900 transition-all duration-200"
+          className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-background hover:bg-card shadow-md border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-all duration-200"
           aria-label={t('general.previous')}
         >
           <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -479,7 +480,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
         {/* Right arrow */}
         <button
           onClick={scrollNext}
-          className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white hover:bg-gray-50 shadow-md border border-gray-200 flex items-center justify-center text-gray-600 hover:text-gray-900 transition-all duration-200"
+          className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-background hover:bg-card shadow-md border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-all duration-200"
           aria-label={t('general.next')}
         >
           <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -487,15 +488,15 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
       </div>
 
       {/* Pagination dots */}
-      <div className="flex items-center justify-center gap-2.5 py-4 sm:py-5 bg-white">
+      <div className="flex items-center justify-center gap-2.5 py-4 sm:py-5 bg-background">
         {carouselSlides.map((_, i) => (
           <button
             key={i}
             onClick={() => emblaApi?.scrollTo(i)}
             className={`transition-all duration-300 rounded-full ${
               i === selectedIndex
-                ? 'w-2.5 h-2.5 bg-gray-900'
-                : 'w-2.5 h-2.5 bg-gray-300 hover:bg-gray-400'
+                ? 'w-2.5 h-2.5 bg-thunder-accent'
+                : 'w-2.5 h-2.5 bg-border hover:bg-muted-foreground'
             }`}
             aria-label={`Diapositive ${i + 1}`}
           />
