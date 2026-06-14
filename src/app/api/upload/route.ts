@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isAdminAuthenticated } from '@/lib/session';
 
 // Cloudinary cloud name: support both the existing NEXT_PUBLIC_ var and a server-only var
 function getCloudName(): string | undefined {
@@ -8,7 +9,17 @@ function getCloudName(): string | undefined {
 const UPLOAD_PRESET = 'thunder3d_unsigned';
 
 // GET /api/upload — Returns Cloudinary configuration for client-side direct upload
-export async function GET() {
+// REQUIRES admin auth — unsigned upload credentials must not be public
+export async function GET(request: NextRequest) {
+  // Admin authentication required
+  const adminSecret = process.env.ADMIN_SECRET || '';
+  const authHeader = request.headers.get('authorization');
+  const cookieToken = request.cookies.get('stock_token')?.value;
+
+  if (!isAdminAuthenticated(authHeader, cookieToken, adminSecret)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const cloudName = getCloudName();
 
   if (!cloudName) {
@@ -38,12 +49,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Admin authentication
-    const adminSecret = process.env.ADMIN_SECRET;
+    // Admin authentication (supports session tokens and raw secret)
+    const adminSecret = process.env.ADMIN_SECRET || '';
     const authHeader = request.headers.get('authorization');
-    const token = authHeader?.replace('Bearer ', '');
+    const cookieToken = request.cookies.get('stock_token')?.value;
 
-    if (!adminSecret || token !== adminSecret) {
+    if (!isAdminAuthenticated(authHeader, cookieToken, adminSecret)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -107,12 +118,12 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    // Admin authentication
-    const adminSecret = process.env.ADMIN_SECRET;
+    // Admin authentication (supports session tokens and raw secret)
+    const adminSecret = process.env.ADMIN_SECRET || '';
     const authHeader = request.headers.get('authorization');
-    const token = authHeader?.replace('Bearer ', '');
+    const cookieToken = request.cookies.get('stock_token')?.value;
 
-    if (!adminSecret || token !== adminSecret) {
+    if (!isAdminAuthenticated(authHeader, cookieToken, adminSecret)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

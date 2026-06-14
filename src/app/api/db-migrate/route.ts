@@ -1,16 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { isAdminAuthenticated } from '@/lib/session';
 
 // POST /api/db-migrate — Add missing columns to the Neon database
 // This runs raw SQL to add columns that prisma db push may have missed
 export async function POST(request: NextRequest) {
   try {
     // Admin authentication
-    const adminSecret = process.env.ADMIN_SECRET;
+    const adminSecret = process.env.ADMIN_SECRET || '';
     const authHeader = request.headers.get('authorization');
-    const token = authHeader?.replace('Bearer ', '');
+    const cookieToken = request.cookies.get('stock_token')?.value;
 
-    if (!adminSecret || token !== adminSecret) {
+    if (!isAdminAuthenticated(authHeader, cookieToken, adminSecret)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -139,11 +140,11 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   try {
     // Admin authentication — database structure is sensitive information
-    const adminSecret = process.env.ADMIN_SECRET;
+    const adminSecret = process.env.ADMIN_SECRET || '';
     const authHeader = request.headers.get('authorization');
-    const token = authHeader?.replace('Bearer ', '');
+    const cookieToken = request.cookies.get('stock_token')?.value;
 
-    if (!adminSecret || token !== adminSecret) {
+    if (!isAdminAuthenticated(authHeader, cookieToken, adminSecret)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

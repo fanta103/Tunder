@@ -155,10 +155,12 @@ export const SUPPLIER_TYPES = ['filament', 'packaging', 'gadgets', 'pieces', 'au
 
 /**
  * Check if user is authenticated for stock app (has valid stock_token cookie)
+ * Note: Since the cookie is httpOnly, JS can't read it directly. We rely on
+ * a non-httpOnly indicator cookie set alongside the session token.
  */
 export function isStockAuthenticated(): boolean {
   if (typeof document === 'undefined') return false;
-  return document.cookie.includes('stock_token=');
+  return document.cookie.includes('stock_auth=1');
 }
 
 /**
@@ -187,17 +189,17 @@ export async function stockLogout(): Promise<void> {
 
 /**
  * Get auth headers for stock API calls
- * Reads the stock_token cookie (set by /api/stock/auth login) and sends it as Bearer token
+ * The httpOnly stock_token cookie is sent automatically by the browser.
+ * As a fallback (e.g., for programmatic access or dev), use NEXT_PUBLIC_ADMIN_SECRET.
  */
 function getStockAuthHeaders(): Record<string, string> {
-  // Try cookie first (set by login), then fallback to env var for development
-  const cookieMatch = typeof document !== 'undefined'
-    ? document.cookie.match(/(?:^|;\s*)stock_token=([^;]*)/)
-    : null;
-  const token = cookieMatch ? decodeURIComponent(cookieMatch[1]) : process.env.NEXT_PUBLIC_ADMIN_SECRET || '';
-  if (token) {
-    return { Authorization: `Bearer ${token}` };
+  // Fallback for programmatic/dev access: send raw secret as Bearer token
+  const devSecret = process.env.NEXT_PUBLIC_ADMIN_SECRET || '';
+  if (devSecret) {
+    return { Authorization: `Bearer ${devSecret}` };
   }
+  // Browser requests: the httpOnly stock_token cookie is sent automatically
+  // No need to manually read or include it
   return {};
 }
 

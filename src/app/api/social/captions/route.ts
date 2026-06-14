@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { isAdminAuthenticated } from '@/lib/session';
 
 /**
  * Generate optimized social media captions for a product.
@@ -10,11 +11,11 @@ import { db } from '@/lib/db';
 export async function GET(request: NextRequest) {
   try {
     // Admin authentication — captions contain marketing strategy and pricing intelligence
-    const adminSecret = process.env.ADMIN_SECRET;
+    const adminSecret = process.env.ADMIN_SECRET || '';
     const authHeader = request.headers.get('authorization');
-    const token = authHeader?.replace('Bearer ', '');
+    const cookieToken = request.cookies.get('stock_token')?.value;
 
-    if (!adminSecret || token !== adminSecret) {
+    if (!isAdminAuthenticated(authHeader, cookieToken, adminSecret)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

@@ -1,14 +1,15 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { isAdminAuthenticated } from '@/lib/session';
 
-export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     // Admin authentication — check that ADMIN_SECRET is set AND token matches
-    const adminSecret = process.env.ADMIN_SECRET;
+    const adminSecret = process.env.ADMIN_SECRET || '';
     const authHeader = request.headers.get('Authorization');
-    const token = authHeader?.replace('Bearer ', '');
+    const cookieToken = request.cookies.get('stock_token')?.value;
 
-    if (!adminSecret || token !== adminSecret) {
+    if (!isAdminAuthenticated(authHeader, cookieToken, adminSecret)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -45,14 +46,14 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   }
 }
 
-export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     // Admin authentication — check that ADMIN_SECRET is set AND token matches
-    const adminSecret = process.env.ADMIN_SECRET;
+    const adminSecret = process.env.ADMIN_SECRET || '';
     const authHeader = request.headers.get('Authorization');
-    const token = authHeader?.replace('Bearer ', '');
+    const cookieToken = request.cookies.get('stock_token')?.value;
 
-    if (!adminSecret || token !== adminSecret) {
+    if (!isAdminAuthenticated(authHeader, cookieToken, adminSecret)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

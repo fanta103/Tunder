@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { isAdminAuthenticated } from '@/lib/session';
 
 const IMAGES: Record<string, string> = {
   cup: "https://makerworld.bblmw.com/makerworld/model/USf5e1b5f92be8a3/design/f64a777944bc52d4.jpg?x-oss-process=image/resize,w_1000/format,webp",
@@ -42,11 +43,11 @@ export async function POST(request: NextRequest) {
     }
 
     // Admin authentication
-    const adminSecret = process.env.ADMIN_SECRET;
+    const adminSecret = process.env.ADMIN_SECRET || '';
     const authHeader = request.headers.get('authorization');
-    const token = authHeader?.replace('Bearer ', '');
+    const cookieToken = request.cookies.get('stock_token')?.value;
 
-    if (!adminSecret || token !== adminSecret) {
+    if (!isAdminAuthenticated(authHeader, cookieToken, adminSecret)) {
       return NextResponse.json({ error: 'Unauthorized. Admin access required.' }, { status: 401 });
     }
     // Seed categories

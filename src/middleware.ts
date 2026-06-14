@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
+import { isAdminAuthenticated } from '@/lib/session';
 
-// Stock app password — fallback if ADMIN_SECRET env var is not set
-const STOCK_PASSWORD = process.env.ADMIN_SECRET || '';
+// Admin secret for auth verification
+const ADMIN_SECRET = process.env.ADMIN_SECRET || '';
 
 // Map of ?cat= values to their SEO-friendly /categories/[slug] URLs
 const catRedirectMap: Record<string, string> = {
@@ -58,11 +59,11 @@ export function middleware(request: NextRequest) {
 
     // Stock management API routes — require admin auth for ALL methods (GET included)
     // Must be checked BEFORE the public GET bypass to protect sensitive business data
-    // Accepts either: Authorization: Bearer <token> header OR stock_token cookie
+    // Accepts session tokens (from cookie) or raw ADMIN_SECRET (from Bearer header)
     if (pathname.startsWith('/api/stock/')) {
       const authHeader = request.headers.get('Authorization');
-      const token = authHeader?.replace('Bearer ', '') || request.cookies.get('stock_token')?.value;
-      if (token !== STOCK_PASSWORD) {
+      const cookieToken = request.cookies.get('stock_token')?.value;
+      if (!isAdminAuthenticated(authHeader, cookieToken, ADMIN_SECRET)) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
       }
       return NextResponse.next();
@@ -84,8 +85,8 @@ export function middleware(request: NextRequest) {
     if (method === 'GET') {
       if (adminOnlyGetPaths.some(p => pathname === p || pathname.startsWith(p + '/'))) {
         const authHeader = request.headers.get('Authorization');
-        const token = authHeader?.replace('Bearer ', '') || request.cookies.get('stock_token')?.value;
-        if (token !== STOCK_PASSWORD) {
+        const cookieToken = request.cookies.get('stock_token')?.value;
+        if (!isAdminAuthenticated(authHeader, cookieToken, ADMIN_SECRET)) {
           return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
       }
@@ -128,9 +129,9 @@ export function middleware(request: NextRequest) {
 
     // All other write operations require admin auth
     const authHeader = request.headers.get('Authorization');
-    const token = authHeader?.replace('Bearer ', '') || request.cookies.get('stock_token')?.value;
+    const cookieToken = request.cookies.get('stock_token')?.value;
 
-    if (token === STOCK_PASSWORD) {
+    if (isAdminAuthenticated(authHeader, cookieToken, ADMIN_SECRET)) {
       return NextResponse.next();
     }
 

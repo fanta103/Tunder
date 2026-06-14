@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { isAdminAuthenticated } from '@/lib/session';
 import { revalidatePath } from 'next/cache';
 
 // POST /api/products/reorder — Save product order for a category
@@ -8,10 +9,10 @@ import { revalidatePath } from 'next/cache';
 export async function POST(request: NextRequest) {
   try {
     // Admin authentication — defense in depth
-    const adminSecret = process.env.ADMIN_SECRET;
+    const adminSecret = process.env.ADMIN_SECRET || '';
     const authHeader = request.headers.get('authorization');
-    const token = authHeader?.replace('Bearer ', '');
-    if (!adminSecret || token !== adminSecret) {
+    const cookieToken = request.cookies.get('stock_token')?.value;
+    if (!isAdminAuthenticated(authHeader, cookieToken, adminSecret)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
