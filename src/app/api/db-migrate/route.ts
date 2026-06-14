@@ -117,6 +117,20 @@ export async function POST(request: NextRequest) {
       results.push(`Anime name fix: ${e.message}`);
     }
 
+    // Add 'packConfig' column to site_settings if missing
+    try {
+      await db.$executeRawUnsafe(`
+        ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS "packConfig" TEXT NOT NULL DEFAULT '[]';
+      `);
+      results.push('Added packConfig column to site_settings');
+    } catch (e: any) {
+      if (e.message?.includes('already exists')) {
+        results.push('packConfig column already exists');
+      } else {
+        results.push(`packConfig: ${e.message}`);
+      }
+    }
+
     // Verify
     const testProduct = await db.product.findFirst({
       select: { id: true, order: true, isGift: true, personalizable: true },
