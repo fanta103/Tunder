@@ -271,3 +271,30 @@ Stage Summary:
 - Full-page layout with max-w-7xl content area and proper scroll areas
 - /gestion page is completely unchanged
 - Navbar gear icon now navigates internally to /admin instead of external redirect
+
+---
+Task ID: 1
+Agent: main
+Task: Redesign Pack Spéciale component from inline product grid to Pre-Curated Bundle Cards
+
+Work Log:
+- Analyzed product/category structure (Prisma schema, ProductWithRelations, cart store)
+- Prices are stored as millimes but displayed as whole TND numbers in the UI
+- Categories: keychain, gifts, homedecor, gadgets, custom3d
+- Product↔Category is a loose string-key join via Product.cat ↔ Category.id
+- Designed bundle auto-generation logic using product name/category matching
+- Defined 3 bundle types: Pack Gamer (🎮), Pack Kawaii (🌸), Pack Décoration (✨)
+- Each bundle auto-filters eligible products by name keywords and category
+- Only shows bundles that have ≥3 matching products
+- Created "Pack Sur Mesure" (custom builder) card with gradient border + dashed inner accent
+- Clicking "Choisir mes produits" opens the existing step-by-step builder inline
+- Builder has a "Retour" button to go back to bundle cards view
+- Pre-curated bundles add to cart in one click (auto-picks first available gift)
+- Build passes successfully
+
+Stage Summary:
+- Replaced the confusing product grid with clear "offer cards" that users understand as offers, not product pages
+- 3 auto-generated bundle cards + 1 "Pack Sur Mesure" custom builder card
+- One-click add for pre-curated bundles (solves the "I tapped expecting product details" problem)
+- Custom builder preserved for users who want full control
+- File: src/components/thunder/pack-speciale.tsx (fully rewritten)
