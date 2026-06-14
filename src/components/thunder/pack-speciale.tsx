@@ -312,35 +312,21 @@ export function PackSpeciale() {
 
   return (
     <section className="py-0">
-      {/* ===== STRIP BANNER ===== */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-thunder-accent via-red-500 to-rose-500">
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-0 left-0 w-40 h-40 bg-white rounded-full -translate-x-1/2 -translate-y-1/2" />
-          <div className="absolute bottom-0 right-0 w-60 h-60 bg-white rounded-full translate-x-1/3 translate-y-1/3" />
-        </div>
-        <div className="relative text-center py-4 sm:py-5">
-          <div className="inline-flex items-center gap-2 sm:gap-3">
-            <Zap className="h-5 w-5 sm:h-6 sm:w-6 text-white animate-pulse" />
-            <span className="text-base sm:text-lg lg:text-xl font-black text-white uppercase tracking-wider">
-              {t('pack.specialOffer') || 'Offre Spéciale'}
-            </span>
-            <Zap className="h-5 w-5 sm:h-6 sm:w-6 text-white animate-pulse" />
-          </div>
-        </div>
-      </div>
-
       {/* ===== MAIN SECTION ===== */}
       <div className="relative border-b-4 border-thunder-accent bg-gradient-to-br from-thunder-accent/8 via-thunder-accent/3 to-green-500/3">
+        {/* Red strip accent bar — no duplicate text */}
+        <div className="h-1 bg-gradient-to-r from-thunder-accent via-red-500 to-rose-500" />
+
         <div className="relative p-4 sm:p-6 lg:p-8">
 
           {/* ===== HEADER ===== */}
           <div className="text-center mb-5 sm:mb-6">
             <div className="inline-flex items-center gap-2 mb-3">
-              <Gift className="h-6 w-6 sm:h-7 sm:w-7 text-thunder-accent" />
+              <Zap className="h-6 w-6 sm:h-7 sm:w-7 text-thunder-accent animate-pulse" />
               <h3 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-foreground">
                 {t('pack.title') || 'Pack Spéciale'}
               </h3>
-              <Gift className="h-6 w-6 sm:h-7 sm:w-7 text-thunder-accent" />
+              <Zap className="h-6 w-6 sm:h-7 sm:w-7 text-thunder-accent animate-pulse" />
             </div>
             <p className="text-sm sm:text-base text-foreground/70 max-w-xl mx-auto font-medium leading-relaxed">
               {t('pack.description') || 'Choisissez 3 produits et un cadeau gratuit sera ajouté à votre panier !'}

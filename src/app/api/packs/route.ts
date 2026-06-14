@@ -19,9 +19,17 @@ interface PackConfigItem {
 export async function GET() {
   try {
     const settings = await db.siteSetting.findUnique({ where: { id: 1 } });
-    const packConfig: PackConfigItem[] = settings?.packConfig
-      ? JSON.parse(settings.packConfig)
-      : [];
+
+    // Safely parse packConfig — handle missing column gracefully
+    let packConfig: PackConfigItem[] = [];
+    if (settings?.packConfig) {
+      try {
+        const parsed = JSON.parse(settings.packConfig);
+        if (Array.isArray(parsed)) packConfig = parsed;
+      } catch {
+        packConfig = [];
+      }
+    }
 
     // If packs have explicit productIds, resolve product data
     const packs = await Promise.all(
@@ -79,15 +87,64 @@ export async function PUT(request: NextRequest) {
     // Save as JSON string
     const packConfigJson = JSON.stringify(packs);
 
-    await db.siteSetting.upsert({
-      where: { id: 1 },
-      update: { packConfig: packConfigJson },
-      create: { id: 1, packConfig: packConfigJson },
-    });
+    // Try to update first, then create if row doesn't exist
+    try {
+      const existing = await db.siteSetting.findUnique({ where: { id: 1 } });
+
+      if (existing) {
+        await db.siteSetting.update({
+          where: { id: 1 },
+          data: { packConfig: packConfigJson },
+        });
+      } else {
+        await db.siteSetting.create({
+          data: {
+            id: 1,
+            packConfig: packConfigJson,
+            email: '',
+            whatsapp: '',
+            instagram: '',
+            facebook: '',
+            whatsappUrl: '',
+            instagramUrl: '',
+            facebookUrl: '',
+            freeZones: '',
+            deliveryFee: 8,
+          },
+        });
+      }
+    } catch (dbError: unknown) {
+      // If packConfig column doesn't exist yet, try running a migration
+      console.error('DB error saving packs (column may not exist):', dbError);
+
+      // Try to add the column via raw SQL if SQLite
+      try {
+        await db.$executeRawUnsafe(
+          `ALTER TABLE site_settings ADD COLUMN packConfig TEXT NOT NULL DEFAULT '[]'`
+        );
+        // Retry the save
+        const existing = await db.siteSetting.findUnique({ where: { id: 1 } });
+        if (existing) {
+          await db.siteSetting.update({
+            where: { id: 1 },
+            data: { packConfig: packConfigJson },
+          });
+        }
+      } catch (alterError) {
+        console.error('Failed to add packConfig column:', alterError);
+        return NextResponse.json(
+          { error: 'Database schema needs update. Please contact support or run: npx prisma db push' },
+          { status: 500 }
+        );
+      }
+    }
 
     return NextResponse.json({ success: true, count: packs.length });
   } catch (error) {
     console.error('Error saving packs:', error);
-    return NextResponse.json({ error: 'Failed to save packs' }, { status: 500 });
+    return NextResponse.json(
+      { error: `Failed to save packs: ${error instanceof Error ? error.message : 'Unknown error'}` },
+      { status: 500 }
+    );
   }
 }
