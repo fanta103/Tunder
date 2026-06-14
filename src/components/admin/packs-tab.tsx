@@ -23,9 +23,9 @@ import {
   Search,
   Check,
   X,
-  GripVertical,
   Eye,
   EyeOff,
+  Gift,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSiteData, type ProductWithRelations } from '@/lib/use-data';
@@ -39,6 +39,7 @@ export interface PackConfigItem {
   badge: string;
   badgeColor: string;
   productIds: number[];
+  giftProductId: number | null;
   order: number;
   isActive: boolean;
 }
@@ -51,6 +52,7 @@ const DEFAULT_PACK: PackConfigItem = {
   badge: '',
   badgeColor: 'bg-yellow-500 text-white',
   productIds: [],
+  giftProductId: null,
   order: 0,
   isActive: true,
 };
@@ -64,6 +66,88 @@ const BADGE_COLORS = [
   { value: 'bg-red-500 text-white', label: '🔴 Rouge', preview: 'bg-red-500' },
   { value: 'bg-pink-500 text-white', label: '💝 Rose', preview: 'bg-pink-500' },
 ];
+
+/* ─── Default bundles (keyword-matched, used as initial seed) ─── */
+const DEFAULT_BUNDLES: PackConfigItem[] = [
+  {
+    key: 'flexi',
+    emoji: '🦁',
+    nameFr: 'Pack Animaux Flex',
+    nameAr: 'باقة حيوانات مرنة',
+    badge: 'BEST-SELLER 🏆',
+    badgeColor: 'bg-yellow-500 text-white',
+    productIds: [],
+    giftProductId: null,
+    order: 0,
+    isActive: true,
+  },
+  {
+    key: 'bureau',
+    emoji: '📱',
+    nameFr: 'Pack Bureau & Tech',
+    nameAr: 'باقة مكتب وتقنية',
+    badge: 'POPULAIRE 🔥',
+    badgeColor: 'bg-orange-500 text-white',
+    productIds: [],
+    giftProductId: null,
+    order: 1,
+    isActive: true,
+  },
+  {
+    key: 'zen',
+    emoji: '🍵',
+    nameFr: 'Pack Zen & Déco',
+    nameAr: 'باقة زن وديكور',
+    badge: 'NOUVEAU ✨',
+    badgeColor: 'bg-purple-500 text-white',
+    productIds: [],
+    giftProductId: null,
+    order: 2,
+    isActive: true,
+  },
+  {
+    key: 'anime',
+    emoji: '⚔️',
+    nameFr: 'Pack Anime',
+    nameAr: 'باقة أنمي',
+    badge: 'EXCLUSIF 🎌',
+    badgeColor: 'bg-blue-500 text-white',
+    productIds: [],
+    giftProductId: null,
+    order: 3,
+    isActive: true,
+  },
+];
+
+// Keyword filters for auto-matching products to default bundles
+const BUNDLE_FILTERS: Record<string, (p: ProductWithRelations) => boolean> = {
+  flexi: (p) => {
+    const n = p.name.toLowerCase();
+    return n.includes('flexib') || n.includes('flexi')
+      || n.includes('renard') || n.includes('tigre') || n.includes('lion')
+      || n.includes('chat ') || n.includes('paresseux') || n.includes('lionne');
+  },
+  bureau: (p) => {
+    const n = p.name.toLowerCase();
+    return n.includes('support') || n.includes('robot') || n.includes('cube')
+      || n.includes('porte-cart') || n.includes('carte visite') || n.includes('nfc')
+      || n.includes('clicker') || n.includes('pieuvre');
+  },
+  zen: (p) => {
+    const n = p.name.toLowerCase();
+    return n.includes('encens') || n.includes('fleur') || n.includes('baleine')
+      || n.includes('amour') || n.includes('infinie') || n.includes('mère')
+      || n.includes('coton') || n.includes('moaï') || n.includes('samouraï')
+      || n.includes('guerrier') || n.includes('coeur') || n.includes('cœur')
+      || (p.cat === 'homedecor' && !n.includes('support'));
+  },
+  anime: (p) => {
+    const n = p.name.toLowerCase();
+    return p.cat === 'Anime'
+      || n.includes('one piece') || n.includes('dragonball') || n.includes('luffy')
+      || n.includes('stranger') || n.includes('chapeau de paille');
+  },
+};
 
 /* ─── Helper: auth headers ─── */
 function getAuthHeaders(): Record<string, string> {
@@ -87,14 +171,15 @@ export function PacksTab() {
 
   // Product search in dialog
   const [productSearch, setProductSearch] = useState('');
+  const [giftSearch, setGiftSearch] = useState('');
 
   // Delete confirmation
   const [deleteIndex, setDeleteIndex] = useState<number | null>(null);
 
-  // Load packs from API
+  // Load packs from API, or seed defaults
   useEffect(() => {
     loadPacks();
-  }, []);
+  }, [products]);
 
   const loadPacks = async () => {
     setLoading(true);
@@ -103,7 +188,6 @@ export function PacksTab() {
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
-          // Extract pack config without the resolved products
           setPacks(data.map((p: PackConfigItem & { products?: ProductWithRelations[] }) => ({
             key: p.key,
             emoji: p.emoji,
@@ -112,15 +196,43 @@ export function PacksTab() {
             badge: p.badge || '',
             badgeColor: p.badgeColor || 'bg-yellow-500 text-white',
             productIds: p.productIds || [],
+            giftProductId: p.giftProductId ?? null,
             order: p.order || 0,
             isActive: p.isActive !== false,
           })));
+        } else {
+          // No packs configured yet — seed with defaults using current products
+          seedDefaultPacks();
         }
+      } else {
+        seedDefaultPacks();
       }
     } catch {
-      // ignore
+      seedDefaultPacks();
     }
     setLoading(false);
+  };
+
+  // Auto-seed: fill default bundles with matching products from DB
+  const seedDefaultPacks = () => {
+    const eligible = products.filter(p => p.price > 10 && p.stock > 0);
+    const giftProds = products.filter(p => p.isGift === true && p.stock > 0);
+
+    const seeded = DEFAULT_BUNDLES.map(def => {
+      const filterFn = BUNDLE_FILTERS[def.key];
+      const matched = filterFn
+        ? eligible.filter(filterFn).slice(0, 3).map(p => p.id)
+        : [];
+      // Auto-assign first gift product
+      const firstGift = giftProds.length > 0 ? giftProds[0].id : null;
+      return { ...def, productIds: matched, giftProductId: firstGift };
+    });
+
+    setPacks(seeded);
+    // Auto-save the seeded packs
+    if (seeded.some(p => p.productIds.length > 0)) {
+      savePacks(seeded);
+    }
   };
 
   // Save packs to API
@@ -139,7 +251,8 @@ export function PacksTab() {
         setPacks(updatedPacks);
         toast.success('Packs sauvegardés !');
       } else {
-        toast.error('Erreur lors de la sauvegarde');
+        const data = await res.json().catch(() => ({}));
+        toast.error(data.error || 'Erreur lors de la sauvegarde');
       }
     } catch {
       toast.error('Erreur réseau');
@@ -156,6 +269,7 @@ export function PacksTab() {
       order: packs.length,
     });
     setProductSearch('');
+    setGiftSearch('');
     setDialogOpen(true);
   };
 
@@ -164,6 +278,7 @@ export function PacksTab() {
     setEditIndex(index);
     setForm({ ...packs[index] });
     setProductSearch('');
+    setGiftSearch('');
     setDialogOpen(true);
   };
 
@@ -220,6 +335,18 @@ export function PacksTab() {
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   }, [products, productSearch]);
 
+  // Gift products for selection
+  const giftProducts = useMemo(() => {
+    const search = giftSearch.toLowerCase();
+    const gifts = products.filter(p => p.isGift === true && p.stock > 0);
+    // Also include cheap products as gift options
+    const cheapProducts = products.filter(p => p.price <= 10 && p.stock > 0 && !p.isGift);
+    const allGifts = [...gifts, ...cheapProducts];
+    return allGifts.filter(p =>
+      !search || p.name.toLowerCase().includes(search)
+    );
+  }, [products, giftSearch]);
+
   // Resolve product name by ID
   const getProductName = (id: number) => {
     const p = products.find(pr => pr.id === id);
@@ -241,7 +368,7 @@ export function PacksTab() {
             Packs Spéciale
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Gérez les packs affichés dans la section &quot;Pack Spéciale&quot; de la page d&apos;accueil
+            Gérez les packs et choisissez le cadeau gratuit pour chacun
           </p>
         </div>
         <Button
@@ -264,18 +391,9 @@ export function PacksTab() {
         <div className="text-center py-12 space-y-3">
           <Sparkles className="h-12 w-12 mx-auto text-muted-foreground/50" />
           <p className="text-muted-foreground">Aucun pack configuré</p>
-          <p className="text-sm text-muted-foreground/70">
-            Les packs par défaut (Animaux Flex, Bureau, Zen, Anime) seront utilisés automatiquement.
-            <br />Créez des packs personnalisés pour choisir les modèles vous-même.
-          </p>
-          <Button
-            size="sm"
-            variant="outline"
-            className="gap-1"
-            onClick={handleNew}
-          >
+          <Button size="sm" variant="outline" className="gap-1" onClick={handleNew}>
             <Plus className="h-4 w-4" />
-            Créer votre premier pack
+            Créer un pack
           </Button>
         </div>
       ) : (
@@ -311,6 +429,15 @@ export function PacksTab() {
                     </div>
                     <div className="flex items-center gap-3 mt-1 text-sm text-muted-foreground">
                       <span>{pack.productIds.length} produit(s)</span>
+                      {pack.giftProductId && (
+                        <span className="flex items-center gap-1 text-green-600">
+                          <Gift className="h-3 w-3" />
+                          Cadeau: {getProductName(pack.giftProductId)}
+                        </span>
+                      )}
+                      {!pack.giftProductId && (
+                        <span className="text-orange-500 text-xs">Pas de cadeau défini</span>
+                      )}
                       {pack.nameAr && (
                         <span className="text-xs" dir="rtl">{pack.nameAr}</span>
                       )}
@@ -334,6 +461,16 @@ export function PacksTab() {
                             )}
                           </div>
                         ))}
+                        {pack.giftProductId && (
+                          <div className="relative w-10 h-10 rounded-md overflow-hidden bg-green-100 border-2 border-green-400 flex-none">
+                            <img
+                              src={getProductImg(pack.giftProductId)}
+                              alt={getProductName(pack.giftProductId)}
+                              className="w-full h-full object-cover"
+                            />
+                            <Gift className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 text-green-600 bg-white rounded-full" />
+                          </div>
+                        )}
                         {pack.productIds.length > 6 && (
                           <span className="text-xs text-muted-foreground">
                             +{pack.productIds.length - 6}
@@ -461,6 +598,100 @@ export function PacksTab() {
 
             <Separator />
 
+            {/* Gift product selection */}
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <Label className="text-sm font-semibold flex items-center gap-1.5">
+                  <Gift className="h-4 w-4 text-green-500" />
+                  Cadeau gratuit pour ce pack
+                </Label>
+                {form.giftProductId && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-6 text-xs text-red-500"
+                    onClick={() => setForm(prev => ({ ...prev, giftProductId: null }))}
+                  >
+                    Retirer le cadeau
+                  </Button>
+                )}
+              </div>
+
+              {form.giftProductId ? (
+                <div className="flex items-center gap-2 p-2 bg-green-50 border border-green-200 rounded-lg">
+                  <div className="relative w-10 h-10 rounded overflow-hidden bg-green-100 border border-green-300 flex-none">
+                    <img
+                      src={getProductImg(form.giftProductId)}
+                      alt={getProductName(form.giftProductId)}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-medium text-green-800 truncate">
+                      🎁 {getProductName(form.giftProductId)}
+                    </div>
+                    <div className="text-xs text-green-600">
+                      {(products.find(p => p.id === form.giftProductId)?.price ?? 0) / 1000} TND • Cadeau gratuit
+                    </div>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs"
+                    onClick={() => setGiftSearch('')}
+                  >
+                    Changer
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <div className="relative mb-2">
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      value={giftSearch}
+                      onChange={e => setGiftSearch(e.target.value)}
+                      placeholder="Rechercher un cadeau..."
+                      className="pl-9 h-9"
+                    />
+                  </div>
+                  <ScrollArea className="h-[120px] border rounded-lg">
+                    <div className="p-2 space-y-1">
+                      {giftProducts.map(product => (
+                        <button
+                          key={product.id}
+                          type="button"
+                          className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left hover:bg-green-50 transition-colors"
+                          onClick={() => {
+                            setForm(prev => ({ ...prev, giftProductId: product.id }));
+                            setGiftSearch('');
+                          }}
+                        >
+                          <div className="relative w-8 h-8 rounded overflow-hidden bg-muted flex-none">
+                            <img src={product.img} alt={product.name} className="w-full h-full object-cover" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-sm font-medium truncate">{product.name}</div>
+                            <div className="text-xs text-muted-foreground">
+                              {(product.price / 1000).toFixed(1)} TND
+                              {product.isGift && <span className="text-green-600 ml-1">🎁 Cadeau</span>}
+                            </div>
+                          </div>
+                          <Gift className="h-4 w-4 text-green-400 flex-none" />
+                        </button>
+                      ))}
+                      {giftProducts.length === 0 && (
+                        <div className="text-center py-4 text-sm text-muted-foreground">
+                          Aucun produit cadeau trouvé
+                        </div>
+                      )}
+                    </div>
+                  </ScrollArea>
+                </>
+              )}
+            </div>
+
+            <Separator />
+
             {/* Product selection */}
             <div>
               <div className="flex items-center justify-between mb-2">
@@ -508,7 +739,7 @@ export function PacksTab() {
               </div>
 
               {/* Product list */}
-              <ScrollArea className="h-[250px] border rounded-lg">
+              <ScrollArea className="h-[200px] border rounded-lg">
                 <div className="p-2 space-y-1">
                   {filteredProducts.map(product => {
                     const isSelected = form.productIds.includes(product.id);

@@ -106,9 +106,11 @@ export function PackSpeciale() {
     badge?: string;
     badgeColor?: string;
     productIds: number[];
+    giftProductId: number | null;
     order: number;
     isActive: boolean;
     products: ProductWithRelations[];
+    giftProduct: ProductWithRelations | null;
   }> | null>(null);
 
   useEffect(() => {
@@ -122,7 +124,7 @@ export function PackSpeciale() {
       .catch(() => {});
   }, []);
 
-  /* ─── Derived data ─── */
+  /* ─── derived data ─── */
   const eligibleProducts = useMemo(() => {
     return rawProducts
       .filter(p => p.price > 10 && p.stock > 0)
@@ -147,11 +149,17 @@ export function PackSpeciale() {
       return adminPacks
         .filter(pack => pack.productIds && pack.productIds.length > 0)
         .map(pack => {
-          // Resolve products by ID from all products (not just eligible, admin chose them)
+          // Resolve products by ID
           const packProducts = pack.productIds
             .map(id => rawProducts.find(p => p.id === id))
             .filter((p): p is ProductWithRelations => !!p && p.stock > 0)
             .slice(0, 3);
+          // Resolve gift product — from admin config or API-resolved
+          const adminGift = pack.giftProduct && pack.giftProduct.stock > 0
+            ? pack.giftProduct
+            : pack.giftProductId
+              ? rawProducts.find(p => p.id === pack.giftProductId && p.stock > 0) || null
+              : null;
           return {
             key: pack.key,
             emoji: pack.emoji,
@@ -160,6 +168,7 @@ export function PackSpeciale() {
             badge: pack.badge || '',
             badgeColor: pack.badgeColor || 'bg-yellow-500 text-white',
             products: packProducts,
+            giftProduct: adminGift,
           };
         })
         .filter(b => b.products.length >= 1);
@@ -167,7 +176,7 @@ export function PackSpeciale() {
     // Fallback: hardcoded keyword-matching bundles
     return BUNDLE_DEFINITIONS.map(def => {
       const products = eligibleProducts.filter(def.filterFn).slice(0, 3);
-      return { ...def, products };
+      return { ...def, products, giftProduct: null as ProductWithRelations | null };
     }).filter(b => b.products.length >= 3);
   }, [adminPacks, eligibleProducts, rawProducts]);
 
@@ -208,7 +217,9 @@ export function PackSpeciale() {
   /* ─── Add pre-curated bundle to cart ─── */
   const handleAddBundle = useCallback((bundle: typeof bundles[number]) => {
     const packId = Date.now();
-    const firstGift = giftProducts[0];
+    // Use admin-configured gift for this specific pack, or fallback to first gift product
+    const bundleGift = (bundle as any).giftProduct as ProductWithRelations | null;
+    const firstGift = bundleGift || giftProducts[0];
 
     bundle.products.forEach(product => {
       const defaultColor = product.colors?.[0];
@@ -314,9 +325,6 @@ export function PackSpeciale() {
     <section className="py-0">
       {/* ===== MAIN SECTION ===== */}
       <div className="relative border-b-4 border-thunder-accent bg-gradient-to-br from-thunder-accent/8 via-thunder-accent/3 to-green-500/3">
-        {/* Red strip accent bar — no duplicate text */}
-        <div className="h-1 bg-gradient-to-r from-thunder-accent via-red-500 to-rose-500" />
-
         <div className="relative p-4 sm:p-6 lg:p-8">
 
           {/* ===== HEADER ===== */}

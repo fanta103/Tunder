@@ -11,6 +11,7 @@ interface PackConfigItem {
   badge?: string;
   badgeColor?: string;
   productIds: number[];
+  giftProductId: number | null;
   order: number;
   isActive: boolean;
 }
@@ -43,9 +44,19 @@ export async function GET() {
             include: { colors: true, media: true },
             orderBy: { order: 'asc' },
           });
-          return { ...pack, products };
+
+          // Also resolve gift product
+          let giftProduct = null;
+          if (pack.giftProductId) {
+            giftProduct = await db.product.findUnique({
+              where: { id: pack.giftProductId },
+              include: { colors: true, media: true },
+            });
+          }
+
+          return { ...pack, products, giftProduct };
         }
-        return { ...pack, products: [] };
+        return { ...pack, products: [], giftProduct: null };
       })
     );
 
@@ -114,15 +125,13 @@ export async function PUT(request: NextRequest) {
         });
       }
     } catch (dbError: unknown) {
-      // If packConfig column doesn't exist yet, try running a migration
+      // If packConfig column doesn't exist yet, try adding it
       console.error('DB error saving packs (column may not exist):', dbError);
 
-      // Try to add the column via raw SQL if SQLite
       try {
         await db.$executeRawUnsafe(
           `ALTER TABLE site_settings ADD COLUMN packConfig TEXT NOT NULL DEFAULT '[]'`
         );
-        // Retry the save
         const existing = await db.siteSetting.findUnique({ where: { id: 1 } });
         if (existing) {
           await db.siteSetting.update({
@@ -133,7 +142,7 @@ export async function PUT(request: NextRequest) {
       } catch (alterError) {
         console.error('Failed to add packConfig column:', alterError);
         return NextResponse.json(
-          { error: 'Database schema needs update. Please contact support or run: npx prisma db push' },
+          { error: 'Database schema needs update. Please click "Migrate" in the Products tab first.' },
           { status: 500 }
         );
       }
