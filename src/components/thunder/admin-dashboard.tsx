@@ -383,6 +383,9 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
   const [batchUploading, setBatchUploading] = useState(false);
   const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0 });
 
+  // Active tab state — auto-load data on tab switch
+  const [activeTab, setActiveTab] = useState('products');
+
   // Seeding state
   const [seeding, setSeeding] = useState(false);
 
@@ -410,7 +413,8 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
   const loadReels = async () => {
     setLoadingReels(true);
     try {
-      const res = await fetch('/api/reels');
+      const res = await fetch('/api/reels', { headers: getAuthHeaders() });
+      checkAuthResponse(res);
       const data = await res.json();
       setReels(data);
     } catch {
@@ -424,7 +428,8 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
   const loadOrders = async () => {
     setLoadingOrders(true);
     try {
-      const res = await fetch('/api/orders');
+      const res = await fetch('/api/orders', { headers: getAuthHeaders() });
+      checkAuthResponse(res);
       const data = await res.json();
       setOrders(data);
     } catch {
@@ -433,6 +438,12 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
       setLoadingOrders(false);
     }
   };
+
+  // Auto-load data when switching to reels or orders tab
+  useEffect(() => {
+    if (activeTab === 'reels' && reels.length === 0) loadReels();
+    if (activeTab === 'orders' && orders.length === 0) loadOrders();
+  }, [activeTab]);
 
   // Sync settings form when settings load
   useEffect(() => {
@@ -765,7 +776,7 @@ export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
           </div>
         ) : (
 
-        <Tabs defaultValue="products" className="flex flex-col h-[calc(100vh-4rem)]">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col h-[calc(100vh-4rem)]">
           <div className="px-4 pt-2">
             <TabsList className="w-full grid grid-cols-6">
               <TabsTrigger value="products" className="text-xs gap-1">
