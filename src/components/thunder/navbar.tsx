@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Zap, Search, ShoppingCart, Menu, X, Home, KeyRound, Gift, Paintbrush, Cpu, PenTool, Phone, Star } from 'lucide-react';
+import { Search, ShoppingCart, Menu, X, Home, KeyRound, Gift, Paintbrush, Cpu, PenTool, Phone, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -192,16 +192,6 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
                 {cartCount}
               </Badge>
             )}
-          </Button>
-
-          {/* Commander button — desktop */}
-          <Button
-            size="sm"
-            className="hidden md:flex bg-thunder-accent hover:bg-thunder-accent-light text-white gap-1.5 h-9 px-3"
-            onClick={() => setCartOpen(true)}
-          >
-            <ShoppingCart className="h-4 w-4" />
-            {t('nav.commander')}
           </Button>
         </div>
       </div>
