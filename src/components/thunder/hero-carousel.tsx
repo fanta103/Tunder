@@ -289,13 +289,14 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                   }}
                   className="block w-full bg-background"
                 >
-                  <div className={`max-w-[1600px] mx-auto px-5 sm:px-8 lg:px-12 bg-gradient-to-r ${style.gradient}`}>
-                    <div className="flex items-center min-h-[360px] sm:min-h-[460px] lg:min-h-[560px]">
+                  <div className={`max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12 bg-gradient-to-r ${style.gradient}`}>
+                    {/* MOBILE: Stack vertically (text → image) | DESKTOP: Side-by-side */}
+                    <div className="flex flex-col sm:flex-row items-center min-h-[420px] sm:min-h-[460px] lg:min-h-[560px]">
 
                       {/* ===== LEFT COLUMN: Text content ===== */}
-                      <div className="w-full sm:w-[40%] lg:w-[36%] py-8 sm:py-10 lg:py-14 pr-4 sm:pr-6 relative z-10">
+                      <div className="w-full sm:w-[40%] lg:w-[36%] py-6 sm:py-10 lg:py-14 pr-0 sm:pr-6 relative z-10">
                         <span
-                          className="inline-block text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] px-3 py-1 rounded-full mb-4 sm:mb-6"
+                          className="inline-block text-[9px] sm:text-[11px] font-bold uppercase tracking-[0.15em] sm:tracking-[0.2em] px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full mb-3 sm:mb-6"
                           style={{
                             backgroundColor: `${style.ctaColor}15`,
                             color: style.ctaColor,
@@ -305,35 +306,35 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                           {slide.badge}
                         </span>
 
-                        <h2 className="text-[32px] sm:text-[42px] lg:text-[52px] xl:text-[58px] font-extrabold text-foreground leading-[1.05] mb-4 sm:mb-5">
+                        <h2 className="text-[28px] sm:text-[42px] lg:text-[52px] xl:text-[58px] font-extrabold text-foreground leading-[1.05] mb-3 sm:mb-5">
                           {slide.title}
                         </h2>
 
-                        <p className="text-base sm:text-lg text-foreground/80 mb-1.5">
-                          <span className="text-muted-foreground text-sm sm:text-base">Dès </span>
-                          <span className="font-bold text-xl sm:text-2xl text-foreground">{slide.minPrice} TND</span>
+                        <p className="text-sm sm:text-lg text-foreground/80 mb-1 sm:mb-1.5">
+                          <span className="text-muted-foreground text-xs sm:text-base">Dès </span>
+                          <span className="font-bold text-lg sm:text-2xl text-foreground">{slide.minPrice} TND</span>
                         </p>
-                        <p className="text-sm text-muted-foreground mb-6 sm:mb-8">
+                        <p className="text-xs sm:text-sm text-muted-foreground mb-4 sm:mb-8">
                           {slide.productCount} {slide.productCount > 1 ? 'produits' : 'produit'} &bull; Livraison en Tunisie
                         </p>
 
                         <span
-                          className="inline-flex items-center gap-2 px-7 sm:px-9 py-2.5 sm:py-3 text-sm sm:text-[15px] font-semibold text-white rounded-lg transition-all duration-200 hover:gap-3 shadow-lg hover:shadow-xl"
+                          className="inline-flex items-center gap-2 px-5 sm:px-9 py-2 sm:py-3 text-xs sm:text-[15px] font-semibold text-white rounded-lg transition-all duration-200 hover:gap-3 shadow-lg hover:shadow-xl"
                           style={{ backgroundColor: style.ctaColor }}
                         >
                           {slide.ctaText}
-                          <ArrowRight className="w-4 h-4" />
+                          <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                         </span>
 
                         {/* Image cycle indicators */}
                         {slide.productImages.length > 1 && (
-                          <div className="flex items-center gap-1.5 mt-5">
+                          <div className="flex items-center gap-1.5 mt-4 sm:mt-5">
                             {slide.productImages.slice(0, 6).map((_, i) => (
                               <div
                                 key={i}
                                 className="h-1 rounded-full transition-all duration-300"
                                 style={{
-                                  width: i === activeIdx ? '18px' : '6px',
+                                  width: i === activeIdx ? '14px' : '5px',
                                   backgroundColor: i === activeIdx ? style.ctaColor : '#D1D5DB',
                                 }}
                               />
@@ -343,29 +344,14 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                       </div>
 
                       {/* ===== RIGHT COLUMN: Rotating images/videos ===== */}
-                      <div className="hidden sm:flex sm:w-[60%] lg:w-[64%] items-center justify-center relative py-6 sm:py-8">
+                      {/* MOBILE: Compact featured image below text | DESKTOP: Full overlapping cards */}
+                      <div className="w-full sm:w-[60%] lg:w-[64%] flex items-center justify-center relative py-2 sm:py-8">
 
-                        {/* VIDEO SLIDE: if category has a video, show it as the main element */}
-                        {slide.hasVideo ? (
-                          <div className="relative flex items-center justify-center w-full h-[340px] sm:h-[400px] lg:h-[500px]">
-                            {/* Background image cards (decorative, slightly visible) */}
-                            {slide.productImages.length >= 2 && (
-                              <div className="absolute left-[2%] sm:left-[5%] w-[170px] sm:w-[200px] lg:w-[250px] h-[220px] sm:h-[270px] lg:h-[330px] rounded-xl overflow-hidden shadow-lg transform -rotate-8 opacity-50 bg-card">
-                                <Image
-                                  key={`bg-${activeIdx}`}
-                                  src={optimizeCloudinaryUrl(slide.productImages[(activeIdx + 2) % slide.productImages.length], 400, { crop: 'fill', gravity: 'auto' })}
-                                  alt=""
-                                  fill
-                                  className="object-cover animate-crossfade"
-                                  sizes="220px"
-                                  loading="lazy"
-                                  unoptimized={isCloudinaryUrl(slide.productImages[(activeIdx + 2) % slide.productImages.length])}
-                                />
-                              </div>
-                            )}
-
-                            {/* Main video card — center, large */}
-                            <div className="absolute left-[12%] sm:left-[15%] lg:left-[18%] w-[300px] sm:w-[370px] lg:w-[450px] h-[320px] sm:h-[390px] lg:h-[480px] rounded-2xl overflow-hidden shadow-2xl bg-black border-2 border-background z-10">
+                        {/* === MOBILE: Single featured image/video === */}
+                        <div className="sm:hidden w-full flex items-center justify-center">
+                          {slide.hasVideo ? (
+                            /* Mobile video card */
+                            <div className="relative w-[85%] aspect-[3/4] rounded-xl overflow-hidden shadow-xl bg-black">
                               <video
                                 ref={(el) => { if (el) videoRefs.current.set(index, el); }}
                                 src={slide.productVideos[0]}
@@ -376,122 +362,180 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                                 preload="auto"
                                 className="w-full h-full object-cover"
                               />
-                              {/* Video badge */}
-                              <div className="absolute top-3 left-3 bg-black/60 backdrop-blur-sm text-white text-[10px] font-semibold px-2.5 py-1 rounded-md flex items-center gap-1.5">
-                                <svg className="w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                              <div className="absolute top-2 left-2 bg-black/60 backdrop-blur-sm text-white text-[9px] font-semibold px-2 py-0.5 rounded-md flex items-center gap-1">
+                                <svg className="w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                                 Vidéo
                               </div>
-                              {/* 7s timer ring */}
-                              <div className="absolute bottom-3 right-3">
-                                <svg className="w-8 h-8 -rotate-90" viewBox="0 0 36 36">
-                                  <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="2.5" />
-                                  <circle cx="18" cy="18" r="15" fill="none" stroke="white" strokeWidth="2.5"
-                                    strokeDasharray={`${progress * 0.94} 94`}
-                                    strokeLinecap="round"
-                                  />
-                                </svg>
-                              </div>
                             </div>
-
-                            {/* Right decorative image card */}
-                            {slide.productImages.length >= 1 && (
-                              <div className="absolute right-[2%] sm:right-[5%] w-[160px] sm:w-[190px] lg:w-[230px] h-[210px] sm:h-[260px] lg:h-[310px] rounded-xl overflow-hidden shadow-lg transform rotate-6 opacity-50 bg-card">
-                                <Image
-                                  key={`right-${activeIdx}`}
-                                  src={optimizeCloudinaryUrl(slide.productImages[(activeIdx + 1) % slide.productImages.length], 400, { crop: 'fill', gravity: 'auto' })}
-                                  alt=""
-                                  fill
-                                  className="object-cover animate-crossfade"
-                                  sizes="200px"
-                                  loading="lazy"
-                                  unoptimized={isCloudinaryUrl(slide.productImages[(activeIdx + 1) % slide.productImages.length])}
-                                />
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          /* IMAGE SLIDE: rotating/cycling images — Bookworm overlapping style */
-                          <div className="relative flex items-center justify-center w-full h-[340px] sm:h-[400px] lg:h-[500px]">
-                            {/* Back card — 3rd image (or current+2 cycling) */}
-                            {slide.productImages.length >= 3 && (
-                              <div className="absolute left-[5%] sm:left-[8%] w-[190px] sm:w-[240px] lg:w-[280px] h-[240px] sm:h-[310px] lg:h-[360px] rounded-xl overflow-hidden shadow-lg transform -rotate-6 opacity-80 bg-card">
-                                <Image
-                                  key={`back-${(activeIdx + 2) % slide.productImages.length}`}
-                                  src={optimizeCloudinaryUrl(slide.productImages[(activeIdx + 2) % slide.productImages.length], 400, { crop: 'fill', gravity: 'auto' })}
-                                  alt=""
-                                  fill
-                                  className="object-cover animate-crossfade"
-                                  sizes="240px"
-                                  loading="lazy"
-                                  unoptimized={isCloudinaryUrl(slide.productImages[(activeIdx + 2) % slide.productImages.length])}
-                                />
-                              </div>
-                            )}
-
-                            {/* Middle card — next image in cycle */}
-                            {slide.productImages.length >= 2 && (
-                              <div className="absolute left-[18%] sm:left-[22%] w-[210px] sm:w-[260px] lg:w-[310px] h-[270px] sm:h-[340px] lg:h-[400px] rounded-xl overflow-hidden shadow-xl transform -rotate-2 opacity-90 bg-card">
-                                <Image
-                                  key={`mid-${(activeIdx + 1) % slide.productImages.length}`}
-                                  src={optimizeCloudinaryUrl(slide.productImages[(activeIdx + 1) % slide.productImages.length], 400, { crop: 'fill', gravity: 'auto' })}
-                                  alt=""
-                                  fill
-                                  className="object-cover animate-crossfade"
-                                  sizes="260px"
-                                  loading="lazy"
-                                  unoptimized={isCloudinaryUrl(slide.productImages[(activeIdx + 1) % slide.productImages.length])}
-                                />
-                              </div>
-                            )}
-
-                            {/* Center card — current active image (largest, front) with smooth transition */}
-                            <div className="absolute left-[28%] sm:left-[33%] w-[230px] sm:w-[290px] lg:w-[350px] h-[290px] sm:h-[370px] lg:h-[440px] rounded-xl overflow-hidden shadow-2xl transform rotate-1 bg-card border-2 border-background">
+                          ) : (
+                            /* Mobile image card — cycling */
+                            <div className="relative w-[85%] aspect-[3/4] rounded-xl overflow-hidden shadow-xl bg-card border border-border">
                               <Image
-                                key={`center-${currentImg}`}
-                                src={optimizeCloudinaryUrl(currentImg, 500, { crop: 'fill', gravity: 'auto' })}
+                                key={`mobile-${currentImg}`}
+                                src={optimizeCloudinaryUrl(currentImg, 400, { crop: 'fill', gravity: 'auto' })}
                                 alt={`Impression 3D — ${slide.title}`}
                                 fill
                                 className="object-cover animate-crossfade"
-                                sizes="300px"
+                                sizes="85vw"
                                 loading={index === 0 ? 'eager' : 'lazy'}
                                 priority={index === 0}
                                 unoptimized={isCloudinaryUrl(currentImg)}
                               />
                             </div>
+                          )}
+                        </div>
 
-                            {/* Right card — 4th image in cycle */}
-                            {slide.productImages.length >= 4 && (
-                              <div className="absolute right-[5%] sm:right-[8%] w-[180px] sm:w-[230px] lg:w-[270px] h-[240px] sm:h-[300px] lg:h-[350px] rounded-xl overflow-hidden shadow-lg transform rotate-4 opacity-80 bg-card">
+                        {/* === DESKTOP: Full overlapping card layout === */}
+                        <div className="hidden sm:flex items-center justify-center relative w-full">
+
+                          {/* VIDEO SLIDE: if category has a video, show it as the main element */}
+                          {slide.hasVideo ? (
+                            <div className="relative flex items-center justify-center w-full h-[400px] lg:h-[500px]">
+                              {/* Background image cards (decorative, slightly visible) */}
+                              {slide.productImages.length >= 2 && (
+                                <div className="absolute left-[2%] sm:left-[5%] w-[200px] lg:w-[250px] h-[270px] lg:h-[330px] rounded-xl overflow-hidden shadow-lg transform -rotate-8 opacity-50 bg-card">
+                                  <Image
+                                    key={`bg-${activeIdx}`}
+                                    src={optimizeCloudinaryUrl(slide.productImages[(activeIdx + 2) % slide.productImages.length], 400, { crop: 'fill', gravity: 'auto' })}
+                                    alt=""
+                                    fill
+                                    className="object-cover animate-crossfade"
+                                    sizes="220px"
+                                    loading="lazy"
+                                    unoptimized={isCloudinaryUrl(slide.productImages[(activeIdx + 2) % slide.productImages.length])}
+                                  />
+                                </div>
+                              )}
+
+                              {/* Main video card — center, large */}
+                              <div className="absolute left-[15%] lg:left-[18%] w-[370px] lg:w-[450px] h-[390px] lg:h-[480px] rounded-2xl overflow-hidden shadow-2xl bg-black border-2 border-background z-10">
+                                <video
+                                  ref={(el) => { if (el) videoRefs.current.set(index, el); }}
+                                  src={slide.productVideos[0]}
+                                  muted
+                                  playsInline
+                                  loop
+                                  autoPlay
+                                  preload="auto"
+                                  className="w-full h-full object-cover"
+                                />
+                                {/* Video badge */}
+                                <div className="absolute top-3 left-3 bg-black/60 backdrop-blur-sm text-white text-[10px] font-semibold px-2.5 py-1 rounded-md flex items-center gap-1.5">
+                                  <svg className="w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                                  Vidéo
+                                </div>
+                                {/* 7s timer ring */}
+                                <div className="absolute bottom-3 right-3">
+                                  <svg className="w-8 h-8 -rotate-90" viewBox="0 0 36 36">
+                                    <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="2.5" />
+                                    <circle cx="18" cy="18" r="15" fill="none" stroke="white" strokeWidth="2.5"
+                                      strokeDasharray={`${progress * 0.94} 94`}
+                                      strokeLinecap="round"
+                                    />
+                                  </svg>
+                                </div>
+                              </div>
+
+                              {/* Right decorative image card */}
+                              {slide.productImages.length >= 1 && (
+                                <div className="absolute right-[2%] sm:right-[5%] w-[190px] lg:w-[230px] h-[260px] lg:h-[310px] rounded-xl overflow-hidden shadow-lg transform rotate-6 opacity-50 bg-card">
+                                  <Image
+                                    key={`right-${activeIdx}`}
+                                    src={optimizeCloudinaryUrl(slide.productImages[(activeIdx + 1) % slide.productImages.length], 400, { crop: 'fill', gravity: 'auto' })}
+                                    alt=""
+                                    fill
+                                    className="object-cover animate-crossfade"
+                                    sizes="200px"
+                                    loading="lazy"
+                                    unoptimized={isCloudinaryUrl(slide.productImages[(activeIdx + 1) % slide.productImages.length])}
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            /* IMAGE SLIDE: rotating/cycling images — Bookworm overlapping style */
+                            <div className="relative flex items-center justify-center w-full h-[400px] lg:h-[500px]">
+                              {/* Back card — 3rd image (or current+2 cycling) */}
+                              {slide.productImages.length >= 3 && (
+                                <div className="absolute left-[8%] w-[240px] lg:w-[280px] h-[310px] lg:h-[360px] rounded-xl overflow-hidden shadow-lg transform -rotate-6 opacity-80 bg-card">
+                                  <Image
+                                    key={`back-${(activeIdx + 2) % slide.productImages.length}`}
+                                    src={optimizeCloudinaryUrl(slide.productImages[(activeIdx + 2) % slide.productImages.length], 400, { crop: 'fill', gravity: 'auto' })}
+                                    alt=""
+                                    fill
+                                    className="object-cover animate-crossfade"
+                                    sizes="240px"
+                                    loading="lazy"
+                                    unoptimized={isCloudinaryUrl(slide.productImages[(activeIdx + 2) % slide.productImages.length])}
+                                  />
+                                </div>
+                              )}
+
+                              {/* Middle card — next image in cycle */}
+                              {slide.productImages.length >= 2 && (
+                                <div className="absolute left-[22%] w-[260px] lg:w-[310px] h-[340px] lg:h-[400px] rounded-xl overflow-hidden shadow-xl transform -rotate-2 opacity-90 bg-card">
+                                  <Image
+                                    key={`mid-${(activeIdx + 1) % slide.productImages.length}`}
+                                    src={optimizeCloudinaryUrl(slide.productImages[(activeIdx + 1) % slide.productImages.length], 400, { crop: 'fill', gravity: 'auto' })}
+                                    alt=""
+                                    fill
+                                    className="object-cover animate-crossfade"
+                                    sizes="260px"
+                                    loading="lazy"
+                                    unoptimized={isCloudinaryUrl(slide.productImages[(activeIdx + 1) % slide.productImages.length])}
+                                  />
+                                </div>
+                              )}
+
+                              {/* Center card — current active image (largest, front) with smooth transition */}
+                              <div className="absolute left-[33%] w-[290px] lg:w-[350px] h-[370px] lg:h-[440px] rounded-xl overflow-hidden shadow-2xl transform rotate-1 bg-card border-2 border-background">
                                 <Image
-                                  key={`r4-${(activeIdx + 3) % slide.productImages.length}`}
-                                  src={optimizeCloudinaryUrl(slide.productImages[(activeIdx + 3) % slide.productImages.length], 400, { crop: 'fill', gravity: 'auto' })}
-                                  alt=""
+                                  key={`center-${currentImg}`}
+                                  src={optimizeCloudinaryUrl(currentImg, 500, { crop: 'fill', gravity: 'auto' })}
+                                  alt={`Impression 3D — ${slide.title}`}
                                   fill
                                   className="object-cover animate-crossfade"
-                                  sizes="230px"
-                                  loading="lazy"
-                                  unoptimized={isCloudinaryUrl(slide.productImages[(activeIdx + 3) % slide.productImages.length])}
+                                  sizes="300px"
+                                  loading={index === 0 ? 'eager' : 'lazy'}
+                                  priority={index === 0}
+                                  unoptimized={isCloudinaryUrl(currentImg)}
                                 />
                               </div>
-                            )}
 
-                            {/* Far right edge — 5th image hint */}
-                            {slide.productImages.length >= 5 && (
-                              <div className="absolute right-0 w-[120px] sm:w-[150px] lg:w-[190px] h-[210px] sm:h-[260px] lg:h-[300px] rounded-r-none rounded-l-xl overflow-hidden shadow-md transform rotate-6 opacity-60 bg-card">
-                                <Image
-                                  key={`r5-${(activeIdx + 4) % slide.productImages.length}`}
-                                  src={optimizeCloudinaryUrl(slide.productImages[(activeIdx + 4) % slide.productImages.length], 300, { crop: 'fill', gravity: 'auto' })}
-                                  alt=""
-                                  fill
-                                  className="object-cover animate-crossfade"
-                                  sizes="150px"
-                                  loading="lazy"
-                                  unoptimized={isCloudinaryUrl(slide.productImages[(activeIdx + 4) % slide.productImages.length])}
-                                />
-                              </div>
-                            )}
-                          </div>
-                        )}
+                              {/* Right card — 4th image in cycle */}
+                              {slide.productImages.length >= 4 && (
+                                <div className="absolute right-[8%] w-[230px] lg:w-[270px] h-[300px] lg:h-[350px] rounded-xl overflow-hidden shadow-lg transform rotate-4 opacity-80 bg-card">
+                                  <Image
+                                    key={`r4-${(activeIdx + 3) % slide.productImages.length}`}
+                                    src={optimizeCloudinaryUrl(slide.productImages[(activeIdx + 3) % slide.productImages.length], 400, { crop: 'fill', gravity: 'auto' })}
+                                    alt=""
+                                    fill
+                                    className="object-cover animate-crossfade"
+                                    sizes="230px"
+                                    loading="lazy"
+                                    unoptimized={isCloudinaryUrl(slide.productImages[(activeIdx + 3) % slide.productImages.length])}
+                                  />
+                                </div>
+                              )}
+
+                              {/* Far right edge — 5th image hint */}
+                              {slide.productImages.length >= 5 && (
+                                <div className="absolute right-0 w-[150px] lg:w-[190px] h-[260px] lg:h-[300px] rounded-r-none rounded-l-xl overflow-hidden shadow-md transform rotate-6 opacity-60 bg-card">
+                                  <Image
+                                    key={`r5-${(activeIdx + 4) % slide.productImages.length}`}
+                                    src={optimizeCloudinaryUrl(slide.productImages[(activeIdx + 4) % slide.productImages.length], 300, { crop: 'fill', gravity: 'auto' })}
+                                    alt=""
+                                    fill
+                                    className="object-cover animate-crossfade"
+                                    sizes="150px"
+                                    loading="lazy"
+                                    unoptimized={isCloudinaryUrl(slide.productImages[(activeIdx + 4) % slide.productImages.length])}
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
