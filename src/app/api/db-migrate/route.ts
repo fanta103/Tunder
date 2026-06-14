@@ -106,6 +106,16 @@ export async function POST(request: NextRequest) {
       results.push(`anime fix: ${e.message}`);
     }
 
+    // Update category names to match the canonical names used across the site
+    try {
+      const animeNameFix = await db.$executeRawUnsafe(`
+        UPDATE categories SET name = 'Anime & Manga' WHERE id = 'Anime' AND name = 'Anime';
+      `);
+      results.push(`Updated Anime category name to 'Anime & Manga': ${animeNameFix} rows`);
+    } catch (e: any) {
+      results.push(`Anime name fix: ${e.message}`);
+    }
+
     // Verify
     const testProduct = await db.product.findFirst({
       select: { id: true, order: true, isGift: true, personalizable: true },

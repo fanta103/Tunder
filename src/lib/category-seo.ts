@@ -19,7 +19,7 @@ export const categorySEOMap: Record<string, CategorySEO> = {
   keychain: {
     id: 'keychain',
     slug: 'porte-cles-flexible',
-    name: 'Porte-clés Flexible',
+    name: 'Porte-clés flexibles',
     nameAr: 'مفتاح باب مرن',
     h1: 'Porte-clés Flexible Impression 3D Tunisie',
     metaTitle: 'Porte-clés Flexible Impression 3D Tunisie',
@@ -36,7 +36,7 @@ export const categorySEOMap: Record<string, CategorySEO> = {
   homedecor: {
     id: 'homedecor',
     slug: 'decoration-3d',
-    name: 'Décoration 3D',
+    name: 'Maison & Décoration',
     nameAr: 'ديكور ثلاثي الأبعاد',
     h1: 'Décoration Impression 3D Tunisie — Objets Design',
     metaTitle: 'Décoration Impression 3D Tunisie | Vases, Fleurs, Tableaux',
@@ -53,7 +53,7 @@ export const categorySEOMap: Record<string, CategorySEO> = {
   gadgets: {
     id: 'gadgets',
     slug: 'gadgets-fidgets',
-    name: 'Gadgets & Fidgets',
+    name: 'Gadgets & Accessoires',
     nameAr: 'أدوات و ألعاب مضادة للتوتر',
     h1: 'Gadgets & Fidgets Impression 3D Tunisie',
     metaTitle: 'Fidgets & Gadgets Impression 3D Tunisie | Anti-Stress',

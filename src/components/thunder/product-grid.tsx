@@ -115,10 +115,10 @@ export function ProductGrid() {
     // Short names for mobile (without emoji prefix, compact)
     const shortNameMap: Record<string, string> = {
       keychain: 'Porte-clés',
-      homedecor: 'Décoration',
+      homedecor: 'Maison & Déco',
       gadgets: 'Gadgets',
       custom3d: '3D Perso',
-      Speciale: 'Spéciale',
+      Speciale: 'Éd. Spéciales',
       Anime: 'Anime',
     };
     return [

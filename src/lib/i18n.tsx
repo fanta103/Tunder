@@ -7,9 +7,9 @@ const translations = {
   fr: {
     // Navbar
     'nav.home': 'Accueil',
-    'nav.keychain': 'Porte-clés',
-    'nav.homedecor': 'Décoration',
-    'nav.gadgets': 'Gadgets',
+    'nav.keychain': 'Porte-clés flexibles',
+    'nav.homedecor': 'Maison & Décoration',
+    'nav.gadgets': 'Gadgets & Accessoires',
     'nav.custom3d': '3D Personnalisé',
     'nav.speciale': 'Éditions Spéciales',
     'nav.anime': 'Anime & Manga',
@@ -176,9 +176,9 @@ const translations = {
   ar: {
     // Navbar
     'nav.home': 'الرئيسية',
-    'nav.keychain': 'مفاتيح',
-    'nav.homedecor': 'ديكور',
-    'nav.gadgets': 'إكسسوارات',
+    'nav.keychain': 'مفاتيح مرنة',
+    'nav.homedecor': 'منزل و ديكور',
+    'nav.gadgets': 'إكسسوارات و ألعاب',
     'nav.custom3d': '3D مخصص',
     'nav.speciale': 'إصدارات خاصة',
     'nav.anime': 'أنمي و مانغا',

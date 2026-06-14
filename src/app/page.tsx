@@ -206,8 +206,8 @@ export default async function Home() {
           <h2>Explorer Thunder 3D</h2>
           <ul>
             <li><Link href="/categories/porte-cles-flexible">Porte-clés flexibles</Link></li>
-            <li><Link href="/categories/decoration-3d">Décoration 3D</Link></li>
-            <li><Link href="/categories/gadgets-fidgets">Gadgets & Fidgets</Link></li>
+            <li><Link href="/categories/decoration-3d">Maison & Décoration</Link></li>
+            <li><Link href="/categories/gadgets-fidgets">Gadgets & Accessoires</Link></li>
             <li><Link href="/categories/piece-personnalisee">Pièces personnalisées</Link></li>
             <li><Link href="/categories/editions-speciales">Éditions spéciales</Link></li>
             <li><Link href="/categories/figurines-anime-manga">Anime & Manga</Link></li>
