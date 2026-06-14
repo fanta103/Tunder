@@ -95,7 +95,7 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
         </Button>
 
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-1.5 sm:gap-2 mr-2 sm:mr-3 shrink-0" onClick={onHomeClick}>
+        <Link href="/" className="flex items-center gap-1.5 sm:gap-2 mr-1 sm:mr-2 shrink-0" onClick={onHomeClick}>
           <Image src="/logo.png" alt="Thunder 3D" width={36} height={36} priority className="h-9 w-9 sm:h-11 sm:w-11 lg:h-12 lg:w-12 rounded-lg" />
           <span className="text-xl sm:text-2xl lg:text-3xl font-extrabold hidden sm:block tracking-tight">
             <span className="text-thunder-accent">Thunder</span>
@@ -103,8 +103,33 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
           </span>
         </Link>
 
-        {/* Search — appears LEFT of nav links, expands on click */}
-        <div ref={searchContainerRef} className="relative flex items-center shrink-0">
+        {/* Nav links - desktop — text only, compact */}
+        <nav className="hidden lg:flex items-center flex-1 min-w-0">
+          {navItems.map((item) => {
+            return (
+              <Link
+                key={item.id}
+                href={item.href}
+                onClick={(e) => {
+                  if (item.id === 'home' && window.location.pathname === '/') {
+                    e.preventDefault();
+                    onHomeClick();
+                  }
+                  if (item.id === 'contact' && window.location.pathname === '/') {
+                    e.preventDefault();
+                    onContactClick();
+                  }
+                }}
+                className="text-[13px] font-medium text-thunder-dimmed hover:text-thunder-accent px-1.5 xl:px-2 py-1.5 rounded-lg hover:bg-thunder-accent/5 transition-colors whitespace-nowrap"
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Search — right side, before action buttons */}
+        <div ref={searchContainerRef} className="relative flex items-center shrink-0 mr-1">
           {searchOpen ? (
             <div className="flex items-center gap-1.5 animate-fadeIn">
               <Input
@@ -145,33 +170,6 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
             </Button>
           )}
         </div>
-
-        {/* Nav links - desktop — compact but readable */}
-        <nav className="hidden lg:flex items-center gap-0.5 flex-1 min-w-0 overflow-hidden">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.id}
-                href={item.href}
-                onClick={(e) => {
-                  if (item.id === 'home' && window.location.pathname === '/') {
-                    e.preventDefault();
-                    onHomeClick();
-                  }
-                  if (item.id === 'contact' && window.location.pathname === '/') {
-                    e.preventDefault();
-                    onContactClick();
-                  }
-                }}
-                className="flex items-center gap-1 text-sm lg:text-base font-medium text-thunder-dimmed hover:text-thunder-accent px-2 lg:px-2.5 py-1.5 rounded-lg hover:bg-thunder-accent/5 transition-colors whitespace-nowrap"
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
 
         {/* Right side actions — always visible */}
         <div className="flex items-center gap-1 sm:gap-1.5 ml-auto shrink-0">
