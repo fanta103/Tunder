@@ -40,7 +40,7 @@ const CATEGORY_STYLE: Record<string, {
   keychain: { badgeKey: 'badge.keychain', ctaColor: '#E05A47', gradient: 'from-rose-500/5 via-transparent to-orange-400/5' },
   homedecor: { badgeKey: 'badge.homedecor', ctaColor: '#0D9488', gradient: 'from-teal-500/5 via-transparent to-emerald-400/5' },
   gadgets: { badgeKey: 'badge.gadgets', ctaColor: '#E05A47', gradient: 'from-red-500/5 via-transparent to-orange-400/5' },
-  custom3d: { badgeKey: 'badge.custom3d', ctaColor: '#D97706', gradient: 'from-amber-500/5 via-transparent to-yellow-400/5' },
+  // custom3d removed from hero carousel — replaced by Speciale (Éditions Spéciales)
   Anime: { badgeKey: 'badge.anime', ctaColor: '#C026D3', gradient: 'from-fuchsia-500/5 via-transparent to-purple-400/5' },
   cupholder: { badgeKey: 'badge.cupholder', ctaColor: '#E05A47', gradient: 'from-red-500/5 via-transparent to-orange-400/5' },
   mobile: { badgeKey: 'badge.mobile', ctaColor: '#C8962E', gradient: 'from-amber-500/5 via-transparent to-yellow-400/5' },
@@ -81,14 +81,14 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
     const catMap = new Map(categories.map(c => [c.id, c]));
     const categoryProducts = new Map<string, ProductWithRelations[]>();
     products.forEach((p) => {
-      if (p.cat === 'Speciale') return;
+      if (p.cat === 'custom3d') return;
       const list = categoryProducts.get(p.cat) || [];
       list.push(p);
       categoryProducts.set(p.cat, list);
     });
 
     return categories
-      .filter((c) => c.id !== 'all' && c.id !== 'Speciale' && categoryProducts.has(c.id))
+      .filter((c) => c.id !== 'all' && c.id !== 'custom3d' && categoryProducts.has(c.id))
       .map((cat) => {
         const catProds = categoryProducts.get(cat.id) || [];
         const style = CATEGORY_STYLE[cat.id] || DEFAULT_STYLE;
