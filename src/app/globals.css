@@ -61,7 +61,7 @@
   --card-foreground: #1a1a28;
   --popover: #ffffff;
   --popover-foreground: #1a1a28;
-  --primary: #4f46e5;
+  --primary: #C8962E;
   --primary-foreground: #ffffff;
   --secondary: #f1f1f5;
   --secondary-foreground: #1a1a28;
@@ -72,27 +72,27 @@
   --destructive: #ef4444;
   --border: #e5e7eb;
   --input: #e5e7eb;
-  --ring: #4f46e5;
-  --chart-1: #4f46e5;
-  --chart-2: #6366f1;
+  --ring: #C8962E;
+  --chart-1: #C8962E;
+  --chart-2: #DAB04A;
   --chart-3: #4ade80;
   --chart-4: #f59e0b;
   --chart-5: #ef4444;
   --sidebar: #ffffff;
   --sidebar-foreground: #1a1a28;
-  --sidebar-primary: #4f46e5;
+  --sidebar-primary: #C8962E;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #f1f1f5;
   --sidebar-accent-foreground: #1a1a28;
   --sidebar-border: #e5e7eb;
-  --sidebar-ring: #4f46e5;
+  --sidebar-ring: #C8962E;
   --thunder-bg: #f8f9fa;
   --thunder-surface: #ffffff;
   --thunder-card: #ffffff;
   --thunder-border: #e5e7eb;
   --thunder-hover: #f1f1f5;
-  --thunder-accent: #4f46e5;
-  --thunder-accent-light: #6366f1;
+  --thunder-accent: #C8962E;
+  --thunder-accent-light: #DAB04A;
   --thunder-text: #1a1a28;
   --thunder-dimmed: #6b7280;
   --thunder-green: #22c55e;
@@ -105,7 +105,7 @@
   --card-foreground: #e2e2ef;
   --popover: #1a1a28;
   --popover-foreground: #e2e2ef;
-  --primary: #818cf8;
+  --primary: #E8B84B;
   --primary-foreground: #0c0c14;
   --secondary: #13131e;
   --secondary-foreground: #e2e2ef;
@@ -116,27 +116,27 @@
   --destructive: #ef4444;
   --border: #252536;
   --input: #252536;
-  --ring: #818cf8;
-  --chart-1: #818cf8;
-  --chart-2: #a5b4fc;
+  --ring: #E8B84B;
+  --chart-1: #E8B84B;
+  --chart-2: #F0CC6B;
   --chart-3: #4ade80;
   --chart-4: #f59e0b;
   --chart-5: #ef4444;
   --sidebar: #13131e;
   --sidebar-foreground: #e2e2ef;
-  --sidebar-primary: #818cf8;
+  --sidebar-primary: #E8B84B;
   --sidebar-primary-foreground: #0c0c14;
   --sidebar-accent: #22223a;
   --sidebar-accent-foreground: #e2e2ef;
   --sidebar-border: #252536;
-  --sidebar-ring: #818cf8;
+  --sidebar-ring: #E8B84B;
   --thunder-bg: #0c0c14;
   --thunder-surface: #13131e;
   --thunder-card: #1a1a28;
   --thunder-border: #252536;
   --thunder-hover: #22223a;
-  --thunder-accent: #818cf8;
-  --thunder-accent-light: #a5b4fc;
+  --thunder-accent: #E8B84B;
+  --thunder-accent-light: #F0CC6B;
   --thunder-text: #e2e2ef;
   --thunder-dimmed: #9ca3af;
   --thunder-green: #4ade80;
@@ -162,18 +162,18 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #4f46e5;
+  background: #C8962E;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #6366f1;
+  background: #DAB04A;
 }
 
 /* Firefox scrollbar */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #4f46e5 transparent;
+  scrollbar-color: #C8962E transparent;
 }
 
 /* Smooth transitions */
@@ -291,8 +291,8 @@
 
 /* Badge glow animation */
 @keyframes badge-glow {
-  0%, 100% { box-shadow: 0 0 4px rgba(79, 70, 229, 0.4); }
-  50% { box-shadow: 0 0 12px rgba(79, 70, 229, 0.7); }
+  0%, 100% { box-shadow: 0 0 4px rgba(200, 150, 46, 0.4); }
+  50% { box-shadow: 0 0 12px rgba(200, 150, 46, 0.7); }
 }
 
 .badge-glow {

@@ -43,7 +43,7 @@ const CATEGORY_STYLE: Record<string, {
   custom3d: { badgeKey: 'badge.custom3d', ctaColor: '#D97706', gradient: 'from-amber-500/5 via-transparent to-yellow-400/5' },
   Anime: { badgeKey: 'badge.anime', ctaColor: '#C026D3', gradient: 'from-fuchsia-500/5 via-transparent to-purple-400/5' },
   cupholder: { badgeKey: 'badge.cupholder', ctaColor: '#E05A47', gradient: 'from-red-500/5 via-transparent to-orange-400/5' },
-  mobile: { badgeKey: 'badge.mobile', ctaColor: '#4F46E5', gradient: 'from-indigo-500/5 via-transparent to-blue-400/5' },
+  mobile: { badgeKey: 'badge.mobile', ctaColor: '#C8962E', gradient: 'from-amber-500/5 via-transparent to-yellow-400/5' },
   Speciale: { badgeKey: 'badge.speciale', ctaColor: '#F43F5E', gradient: 'from-pink-500/5 via-transparent to-rose-400/5' },
 };
 
