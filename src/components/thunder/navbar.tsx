@@ -99,7 +99,7 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
           <Image src="/logo.png" alt="Thunder 3D" width={40} height={40} priority className="h-9 w-9 sm:h-11 sm:w-11 lg:h-12 lg:w-12" />
           <span className="text-xl sm:text-2xl lg:text-3xl font-extrabold hidden sm:block tracking-tight">
             <span className="text-thunder-accent">Thunder</span>
-            <span className="text-foreground">3D</span>
+            <span className="bg-gradient-to-br from-thunder-accent via-purple-400 to-pink-400 bg-clip-text text-transparent" style={{ textShadow: '0 0 20px rgba(79,70,229,0.3)' }}>3D</span>
           </span>
         </Link>
 
