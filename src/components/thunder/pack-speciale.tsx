@@ -188,6 +188,10 @@ export function PackSpeciale() {
   const [giftAdded, setGiftAdded] = useState(false);
   const [bundleJustAdded, setBundleJustAdded] = useState<string | null>(null);
 
+  // Personalization dialog for pre-curated bundles
+  const [pendingBundle, setPendingBundle] = useState<typeof bundles[number] | null>(null);
+  const [bundlePersonalizedName, setBundlePersonalizedName] = useState('');
+
   const getItemsPerRow = () => {
     if (typeof window === 'undefined') return 6;
     const width = window.innerWidth;
@@ -208,16 +212,36 @@ export function PackSpeciale() {
     setGiftAdded(false);
   };
 
+  /* ─── Check if a product is personalizable ─── */
+  const isProductPersonalizable = (p: ProductWithRelations) =>
+    p.personalizable === true || p.name.toLowerCase().includes('personnali');
+
   const isPackComplete = selectedIds.length === 3;
   const selectedGiftProduct = giftProducts.find(p => p.id === selectedGiftId);
   const isGiftValid = selectedGiftId !== null;
-  const isGiftPersonalizable = !!selectedGiftProduct && selectedGiftProduct.name.toLowerCase().includes('personnali');
+  const isGiftPersonalizable = !!selectedGiftProduct && isProductPersonalizable(selectedGiftProduct);
   const currentStep = selectedIds.length === 0 ? 1 : selectedIds.length < 3 ? 1 : !isGiftValid ? 2 : 3;
 
   /* ─── Add pre-curated bundle to cart ─── */
   const handleAddBundle = useCallback((bundle: typeof bundles[number]) => {
-    const packId = Date.now();
     // Use admin-configured gift for this specific pack, or fallback to first gift product
+    const bundleGift = (bundle as any).giftProduct as ProductWithRelations | null;
+    const firstGift = bundleGift || giftProducts[0];
+
+    // If the gift is personalizable, show dialog first
+    if (firstGift && isProductPersonalizable(firstGift)) {
+      setPendingBundle(bundle);
+      setBundlePersonalizedName('');
+      return;
+    }
+
+    // No personalization needed — add directly
+    addBundleToCart(bundle, '');
+  }, [addToCart, giftProducts, tDb, t, setCartOpen]);
+
+  /* ─── Actually add a pre-curated bundle to cart ─── */
+  const addBundleToCart = useCallback((bundle: typeof bundles[number], personalName: string) => {
+    const packId = Date.now();
     const bundleGift = (bundle as any).giftProduct as ProductWithRelations | null;
     const firstGift = bundleGift || giftProducts[0];
 
@@ -235,10 +259,14 @@ export function PackSpeciale() {
     });
 
     if (firstGift) {
+      const shouldPersonalize = isProductPersonalizable(firstGift) && personalName.trim();
+      const giftName = shouldPersonalize
+        ? `${tDb(firstGift, 'name')} "${personalName.trim()}"`
+        : tDb(firstGift, 'name');
       addToCart({
         id: firstGift.id,
-        name: `🎁 ${tDb(firstGift, 'name')}`,
-        color: 'Cadeau gratuit',
+        name: `🎁 ${giftName}`,
+        color: shouldPersonalize ? `${t('pack.personalizedName') || 'Personnalisé'}: ${personalName.trim()}` : 'Cadeau gratuit',
         price: 0,
         img: firstGift.img || '',
         packId,
@@ -648,11 +676,60 @@ export function PackSpeciale() {
               )}
             </div>
           ) : (
-            /* ════════════════════════════════════════════════════════════
-               DEFAULT VIEW: Bundle Cards + Custom Builder CTA
-               ════════════════════════════════════════════════════════════ */
             <>
+              {/* Personalization Dialog for pre-curated bundles */}
+              {pendingBundle && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fadeIn" onClick={() => setPendingBundle(null)}>
+                  <div className="bg-card border-2 border-green-500/40 rounded-2xl p-5 sm:p-6 mx-4 max-w-sm w-full shadow-2xl animate-slideUp" onClick={e => e.stopPropagation()}>
+                    <div className="text-center mb-4">
+                      <span className="text-3xl mb-2 block">🔑</span>
+                      <h4 className="text-lg font-extrabold text-foreground">{t('pack.personalizeTitle') || 'Personnalisez votre cadeau'}</h4>
+                      <p className="text-sm text-thunder-dimmed mt-1">
+                        {giftProducts.find(g => isProductPersonalizable(g)) ? tDb(giftProducts.find(g => isProductPersonalizable(g))!, 'name') : 'Porte-clés personnalisé'}
+                      </p>
+                    </div>
+                    <div className="space-y-2 mb-5">
+                      <Label className="text-sm font-semibold text-foreground">{t('pack.nameToCustomize') || 'Nom à personnaliser'}</Label>
+                      <Input
+                        placeholder={t('pack.nameExample') || 'Ex: Ahmed, Sara...'}
+                        value={bundlePersonalizedName}
+                        onChange={(e) => setBundlePersonalizedName(e.target.value)}
+                        className="h-12 text-base bg-background border-green-500/30 focus:border-green-500"
+                        maxLength={20}
+                        autoFocus
+                      />
+                      <p className="text-xs text-thunder-dimmed">{t('pack.nameHint') || 'Ce nom sera imprimé sur votre porte-clés'}</p>
+                    </div>
+                    <div className="flex gap-3">
+                      <Button
+                        variant="outline"
+                        className="flex-1 h-11"
+                        onClick={() => {
+                          addBundleToCart(pendingBundle, '');
+                          setPendingBundle(null);
+                        }}
+                      >
+                        {t('pack.skipPersonalize') || 'Passer'}
+                      </Button>
+                      <Button
+                        className="flex-1 h-11 bg-green-500 hover:bg-green-600 text-white font-bold gap-2"
+                        onClick={() => {
+                          addBundleToCart(pendingBundle, bundlePersonalizedName);
+                          setPendingBundle(null);
+                        }}
+                        disabled={!bundlePersonalizedName.trim()}
+                      >
+                        <ShoppingCart className="h-4 w-4" />
+                        {t('pack.addPack') || 'Ajouter au panier'}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* DEFAULT VIEW: Bundle Cards + Custom Builder CTA */}
               {/* ===== PRE-CURATED BUNDLE CARDS ===== */}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4 mb-4 sm:mb-6">
                 {bundles.map((bundle) => {
                   const totalPrice = bundle.products.reduce((s, p) => s + p.price, 0);
