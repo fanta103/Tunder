@@ -39,7 +39,7 @@ export function Chatbot() {
       setHasGreeted(true);
       setMessages([{
         role: 'assistant',
-        content: '3aslema! ⚡ Ana ThunderBot, assistant Thunder 3D mte3kom. N9der na3wenek tchouf produit, nrepondilik 3al livraison, wela na3tik idée cadeau. Kifesh n3awnek? 😊',
+        content: '3aslema! ⚡ Ana ThunderBot, assistant Thunder 3D mte3kom. N9der na3wenek tchouf produit, njawbek 3al livraison, wela na3tik idée cadeau. Kifesh n3awnek? 😊',
       }]);
     }
   }, [isOpen, hasGreeted]);
@@ -74,7 +74,7 @@ export function Chatbot() {
     } catch {
       setMessages((prev) => [
         ...prev,
-        { role: 'assistant', content: 'Désolé, sar mochkla. Jarrab marra o5ra wela caberna 3al WhatsApp!' },
+        { role: 'assistant', content: 'Sar mochkla f le serveur. Jarrab marra o5ra wela caberna 3al WhatsApp!' },
       ]);
     } finally {
       setIsLoading(false);
