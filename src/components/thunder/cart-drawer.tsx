@@ -438,16 +438,14 @@ export function CartDrawer() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {/* Gouvernorat (region) — selected FIRST, then city filters */}
+              {/* Gouvernorat — selected FIRST */}
               <div className="space-y-1">
-                <Label className="text-xs flex items-center gap-1"><MapPin className="h-3 w-3" /> {t('cart.region')} *</Label>
+                <Label className="text-xs flex items-center gap-1"><MapPin className="h-3 w-3" /> Gouvernorat *</Label>
                 <Select value={billing.region} onValueChange={(v) => {
-                  updateBilling('region', v);
-                  // Reset city when region changes
-                  updateBilling('city', '');
+                  setBilling({ ...billing, region: v, city: '' });
                 }}>
                   <SelectTrigger className="w-full h-9 text-sm bg-card">
-                    <SelectValue placeholder={t('cart.selectRegion')} />
+                    <SelectValue placeholder="Choisir le gouvernorat" />
                   </SelectTrigger>
                   <SelectContent>
                     {tunisianRegions.map((region) => (
@@ -458,12 +456,15 @@ export function CartDrawer() {
                   </SelectContent>
                 </Select>
               </div>
-              {/* Ville — filtered by selected gouvernorat */}
+              {/* Ville/Délégation — filtered by selected gouvernorat */}
               <div className="space-y-1">
-                <Label className="text-xs flex items-center gap-1"><Building className="h-3 w-3" /> {t('cart.city')} *</Label>
+                <Label className={`text-xs flex items-center gap-1 ${!billing.region ? 'opacity-50' : ''}`}>
+                  <Building className="h-3 w-3" /> {t('cart.city')} *
+                  {!billing.region && <span className="text-[10px] text-thunder-dimmed ml-1">(choisir d'abord le gouvernorat)</span>}
+                </Label>
                 <Select value={billing.city} onValueChange={(v) => updateBilling('city', v)} disabled={!billing.region}>
-                  <SelectTrigger className="w-full h-9 text-sm bg-card">
-                    <SelectValue placeholder={billing.region ? t('cart.selectCity') : t('cart.selectRegion')} />
+                  <SelectTrigger className={`w-full h-9 text-sm bg-card ${!billing.region ? 'opacity-50' : ''}`}>
+                    <SelectValue placeholder={billing.region ? 'Choisir la ville' : '—'} />
                   </SelectTrigger>
                   <SelectContent>
                     {billing.region && regionCitiesMap[billing.region]
