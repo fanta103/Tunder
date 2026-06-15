@@ -127,7 +127,7 @@ export function PackSpeciale() {
   /* ─── derived data ─── */
   const eligibleProducts = useMemo(() => {
     return rawProducts
-      .filter(p => p.price > 10 && p.stock > 0)
+      .filter(p => p.price >= 10 && p.stock > 0)
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.id - b.id);
   }, [rawProducts]);
 
@@ -137,7 +137,7 @@ export function PackSpeciale() {
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.id - b.id);
     if (dbGifts.length > 0) return dbGifts;
     return rawProducts
-      .filter(p => p.price <= 10 && p.stock > 0)
+      .filter(p => p.price < 10 && p.stock > 0)
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.id - b.id)
       .slice(0, 6);
   }, [rawProducts]);

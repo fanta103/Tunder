@@ -215,7 +215,7 @@ export function PacksTab() {
 
   // Auto-seed: fill default bundles with matching products from DB
   const seedDefaultPacks = () => {
-    const eligible = products.filter(p => p.price > 10 && p.stock > 0);
+    const eligible = products.filter(p => p.price >= 10 && p.stock > 0);
     const giftProds = products.filter(p => p.isGift === true && p.stock > 0);
 
     const seeded = DEFAULT_BUNDLES.map(def => {
@@ -328,7 +328,7 @@ export function PacksTab() {
   const filteredProducts = useMemo(() => {
     const search = productSearch.toLowerCase();
     return products
-      .filter(p => p.price > 10 && p.stock > 0)
+      .filter(p => p.price >= 10 && p.stock > 0)
       .filter(p =>
         !search || p.name.toLowerCase().includes(search) || String(p.id).includes(search)
       )
@@ -340,7 +340,7 @@ export function PacksTab() {
     const search = giftSearch.toLowerCase();
     const gifts = products.filter(p => p.isGift === true && p.stock > 0);
     // Also include cheap products as gift options
-    const cheapProducts = products.filter(p => p.price <= 10 && p.stock > 0 && !p.isGift);
+    const cheapProducts = products.filter(p => p.price < 10 && p.stock > 0 && !p.isGift);
     const allGifts = [...gifts, ...cheapProducts];
     return allGifts.filter(p =>
       !search || p.name.toLowerCase().includes(search)
