@@ -19,61 +19,56 @@ interface CategorySlide {
   catName: string;
   catHref: string;
   productCount: number;
-  badge: string;
-  ctaText: string;
+  badgeKey: string;
   ctaColor: string;
   gradient: string;
   minPrice: number;
-  /** Each product's main image (one per product) */
-  productImages: { id: number; img: string; name: string; price: number; slug: string }[];
+  productImages: { id: number; img: string; name: string; nameAr: string | null; price: number; slug: string }[];
 }
 
 interface HeroCarouselProps {
   onCategoryClick: () => void;
 }
 
-// Category styles
 const CATEGORY_STYLE: Record<string, {
-  badge: string;
+  badgeKey: string;
   ctaColor: string;
   gradient: string;
 }> = {
-  keychain: { badge: 'FABRIQUÉ EN TUNISIE', ctaColor: '#E05A47', gradient: 'from-rose-500/5 via-transparent to-orange-400/5' },
-  homedecor: { badge: 'COLLECTION DESIGN', ctaColor: '#0D9488', gradient: 'from-teal-500/5 via-transparent to-emerald-400/5' },
-  gadgets: { badge: 'ANTI-STRESS & FUN', ctaColor: '#E05A47', gradient: 'from-red-500/5 via-transparent to-orange-400/5' },
-  custom3d: { badge: 'VOTRE IDÉE, NOTRE IMPRESSION', ctaColor: '#D97706', gradient: 'from-amber-500/5 via-transparent to-yellow-400/5' },
-  Anime: { badge: 'FIGURINES MANGA', ctaColor: '#C026D3', gradient: 'from-fuchsia-500/5 via-transparent to-purple-400/5' },
-  cupholder: { badge: 'CRÉATIF & ORIGINAL', ctaColor: '#E05A47', gradient: 'from-red-500/5 via-transparent to-orange-400/5' },
-  mobile: { badge: 'MECHA DESIGN', ctaColor: '#4F46E5', gradient: 'from-indigo-500/5 via-transparent to-blue-400/5' },
-  Speciale: { badge: 'OFFRES EXCLUSIVES', ctaColor: '#F43F5E', gradient: 'from-pink-500/5 via-transparent to-rose-400/5' },
+  keychain: { badgeKey: 'badge.keychain', ctaColor: '#E05A47', gradient: 'from-rose-500/5 via-transparent to-orange-400/5' },
+  homedecor: { badgeKey: 'badge.homedecor', ctaColor: '#0D9488', gradient: 'from-teal-500/5 via-transparent to-emerald-400/5' },
+  gadgets: { badgeKey: 'badge.gadgets', ctaColor: '#E05A47', gradient: 'from-red-500/5 via-transparent to-orange-400/5' },
+  custom3d: { badgeKey: 'badge.custom3d', ctaColor: '#D97706', gradient: 'from-amber-500/5 via-transparent to-yellow-400/5' },
+  Anime: { badgeKey: 'badge.anime', ctaColor: '#C026D3', gradient: 'from-fuchsia-500/5 via-transparent to-purple-400/5' },
+  cupholder: { badgeKey: 'badge.cupholder', ctaColor: '#E05A47', gradient: 'from-red-500/5 via-transparent to-orange-400/5' },
+  mobile: { badgeKey: 'badge.mobile', ctaColor: '#4F46E5', gradient: 'from-indigo-500/5 via-transparent to-blue-400/5' },
+  Speciale: { badgeKey: 'badge.speciale', ctaColor: '#F43F5E', gradient: 'from-pink-500/5 via-transparent to-rose-400/5' },
 };
 
-const DEFAULT_STYLE = { badge: 'IMPRESSION 3D TUNISIE', ctaColor: '#E05A47', gradient: 'from-rose-500/5 via-transparent to-orange-400/5' };
+const DEFAULT_STYLE = { badgeKey: 'badge.default', ctaColor: '#E05A47', gradient: 'from-rose-500/5 via-transparent to-orange-400/5' };
 
-const SLIDE_DURATION = 7000; // 7 seconds per category slide
-const PRODUCT_CYCLE_INTERVAL = 3000; // 3 seconds per product rotation
+const SLIDE_DURATION = 7000;
+const PRODUCT_CYCLE_INTERVAL = 3000;
 
 export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   const { categories, products, isProductsLoading } = useSiteData();
   const { setSelectedCategory } = useStore();
-  const { t } = useI18n();
+  const { t, locale, dir } = useI18n();
   const tDb = useTDb();
+  const isRTL = dir === 'rtl';
   const [selectedIndex, setSelectedIndex] = useState(0);
   const progressRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [progress, setProgress] = useState(0);
   const isPausedRef = useRef(false);
-
-  // Per-slide product rotation: tracks which set of 3 products is currently shown
   const [productPageIndex, setProductPageIndex] = useState<Record<number, number>>({});
 
-  // Build category slides — each slide = one category, with list of products (1 image each)
   const carouselSlides = useMemo<CategorySlide[]>(() => {
     if (products.length === 0 || categories.length === 0) return [];
 
     const catMap = new Map(categories.map(c => [c.id, c]));
     const categoryProducts = new Map<string, ProductWithRelations[]>();
     products.forEach((p) => {
-      if (p.cat === 'Speciale') return; // Exclude Speciale
+      if (p.cat === 'Speciale') return;
       const list = categoryProducts.get(p.cat) || [];
       list.push(p);
       categoryProducts.set(p.cat, list);
@@ -87,13 +82,13 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
         const seo = getCategorySEOById(cat.id);
         const minPrice = catProds.reduce((min, p) => Math.min(min, p.price), Infinity);
 
-        // Each product contributes ONE image (its main img)
         const productImages = catProds
-          .filter(p => p.stock > 0) // only in-stock products
+          .filter(p => p.stock > 0)
           .map(p => ({
             id: p.id,
             img: p.img,
             name: p.name,
+            nameAr: p.nameAr,
             price: p.price,
             slug: p.slug,
           }));
@@ -103,8 +98,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
           catName: tDb(cat, 'name'),
           catHref: seo ? `/categories/${seo.slug}` : `/?cat=${cat.id}`,
           productCount: catProds.length,
-          badge: style.badge,
-          ctaText: 'Découvrir',
+          badgeKey: style.badgeKey,
           ctaColor: style.ctaColor,
           gradient: style.gradient,
           minPrice: minPrice === Infinity ? 8 : minPrice,
@@ -115,9 +109,8 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
 
   const total = carouselSlides.length;
 
-  // Embla carousel with autoplay
   const [emblaRef, emblaApi] = useEmblaCarousel(
-    { loop: true, skipSnaps: false },
+    { loop: true, skipSnaps: false, direction: isRTL ? 'rtl' : 'ltr' },
     [Autoplay({ delay: SLIDE_DURATION, stopOnInteraction: false, stopOnMouseEnter: true })]
   );
 
@@ -135,11 +128,9 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
     return () => { emblaApi.off('select', onSelect); };
   }, [emblaApi, onSelect]);
 
-  // Pause/resume
   const handleMouseEnter = useCallback(() => { isPausedRef.current = true; }, []);
   const handleMouseLeave = useCallback(() => { isPausedRef.current = false; }, []);
 
-  // Progress bar
   useEffect(() => {
     if (total === 0) return;
     if (progressRef.current) clearInterval(progressRef.current);
@@ -153,8 +144,6 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
     return () => { if (progressRef.current) clearInterval(progressRef.current); };
   }, [selectedIndex, total]);
 
-  // Auto-rotate products within each slide every PRODUCT_CYCLE_INTERVAL
-  // Each rotation shifts to the next group of 3 products
   useEffect(() => {
     if (carouselSlides.length === 0) return;
     const interval = setInterval(() => {
@@ -181,7 +170,6 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
     onCategoryClick();
   };
 
-  // Get the 3 products currently shown for a slide (based on rotation index)
   const getVisibleProducts = (slideIndex: number): CategorySlide['productImages'] => {
     const slide = carouselSlides[slideIndex];
     if (!slide || slide.productImages.length === 0) return [];
@@ -192,6 +180,12 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
       result.push(slide.productImages[(start + i) % slide.productImages.length]);
     }
     return result;
+  };
+
+  // Get localized product name
+  const getProductName = (p: { name: string; nameAr: string | null }): string => {
+    if (isRTL && p.nameAr && p.nameAr.trim()) return p.nameAr;
+    return p.name;
   };
 
   if (isProductsLoading) {
@@ -211,6 +205,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
       className="w-full relative overflow-hidden bg-background"
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
+      dir={dir}
     >
       {/* Progress bar at top */}
       <div className="absolute top-0 left-0 right-0 h-[3px] bg-border z-20">
@@ -242,10 +237,10 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                   className="block w-full bg-background"
                 >
                   <div className={`max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12 bg-gradient-to-r ${style.gradient}`}>
-                    <div className="flex flex-col sm:flex-row items-center min-h-[420px] sm:min-h-[460px] lg:min-h-[560px]">
+                    <div className={`flex flex-col sm:flex-row items-center min-h-[420px] sm:min-h-[460px] lg:min-h-[560px] ${isRTL ? 'sm:flex-row-reverse' : ''}`}>
 
-                      {/* LEFT: Text content */}
-                      <div className="w-full sm:w-[40%] lg:w-[36%] py-6 sm:py-10 lg:py-14 pr-0 sm:pr-6 relative z-10">
+                      {/* TEXT SIDE — LEFT in LTR, RIGHT in RTL */}
+                      <div className={`w-full sm:w-[40%] lg:w-[36%] py-6 sm:py-10 lg:py-14 ${isRTL ? 'sm:pl-6 sm:pr-0' : 'sm:pr-6 sm:pl-0'} relative z-10`}>
                         <span
                           className="inline-block text-[9px] sm:text-[11px] font-bold uppercase tracking-[0.15em] sm:tracking-[0.2em] px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full mb-3 sm:mb-6"
                           style={{
@@ -254,7 +249,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                             border: `1px solid ${style.ctaColor}30`,
                           }}
                         >
-                          {slide.badge}
+                          {t(slide.badgeKey)}
                         </span>
 
                         <h2 className="text-[28px] sm:text-[42px] lg:text-[52px] xl:text-[58px] font-extrabold text-foreground leading-[1.05] mb-3 sm:mb-5">
@@ -262,19 +257,19 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                         </h2>
 
                         <p className="text-sm sm:text-lg text-foreground/80 mb-1 sm:mb-1.5">
-                          <span className="text-muted-foreground text-xs sm:text-base">Dès </span>
-                          <span className="font-bold text-lg sm:text-2xl text-foreground">{slide.minPrice} TND</span>
+                          <span className="text-muted-foreground text-xs sm:text-base">{t('carousel.from')} </span>
+                          <span className="font-bold text-lg sm:text-2xl text-foreground">{slide.minPrice} {t('general.tnd')}</span>
                         </p>
                         <p className="text-xs sm:text-sm text-muted-foreground mb-4 sm:mb-8">
-                          {slide.productCount} {slide.productCount > 1 ? 'produits' : 'produit'} &bull; Livraison en Tunisie
+                          {slide.productCount} {slide.productCount > 1 ? t('carousel.products') : t('carousel.product')} &bull; {t('carousel.deliveryTunisia')}
                         </p>
 
                         <span
                           className="inline-flex items-center gap-2 px-5 sm:px-9 py-2 sm:py-3 text-xs sm:text-[15px] font-semibold text-white rounded-lg transition-all duration-200 hover:gap-3 shadow-lg hover:shadow-xl"
                           style={{ backgroundColor: style.ctaColor }}
                         >
-                          {slide.ctaText}
-                          <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                          {t('carousel.discover')}
+                          <ArrowRight className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isRTL ? 'rotate-180' : ''}`} />
                         </span>
 
                         {/* Product rotation indicators */}
@@ -294,17 +289,17 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                         )}
                       </div>
 
-                      {/* RIGHT: 3 product images — one per product, rotating */}
+                      {/* IMAGE SIDE — RIGHT in LTR, LEFT in RTL */}
                       <div className="w-full sm:w-[60%] lg:w-[64%] flex items-center justify-center relative py-2 sm:py-8">
 
-                        {/* MOBILE: 2 product images side by side */}
+                        {/* MOBILE: 2 product images */}
                         <div className="sm:hidden flex items-center justify-center gap-2 w-full px-2">
                           {visibleProducts[0] && (
                             <div className="relative w-[47%] aspect-[3/4] rounded-xl overflow-hidden shadow-lg bg-card animate-float-left">
                               <Image
                                 key={`m1-${visibleProducts[0].id}`}
                                 src={optimizeCloudinaryUrl(visibleProducts[0].img, 300, { crop: 'fill', gravity: 'auto' })}
-                                alt={visibleProducts[0].name}
+                                alt={getProductName(visibleProducts[0])}
                                 fill
                                 className="object-cover animate-crossfade"
                                 sizes="45vw"
@@ -318,7 +313,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                               <Image
                                 key={`m2-${visibleProducts[1].id}`}
                                 src={optimizeCloudinaryUrl(visibleProducts[1].img, 300, { crop: 'fill', gravity: 'auto' })}
-                                alt={visibleProducts[1].name}
+                                alt={getProductName(visibleProducts[1])}
                                 fill
                                 className="object-cover animate-crossfade"
                                 sizes="45vw"
@@ -329,16 +324,16 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                           )}
                         </div>
 
-                        {/* DESKTOP: 3 stacked product cards — each is a different product */}
+                        {/* DESKTOP: 3 stacked product cards */}
                         <div className="hidden sm:flex items-center justify-center relative w-full h-[400px] lg:h-[500px]">
 
-                          {/* Back card — top-left: Product 1 */}
+                          {/* Back card — LTR: top-left, RTL: top-right */}
                           {has3 && (
-                            <div className="absolute left-[2%] top-[5%] w-[200px] lg:w-[250px] h-[260px] lg:h-[320px] rounded-xl overflow-hidden shadow-lg bg-card animate-float-left">
+                            <div className={`absolute ${isRTL ? 'right-[2%]' : 'left-[2%]'} top-[5%] w-[200px] lg:w-[250px] h-[260px] lg:h-[320px] rounded-xl overflow-hidden shadow-lg bg-card animate-float-left`}>
                               <Image
                                 key={`d1-${visibleProducts[0].id}`}
                                 src={optimizeCloudinaryUrl(visibleProducts[0].img, 400, { crop: 'fill', gravity: 'auto' })}
-                                alt={visibleProducts[0].name}
+                                alt={getProductName(visibleProducts[0])}
                                 fill
                                 className="object-cover animate-crossfade"
                                 sizes="220px"
@@ -348,12 +343,12 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                             </div>
                           )}
 
-                          {/* Center card — main: Product 2 */}
+                          {/* Center card — main */}
                           <div className="relative z-10 w-[260px] lg:w-[320px] h-[340px] lg:h-[420px] rounded-xl overflow-hidden shadow-2xl bg-card border-2 border-background">
                             <Image
                               key={`dc-${visibleProducts[has3 ? 1 : 0].id}`}
                               src={optimizeCloudinaryUrl(visibleProducts[has3 ? 1 : 0].img, 500, { crop: 'fill', gravity: 'auto' })}
-                              alt={visibleProducts[has3 ? 1 : 0].name}
+                              alt={getProductName(visibleProducts[has3 ? 1 : 0])}
                               fill
                               className="object-cover animate-crossfade"
                               sizes="320px"
@@ -363,13 +358,13 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                             />
                           </div>
 
-                          {/* Front card — bottom-right: Product 3 */}
+                          {/* Front card — LTR: bottom-right, RTL: bottom-left */}
                           {has2 && (
-                            <div className="absolute right-[2%] bottom-[5%] w-[200px] lg:w-[250px] h-[260px] lg:h-[320px] rounded-xl overflow-hidden shadow-lg bg-card animate-float-right">
+                            <div className={`absolute ${isRTL ? 'left-[2%]' : 'right-[2%]'} bottom-[5%] w-[200px] lg:w-[250px] h-[260px] lg:h-[320px] rounded-xl overflow-hidden shadow-lg bg-card animate-float-right`}>
                               <Image
                                 key={`d3-${visibleProducts[has3 ? 2 : 1].id}`}
                                 src={optimizeCloudinaryUrl(visibleProducts[has3 ? 2 : 1].img, 400, { crop: 'fill', gravity: 'auto' })}
-                                alt={visibleProducts[has3 ? 2 : 1].name}
+                                alt={getProductName(visibleProducts[has3 ? 2 : 1])}
                                 fill
                                 className="object-cover animate-crossfade"
                                 sizes="220px"
@@ -407,20 +402,20 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
 
         {/* Left arrow */}
         <button
-          onClick={scrollPrev}
-          className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-background/90 hover:bg-card shadow-md border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-all duration-200 backdrop-blur-sm"
-          aria-label={t('general.previous') || 'Précédent'}
+          onClick={isRTL ? scrollNext : scrollPrev}
+          className={`absolute ${isRTL ? 'right-2 sm:right-4' : 'left-2 sm:left-4'} top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-background/90 hover:bg-card shadow-md border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-all duration-200 backdrop-blur-sm`}
+          aria-label={t('general.previous')}
         >
-          <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
+          <ChevronLeft className={`w-5 h-5 sm:w-6 sm:h-6 ${isRTL ? 'rotate-180' : ''}`} />
         </button>
 
         {/* Right arrow */}
         <button
-          onClick={scrollNext}
-          className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-background/90 hover:bg-card shadow-md border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-all duration-200 backdrop-blur-sm"
-          aria-label={t('general.next') || 'Suivant'}
+          onClick={isRTL ? scrollPrev : scrollNext}
+          className={`absolute ${isRTL ? 'left-2 sm:left-4' : 'right-2 sm:right-4'} top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-background/90 hover:bg-card shadow-md border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-all duration-200 backdrop-blur-sm`}
+          aria-label={t('general.next')}
         >
-          <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
+          <ChevronRight className={`w-5 h-5 sm:w-6 sm:h-6 ${isRTL ? 'rotate-180' : ''}`} />
         </button>
       </div>
 
@@ -432,11 +427,11 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
             onClick={() => emblaApi?.scrollTo(i)}
             className={`transition-all duration-300 rounded-full ${
               i === selectedIndex
-                ? 'w-8 h-2.5 bg-thunder-accent'
+                ? 'w-8 h-2.5'
                 : 'w-2.5 h-2.5 bg-border hover:bg-muted-foreground'
             }`}
             style={i === selectedIndex ? { backgroundColor: slide.ctaColor } : undefined}
-            aria-label={`Catégorie ${i + 1}`}
+            aria-label={`${t('carousel.category')} ${i + 1}`}
           />
         ))}
       </div>

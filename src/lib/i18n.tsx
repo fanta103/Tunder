@@ -172,6 +172,29 @@ const translations = {
     'general.previous': 'Précédent',
     'general.next': 'Suivant',
     'general.loadMore': 'Charger plus',
+    // Carousel
+    'carousel.from': 'Dès',
+    'carousel.products': 'produits',
+    'carousel.product': 'produit',
+    'carousel.deliveryTunisia': 'Livraison en Tunisie',
+    'carousel.discover': 'Découvrir',
+    'carousel.category': 'Catégorie',
+    // Category badges
+    'badge.keychain': 'FABRIQUÉ EN TUNISIE',
+    'badge.homedecor': 'COLLECTION DESIGN',
+    'badge.gadgets': 'ANTI-STRESS & FUN',
+    'badge.custom3d': 'VOTRE IDÉE, NOTRE IMPRESSION',
+    'badge.anime': 'FIGURINES MANGA',
+    'badge.cupholder': 'CRÉATIF & ORIGINAL',
+    'badge.mobile': 'MECHA DESIGN',
+    'badge.speciale': 'OFFRES EXCLUSIVES',
+    'badge.default': 'IMPRESSION 3D TUNISIE',
+    // Reels
+    'reels.title': 'Reels',
+    'reels.count': '{n} reels',
+    'reels.previous': 'Reels précédents',
+    'reels.next': 'Reels suivants',
+    'reels.label': 'Reel',
   },
   ar: {
     // Navbar
@@ -341,6 +364,29 @@ const translations = {
     'general.previous': 'السابق',
     'general.next': 'التالي',
     'general.loadMore': 'تحميل المزيد',
+    // Carousel
+    'carousel.from': 'ابتداءً من',
+    'carousel.products': 'منتجات',
+    'carousel.product': 'منتج',
+    'carousel.deliveryTunisia': 'توصيل في تونس',
+    'carousel.discover': 'اكتشف',
+    'carousel.category': 'الفئة',
+    // Category badges
+    'badge.keychain': 'صنع في تونس',
+    'badge.homedecor': 'مجموعة ديزاين',
+    'badge.gadgets': 'ألعاب و ترفيه',
+    'badge.custom3d': 'فكرتك، طباعتنا',
+    'badge.anime': 'مجسمات أنمي',
+    'badge.cupholder': 'إبداعي و أصلي',
+    'badge.mobile': 'تصميم ميكا',
+    'badge.speciale': 'عروض حصرية',
+    'badge.default': 'طباعة 3D تونس',
+    // Reels
+    'reels.title': 'ريلز',
+    'reels.count': '{n} ريل',
+    'reels.previous': 'الريلز السابقة',
+    'reels.next': 'الريلز التالية',
+    'reels.label': 'ريل',
   },
 };
 
