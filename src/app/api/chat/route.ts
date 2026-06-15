@@ -139,6 +139,8 @@ function findRuleResponse(message: string): string | null {
  */
 function sanitizeAIResponse(text: string): string {
   return text
+    // Trim leading/trailing whitespace and newlines
+    .replace(/^\s+/, '')
     // Remove any HTML tags
     .replace(/<[^>]*>/g, '')
     // Remove javascript: URLs
@@ -146,7 +148,8 @@ function sanitizeAIResponse(text: string): string {
     // Remove on* event handlers
     .replace(/\bon\w+\s*=\s*["'][^"']*["']/gi, '')
     // Limit response length
-    .slice(0, 2000);
+    .slice(0, 2000)
+    .trim();
 }
 
 // ─── AI Provider: Groq (Llama 3.3 70B — fast & smart) ───
@@ -212,11 +215,16 @@ async function callZaiAPI(messages: { role: string; content: string }[]): Promis
       })),
     ];
 
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 25000); // 25s timeout for z-ai
+
     const completion = await zaiInstance.chat.completions.create({
       messages: chatMessages,
       temperature: 0.7,
       max_tokens: 500,
     });
+
+    clearTimeout(timeout);
 
     return completion.choices?.[0]?.message?.content || null;
   } catch (error: any) {

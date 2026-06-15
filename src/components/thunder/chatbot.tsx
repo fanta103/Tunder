@@ -125,7 +125,12 @@ export function Chatbot() {
                       : 'bg-card border border-border text-foreground rounded-bl-md'
                   }`}
                 >
-                  {msg.content}
+                  {msg.content.split('\n').map((line, i) => (
+                    <span key={i}>
+                      {line}
+                      {i < msg.content.split('\n').length - 1 && <br />}
+                    </span>
+                  ))}
                 </div>
               </div>
             ))}
