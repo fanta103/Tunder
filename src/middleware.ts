@@ -53,7 +53,15 @@ export function middleware(request: NextRequest) {
     const ip = getClientIp(request);
 
     // Stock auth route — allow without auth (login/logout)
+    // But apply rate limiting to prevent brute-force attacks
     if (pathname === '/api/auth/stock' || pathname === '/api/stock/auth') {
+      if (method === 'POST') {
+        const loginConfig = { limit: 5, windowMs: 60_000 }; // 5 attempts per minute
+        const rl = checkRateLimit(ip, pathname, loginConfig.limit, loginConfig.windowMs);
+        if (rl.limited) {
+          return rateLimitResponse('Trop de tentatives. Réessayez plus tard.', rl.resetAt);
+        }
+      }
       return NextResponse.next();
     }
 

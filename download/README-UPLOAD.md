@@ -20,8 +20,8 @@ Ajoutez ces 3 variables dans votre projet Railway :
 
 ```
 CLOUDINARY_CLOUD_NAME = dlphlsof9
-CLOUDINARY_API_KEY    = 384987474946662
-CLOUDINARY_API_SECRET = C0Rs93GXhp6Fr5kS3kRVM5tcKZU
+CLOUDINARY_API_KEY    = <YOUR_CLOUDINARY_API_KEY>
+CLOUDINARY_API_SECRET = <YOUR_CLOUDINARY_API_SECRET>
 ```
 
 5. Cliquez sur "Deploy" pour redéployer

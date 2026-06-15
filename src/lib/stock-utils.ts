@@ -190,16 +190,16 @@ export async function stockLogout(): Promise<void> {
 /**
  * Get auth headers for stock API calls
  * The httpOnly stock_token cookie is sent automatically by the browser.
- * As a fallback (e.g., for programmatic access or dev), use NEXT_PUBLIC_ADMIN_SECRET.
+ * No client-side secret is needed — the cookie handles authentication.
+ *
+ * SECURITY: We intentionally do NOT read NEXT_PUBLIC_ADMIN_SECRET here.
+ * NEXT_PUBLIC_ variables are embedded in the client JS bundle, exposing
+ * the admin password to anyone who inspects browser DevTools.
+ * The httpOnly cookie is sufficient for browser-based auth.
  */
 function getStockAuthHeaders(): Record<string, string> {
-  // Fallback for programmatic/dev access: send raw secret as Bearer token
-  const devSecret = process.env.NEXT_PUBLIC_ADMIN_SECRET || '';
-  if (devSecret) {
-    return { Authorization: `Bearer ${devSecret}` };
-  }
   // Browser requests: the httpOnly stock_token cookie is sent automatically
-  // No need to manually read or include it
+  // No need to manually read or include any secret
   return {};
 }
 
@@ -242,10 +242,9 @@ export async function apiFetch<T>(url: string, options?: RequestInit): Promise<T
   };
 
   // Auto-attach admin auth token for stock API routes
-  const adminSecret = process.env.NEXT_PUBLIC_ADMIN_SECRET;
-  if (adminSecret && url.startsWith('/api/stock')) {
-    headers['Authorization'] = `Bearer ${adminSecret}`;
-  }
+  // SECURITY: The httpOnly stock_token cookie is sent automatically by the browser.
+  // We do NOT read NEXT_PUBLIC_ADMIN_SECRET (it leaks into client JS bundle).
+  // The cookie alone is sufficient for authentication.
 
   const res = await fetch(url, {
     ...options,
