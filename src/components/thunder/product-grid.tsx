@@ -44,14 +44,14 @@ export function ProductGrid() {
   const setSortOrder = useStore((s) => s.setSortOrder);
   const { t, locale } = useI18n();
   const tDb = useTDb();
-  const [visibleCount, setVisibleCount] = useState(12);
+  const [visibleCount, setVisibleCount] = useState(18);
 
   // Convert products
   const products = useMemo(() => rawProducts.map(toProduct).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.id - b.id), [rawProducts]);
 
   // Reset visible count when category or search changes
   useEffect(() => {
-    setVisibleCount(12);
+    setVisibleCount(18);
   }, [selectedCategory, searchQuery]);
 
   // Initialize stock from server data
@@ -238,7 +238,7 @@ export function ProductGrid() {
                 variant="outline"
                 size="sm"
                 className="border-thunder-accent/30 text-thunder-accent hover:bg-thunder-accent/10 text-xs sm:text-sm"
-                onClick={() => setVisibleCount((c) => c + 12)}
+                onClick={() => setVisibleCount((c) => c + 18)}
               >
                 {locale === 'ar' ? 'تحميل المزيد' : 'Charger plus'}
               </Button>
