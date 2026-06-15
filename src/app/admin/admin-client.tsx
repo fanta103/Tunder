@@ -387,7 +387,7 @@ export function AdminPageClient() {
   const handleMigrate = async () => {
     setMigrating(true);
     try {
-      const res = await fetch('/api/db-migrate', { method: 'POST', headers: getAuthHeaders() });
+      const res = await fetch('/api/db-migrate', { method: 'POST', headers: { ...getAuthHeaders(), 'x-confirm-migrate': 'yes' } });
       if (!checkAuthResponse(res)) return;
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Erreur');
