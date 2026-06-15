@@ -3,10 +3,11 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowLeft, ShoppingCart, Minus, Plus, Check, Star, Truck, Shield, RotateCcw, Share2, Film, MessageCircle, Send, Loader2 } from 'lucide-react';
+import { ArrowLeft, ShoppingCart, Minus, Plus, Check, Star, Truck, Shield, RotateCcw, Share2, Film, MessageCircle, Send, Loader2, PenLine } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useStore } from '@/lib/store';
 import { trackViewContent } from '@/lib/tracking';
 import { toast } from 'sonner';
@@ -77,6 +78,16 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
   );
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
+  const [customization, setCustomization] = useState('');
+
+  // Check if product is personalizable
+  const isPersonalizable = product.cat === 'custom3d'
+    || product.name.toLowerCase().includes('personnali')
+    || (product as any).personalizable === true
+    || product.desc?.toLowerCase().includes('personnali')
+    || product.desc?.toLowerCase().includes('sur mesure')
+    || product.desc?.toLowerCase().includes('custom')
+    || product.desc?.toLowerCase().includes('grav');
 
   // Fire ViewContent analytics event on mount
   useEffect(() => {
@@ -138,8 +149,9 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
       color: colorName,
       price: product.price,
       img: colorImg,
+      customization: customization || undefined,
     }, quantity);
-    toast.success(`"${tDb(product, 'name')}" (x${quantity}) ${t('productCard.added')}`);
+    toast.success(`"${tDb(product, 'name')}" (x${quantity})${customization ? ` — "${customization}"` : ''} ${t('productCard.added')}`);
   };
 
   const handleShare = async () => {
@@ -351,6 +363,24 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                     </button>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {/* Customization / Personalization */}
+            {isPersonalizable && (
+              <div className="space-y-2 rounded-xl border border-thunder-accent/30 bg-thunder-accent/5 p-3 sm:p-4">
+                <Label className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                  <PenLine className="h-4 w-4 text-thunder-accent" />
+                  {t('product.customization') || 'Personnalisation'}
+                </Label>
+                <Input
+                  placeholder={t('product.customizationPlaceholder') || 'Ex: Nom, entreprise, texte à graver...'}
+                  value={customization}
+                  onChange={(e) => setCustomization(e.target.value)}
+                  className="h-11 text-sm sm:text-base bg-card border-thunder-accent/20 focus:border-thunder-accent"
+                  maxLength={50}
+                />
+                <p className="text-[11px] text-thunder-dimmed">{t('product.customizationHint') || 'Entrez le texte à personnaliser (nom, entreprise, etc.)'}</p>
               </div>
             )}
 
