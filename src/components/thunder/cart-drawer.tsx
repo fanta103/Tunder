@@ -59,56 +59,40 @@ const tunisianRegions = [
   'Gafsa', 'Tozeur', 'Kébili',
 ];
 
-// Mapping: delivery zone name → gouvernorat (auto-fill region from city)
-const cityToRegionMap: Record<string, string> = {
-  // Grand Tunis
-  'Tunis': 'Tunis', 'La Marsa': 'Tunis', 'Carthage': 'Tunis', 'Sidi Bou Said': 'Tunis',
-  'Le Bardo': 'Tunis', 'La Goulette': 'Tunis', 'El Ouardia': 'Tunis', 'Bab Souika': 'Tunis',
-  'Ariana': 'Ariana', 'Raoued': 'Ariana', 'Ettadhamen': 'Ariana', 'Sidi Thabet': 'Ariana',
-  'Ben Arous': 'Ben Arous', 'Hammam Lif': 'Ben Arous', 'Mohamedia': 'Ben Arous',
-  'Mornag': 'Ben Arous', 'Ezzahra': 'Ben Arous', 'Radès': 'Ben Arous',
-  'Manouba': 'Manouba', 'Oued Ellil': 'Manouba', 'Tebourba': 'Manouba', 'Djedeida': 'Manouba',
-  // Cap Bon / Nabeul
-  'Nabeul Centre': 'Nabeul', 'Nabeul': 'Nabeul', 'Hammamet': 'Nabeul', 'Soliman': 'Nabeul',
-  'Grombalia': 'Nabeul', 'Korba': 'Nabeul', 'Kelibia': 'Nabeul', 'Menzel Temime': 'Nabeul',
-  'Béni Khalled': 'Nabeul', 'Menzel Bouzelfa': 'Nabeul', 'Dar Chaabane': 'Nabeul',
-  'Bou Argoub': 'Nabeul', 'Takelsa': 'Nabeul',
-  'Zaghouan': 'Zaghouan', 'Zriba': 'Zaghouan', 'Fahs': 'Zaghouan', 'Bir Salah': 'Zaghouan',
-  // Nord-Ouest
-  'Bizerte': 'Bizerte', 'Menzel Bourguiba': 'Bizerte', 'Raf Raf': 'Bizerte',
-  'Zarzouna': 'Bizerte', 'Sejnane': 'Bizerte', 'Aousja': 'Bizerte',
-  'Béja': 'Béja', 'Testour': 'Béja', 'Nefza': 'Béja', 'Téboursouk': 'Béja', 'Amdoun': 'Béja',
-  'Jendouba': 'Jendouba', 'Tabarka': 'Jendouba', 'Aïn Draham': 'Jendouba',
-  'Fernana': 'Jendouba', 'Ghardimaou': 'Jendouba', 'Bou Salem': 'Jendouba',
-  'Le Kef': 'Le Kef', 'Dahmani': 'Le Kef', 'Ksour': 'Le Kef', 'Tajerouine': 'Le Kef',
-  'Siliana': 'Siliana', 'Le Krib': 'Siliana', 'Gaafour': 'Siliana',
-  'Bou Arada': 'Siliana', 'Makthar': 'Siliana',
-  // Centre-Est
-  'Sousse': 'Sousse', 'Hammam Sousse': 'Sousse', 'Akouda': 'Sousse',
-  'Bouficha': 'Sousse', 'Hergla': 'Sousse', 'Enfidha': 'Sousse', 'Kalaâ Kebira': 'Sousse',
-  'Monastir': 'Monastir', 'Ksar Hellal': 'Monastir', 'Moknine': 'Monastir',
-  'Jemmal': 'Monastir', 'Bembla': 'Monastir', 'Sayada': 'Monastir', 'Lemta': 'Monastir',
-  'Mahdia': 'Mahdia', 'Chebba': 'Mahdia', 'El Jem': 'Mahdia',
-  'Sidi Bouzid': 'Sidi Bouzid', 'Meknassy': 'Sidi Bouzid', 'Jilma': 'Sidi Bouzid',
-  // Sud
-  'Sfax': 'Sfax', 'Sakiet Ezzit': 'Sfax', 'Agareb': 'Sfax',
-  'Kairouan': 'Kairouan', 'Sbikha': 'Kairouan', 'Hajeb El Ayoun': 'Kairouan', 'Bou Hajla': 'Kairouan',
-  'Kasserine': 'Kasserine', 'Sbeitla': 'Kasserine', 'Thala': 'Kasserine', 'Foussana': 'Kasserine',
-  'Gabès': 'Gabès', 'Matmata': 'Gabès', 'El Hamma': 'Gabès', 'Mareth': 'Gabès',
-  'Médenine': 'Médenine', 'Djerba': 'Médenine', 'Zarzis': 'Médenine',
-  'Ben Guerdane': 'Médenine', 'Houmt Souk': 'Médenine', 'Midoun': 'Médenine',
-  'Tataouine': 'Tataouine', 'Remada': 'Tataouine', 'Dehiba': 'Tataouine',
-  'Gafsa': 'Gafsa', 'Métlaoui': 'Gafsa', 'Redeyef': 'Gafsa', 'El Ksar': 'Gafsa',
-  'Tozeur': 'Tozeur', 'Nefta': 'Tozeur', 'Degache': 'Tozeur', 'Hamma': 'Tozeur',
-  'Kébili': 'Kébili', 'Douz': 'Kébili', 'El Faouar': 'Kébili',
+// Gouvernorat → villes (cascading dropdown: region first, then city)
+const regionCitiesMap: Record<string, string[]> = {
+  'Tunis': ['Tunis', 'La Marsa', 'Carthage', 'Sidi Bou Said', 'Le Bardo', 'La Goulette', 'El Ouardia', 'Bab Souika'],
+  'Ariana': ['Ariana', 'Raoued', 'Ettadhamen', 'Sidi Thabet', 'Kalaat el-Andalous'],
+  'Ben Arous': ['Ben Arous', 'Hammam Lif', 'Mohamedia', 'Mornag', 'Ezzahra', 'Radès'],
+  'Manouba': ['Manouba', 'Oued Ellil', 'Tebourba', 'Djedeida'],
+  'Nabeul': ['Nabeul Centre', 'Nabeul', 'Hammamet', 'Soliman', 'Grombalia', 'Korba', 'Kelibia', 'Menzel Temime', 'Béni Khalled', 'Menzel Bouzelfa', 'Dar Chaabane', 'Bou Argoub', 'Takelsa'],
+  'Zaghouan': ['Zaghouan', 'Zriba', 'Fahs', 'Bir Salah'],
+  'Bizerte': ['Bizerte', 'Menzel Bourguiba', 'Raf Raf', 'Zarzouna', 'Sejnane', 'Aousja'],
+  'Béja': ['Béja', 'Testour', 'Nefza', 'Téboursouk', 'Amdoun'],
+  'Jendouba': ['Jendouba', 'Tabarka', 'Aïn Draham', 'Fernana', 'Ghardimaou', 'Bou Salem'],
+  'Le Kef': ['Le Kef', 'Dahmani', 'Ksour', 'Tajerouine', 'Nebeur', 'Sakiet Sidi Youssef'],
+  'Siliana': ['Siliana', 'Le Krib', 'Gaafour', 'Bou Arada', 'Makthar'],
+  'Sousse': ['Sousse', 'Hammam Sousse', 'Akouda', 'Bouficha', 'Hergla', 'Enfidha', 'Kalaâ Kebira'],
+  'Monastir': ['Monastir', 'Ksar Hellal', 'Moknine', 'Jemmal', 'Bembla', 'Sayada', 'Lemta'],
+  'Mahdia': ['Mahdia', 'Chebba', 'El Jem'],
+  'Sfax': ['Sfax', 'Sakiet Ezzit', 'Agareb'],
+  'Kairouan': ['Kairouan', 'Sbikha', 'Hajeb El Ayoun', 'Bou Hajla'],
+  'Kasserine': ['Kasserine', 'Sbeitla', 'Thala', 'Foussana'],
+  'Sidi Bouzid': ['Sidi Bouzid', 'Meknassy', 'Jilma'],
+  'Gabès': ['Gabès', 'Matmata', 'El Hamma', 'Mareth'],
+  'Médenine': ['Médenine', 'Djerba', 'Zarzis', 'Ben Guerdane', 'Houmt Souk', 'Midoun'],
+  'Tataouine': ['Tataouine', 'Remada', 'Dehiba'],
+  'Gafsa': ['Gafsa', 'Métlaoui', 'Redeyef', 'El Ksar'],
+  'Tozeur': ['Tozeur', 'Nefta', 'Degache', 'Hamma'],
+  'Kébili': ['Kébili', 'Douz', 'El Faouar'],
 };
 
+// Find which gouvernorat a delivery zone belongs to
 function getRegionFromCity(cityName: string): string {
-  if (cityToRegionMap[cityName]) return cityToRegionMap[cityName];
   const clean = cityName.replace(/\s*\(\+.*\)\s*/, '').trim();
-  if (cityToRegionMap[clean]) return cityToRegionMap[clean];
-  for (const key of Object.keys(cityToRegionMap)) {
-    if (clean.startsWith(key) || key.startsWith(clean)) return cityToRegionMap[key];
+  for (const [region, cities] of Object.entries(regionCitiesMap)) {
+    if (cities.some(c => c === clean || c === cityName)) return region;
+    if (cities.some(c => clean.startsWith(c) || c.startsWith(clean))) return region;
   }
   for (const region of tunisianRegions) {
     if (clean.includes(region) || region.includes(clean)) return region;
@@ -454,29 +438,15 @@ export function CartDrawer() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {/* Gouvernorat (region) — selected FIRST, then city filters */}
               <div className="space-y-1">
-                <Label className="text-xs flex items-center gap-1"><Building className="h-3 w-3" /> {t('cart.city')} *</Label>
-                <Select value={billing.city} onValueChange={(v) => {
-                  updateBilling('city', v);
-                  const autoRegion = getRegionFromCity(v);
-                  if (autoRegion) updateBilling('region', autoRegion);
+                <Label className="text-xs flex items-center gap-1"><MapPin className="h-3 w-3" /> {t('cart.region')} *</Label>
+                <Select value={billing.region} onValueChange={(v) => {
+                  updateBilling('region', v);
+                  // Reset city when region changes
+                  updateBilling('city', '');
                 }}>
                   <SelectTrigger className="w-full h-9 text-sm bg-card">
-                    <SelectValue placeholder={t('cart.selectCity')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {deliveryZones.map((zone) => (
-                      <SelectItem key={zone.name} value={zone.name}>
-                        {zone.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs flex items-center gap-1"><MapPin className="h-3 w-3" /> {t('cart.region')} {billing.region && <span className="text-[9px] text-green-500 font-normal ml-1">(auto)</span>} *</Label>
-                <Select value={billing.region} onValueChange={(v) => updateBilling('region', v)}>
-                  <SelectTrigger className={`w-full h-9 text-sm bg-card ${billing.region && getRegionFromCity(billing.city) === billing.region ? 'border-green-500/40 bg-green-500/5' : ''}`}>
                     <SelectValue placeholder={t('cart.selectRegion')} />
                   </SelectTrigger>
                   <SelectContent>
@@ -485,6 +455,25 @@ export function CartDrawer() {
                         {region}
                       </SelectItem>
                     ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              {/* Ville — filtered by selected gouvernorat */}
+              <div className="space-y-1">
+                <Label className="text-xs flex items-center gap-1"><Building className="h-3 w-3" /> {t('cart.city')} *</Label>
+                <Select value={billing.city} onValueChange={(v) => updateBilling('city', v)} disabled={!billing.region}>
+                  <SelectTrigger className="w-full h-9 text-sm bg-card">
+                    <SelectValue placeholder={billing.region ? t('cart.selectCity') : t('cart.selectRegion')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {billing.region && regionCitiesMap[billing.region]
+                      ? regionCitiesMap[billing.region].map((city) => (
+                          <SelectItem key={city} value={city}>
+                            {city}
+                          </SelectItem>
+                        ))
+                      : null
+                    }
                   </SelectContent>
                 </Select>
               </div>
