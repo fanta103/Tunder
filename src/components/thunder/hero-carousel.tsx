@@ -23,6 +23,8 @@ interface CategorySlide {
   ctaColor: string;
   gradient: string;
   minPrice: number;
+  hasVideo: boolean;
+  productVideos: string[];
   productImages: { id: number; img: string; name: string; nameAr: string | null; price: number; slug: string }[];
 }
 
@@ -53,15 +55,17 @@ const PRODUCT_CYCLE_INTERVAL = 3000;
 export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   const { categories, products, isProductsLoading } = useSiteData();
   const { setSelectedCategory } = useStore();
-  const { t, locale, dir } = useI18n();
+  const { t, dir } = useI18n();
   const tDb = useTDb();
   const isRTL = dir === 'rtl';
   const [selectedIndex, setSelectedIndex] = useState(0);
   const progressRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [progress, setProgress] = useState(0);
   const isPausedRef = useRef(false);
+  const videoRefs = useRef<Map<number, HTMLVideoElement>>(new Map());
   const [productPageIndex, setProductPageIndex] = useState<Record<number, number>>({});
 
+  // Build category slides with videos + one image per product
   const carouselSlides = useMemo<CategorySlide[]>(() => {
     if (products.length === 0 || categories.length === 0) return [];
 
@@ -82,6 +86,22 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
         const seo = getCategorySEOById(cat.id);
         const minPrice = catProds.reduce((min, p) => Math.min(min, p.price), Infinity);
 
+        // Collect videos from product media (unique)
+        const seenUrls = new Set<string>();
+        const uniqueVideos: string[] = [];
+        for (const p of catProds) {
+          if (p.media && p.media.length > 0) {
+            for (const m of p.media) {
+              if (m.type === 'video' && m.url && !seenUrls.has(m.url)) {
+                seenUrls.add(m.url);
+                uniqueVideos.push(m.url);
+              }
+            }
+          }
+          if (uniqueVideos.length >= 2) break;
+        }
+
+        // Each product = ONE image (its main img)
         const productImages = catProds
           .filter(p => p.stock > 0)
           .map(p => ({
@@ -102,6 +122,8 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
           ctaColor: style.ctaColor,
           gradient: style.gradient,
           minPrice: minPrice === Infinity ? 8 : minPrice,
+          hasVideo: uniqueVideos.length > 0,
+          productVideos: uniqueVideos.slice(0, 2),
           productImages,
         };
       });
@@ -109,6 +131,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
 
   const total = carouselSlides.length;
 
+  // Embla carousel
   const [emblaRef, emblaApi] = useEmblaCarousel(
     { loop: true, skipSnaps: false, direction: isRTL ? 'rtl' : 'ltr' },
     [Autoplay({ delay: SLIDE_DURATION, stopOnInteraction: false, stopOnMouseEnter: true })]
@@ -131,6 +154,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   const handleMouseEnter = useCallback(() => { isPausedRef.current = true; }, []);
   const handleMouseLeave = useCallback(() => { isPausedRef.current = false; }, []);
 
+  // Progress bar
   useEffect(() => {
     if (total === 0) return;
     if (progressRef.current) clearInterval(progressRef.current);
@@ -144,6 +168,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
     return () => { if (progressRef.current) clearInterval(progressRef.current); };
   }, [selectedIndex, total]);
 
+  // Auto-rotate products within each slide
   useEffect(() => {
     if (carouselSlides.length === 0) return;
     const interval = setInterval(() => {
@@ -162,6 +187,21 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
     return () => clearInterval(interval);
   }, [carouselSlides.length]);
 
+  // Video management: play active, pause inactive
+  useEffect(() => {
+    videoRefs.current.forEach((video, idx) => {
+      if (idx === selectedIndex) {
+        if (!video.muted) video.muted = true;
+        const tryPlay = () => { video.play().catch(() => {}); };
+        if (video.readyState >= 3) { tryPlay(); }
+        else { video.load(); video.addEventListener('canplay', tryPlay, { once: true }); }
+      } else {
+        video.pause();
+        video.currentTime = 0;
+      }
+    });
+  }, [selectedIndex]);
+
   const scrollPrev = useCallback(() => emblaApi?.scrollPrev(), [emblaApi]);
   const scrollNext = useCallback(() => emblaApi?.scrollNext(), [emblaApi]);
 
@@ -170,6 +210,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
     onCategoryClick();
   };
 
+  // Get the 3 visible products for a slide
   const getVisibleProducts = (slideIndex: number): CategorySlide['productImages'] => {
     const slide = carouselSlides[slideIndex];
     if (!slide || slide.productImages.length === 0) return [];
@@ -182,7 +223,6 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
     return result;
   };
 
-  // Get localized product name
   const getProductName = (p: { name: string; nameAr: string | null }): string => {
     if (isRTL && p.nameAr && p.nameAr.trim()) return p.nameAr;
     return p.name;
@@ -207,7 +247,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
       onMouseLeave={handleMouseLeave}
       dir={dir}
     >
-      {/* Progress bar at top */}
+      {/* Progress bar */}
       <div className="absolute top-0 left-0 right-0 h-[3px] bg-border z-20">
         <div
           className="h-full transition-all duration-75 ease-linear"
@@ -215,7 +255,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
         />
       </div>
 
-      {/* Main carousel */}
+      {/* Carousel */}
       <div className="overflow-hidden" ref={emblaRef}>
         <div className="flex">
           {carouselSlides.map((slide, index) => {
@@ -237,162 +277,271 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                   className="block w-full bg-background"
                 >
                   <div className={`max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12 bg-gradient-to-r ${style.gradient}`}>
-                    <div className={`flex flex-col sm:flex-row items-center min-h-[420px] sm:min-h-[460px] lg:min-h-[560px] ${isRTL ? 'sm:flex-row-reverse' : ''}`}>
 
-                      {/* TEXT SIDE — LEFT in LTR, RIGHT in RTL */}
-                      <div className={`w-full sm:w-[40%] lg:w-[36%] py-6 sm:py-10 lg:py-14 ${isRTL ? 'sm:pl-6 sm:pr-0' : 'sm:pr-6 sm:pl-0'} relative z-10`}>
-                        <span
-                          className="inline-block text-[9px] sm:text-[11px] font-bold uppercase tracking-[0.15em] sm:tracking-[0.2em] px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full mb-3 sm:mb-6"
-                          style={{
-                            backgroundColor: `${style.ctaColor}15`,
-                            color: style.ctaColor,
-                            border: `1px solid ${style.ctaColor}30`,
-                          }}
-                        >
-                          {t(slide.badgeKey)}
-                        </span>
+                    {slide.hasVideo ? (
+                      /* ============================= */
+                      /* VIDEO SLIDE: Video LEFT + Rotating Images RIGHT */
+                      /* ============================= */
+                      <div className={`flex flex-col sm:flex-row items-center min-h-[420px] sm:min-h-[460px] lg:min-h-[560px] ${isRTL ? 'sm:flex-row-reverse' : ''}`}>
 
-                        <h2 className="text-[28px] sm:text-[42px] lg:text-[52px] xl:text-[58px] font-extrabold text-foreground leading-[1.05] mb-3 sm:mb-5">
-                          {slide.catName}
-                        </h2>
-
-                        <p className="text-sm sm:text-lg text-foreground/80 mb-1 sm:mb-1.5">
-                          <span className="text-muted-foreground text-xs sm:text-base">{t('carousel.from')} </span>
-                          <span className="font-bold text-lg sm:text-2xl text-foreground">{slide.minPrice} {t('general.tnd')}</span>
-                        </p>
-                        <p className="text-xs sm:text-sm text-muted-foreground mb-4 sm:mb-8">
-                          {slide.productCount} {slide.productCount > 1 ? t('carousel.products') : t('carousel.product')} &bull; {t('carousel.deliveryTunisia')}
-                        </p>
-
-                        <span
-                          className="inline-flex items-center gap-2 px-5 sm:px-9 py-2 sm:py-3 text-xs sm:text-[15px] font-semibold text-white rounded-lg transition-all duration-200 hover:gap-3 shadow-lg hover:shadow-xl"
-                          style={{ backgroundColor: style.ctaColor }}
-                        >
-                          {t('carousel.discover')}
-                          <ArrowRight className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isRTL ? 'rotate-180' : ''}`} />
-                        </span>
-
-                        {/* Product rotation indicators */}
-                        {slide.productImages.length > 3 && (
-                          <div className="flex items-center gap-1.5 mt-4 sm:mt-5">
-                            {Array.from({ length: Math.ceil(slide.productImages.length / 3) }).map((_, i) => (
-                              <div
-                                key={i}
-                                className="h-1 rounded-full transition-all duration-300"
-                                style={{
-                                  width: i === (productPageIndex[index] || 0) ? '14px' : '5px',
-                                  backgroundColor: i === (productPageIndex[index] || 0) ? style.ctaColor : '#D1D5DB',
-                                }}
+                        {/* VIDEO SIDE */}
+                        <div className={`w-full sm:w-[50%] lg:w-[48%] flex items-center justify-center relative py-2 sm:py-6 ${isRTL ? 'sm:pl-8 lg:pl-10' : 'sm:pr-8 lg:pr-10'}`}>
+                          {/* Mobile video */}
+                          <div className="sm:hidden w-full flex flex-col items-center">
+                            <div className="relative w-[90%] aspect-[3/4] rounded-xl overflow-hidden shadow-xl bg-black">
+                              <video
+                                ref={(el) => { if (el) videoRefs.current.set(index, el); }}
+                                src={slide.productVideos[0]}
+                                muted
+                                playsInline
+                                loop
+                                preload="metadata"
+                                className="w-full h-full object-cover"
                               />
-                            ))}
+                              <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4">
+                                <span className="inline-block text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full mb-1.5" style={{ backgroundColor: `${style.ctaColor}40`, color: '#fff', border: `1px solid ${style.ctaColor}60` }}>
+                                  {t(slide.badgeKey)}
+                                </span>
+                                <h2 className="text-xl font-extrabold text-white leading-tight mb-1">{slide.catName}</h2>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-white/70 text-[10px]">{t('carousel.from')}</span>
+                                  <span className="font-bold text-base text-white">{slide.minPrice} {t('general.tnd')}</span>
+                                </div>
+                              </div>
+                            </div>
                           </div>
-                        )}
-                      </div>
 
-                      {/* IMAGE SIDE — RIGHT in LTR, LEFT in RTL */}
-                      <div className="w-full sm:w-[60%] lg:w-[64%] flex items-center justify-center relative py-2 sm:py-8">
-
-                        {/* MOBILE: 2 product images */}
-                        <div className="sm:hidden flex items-center justify-center gap-2 w-full px-2">
-                          {visibleProducts[0] && (
-                            <div className="relative w-[47%] aspect-[3/4] rounded-xl overflow-hidden shadow-lg bg-card animate-float-left">
-                              <Image
-                                key={`m1-${visibleProducts[0].id}`}
-                                src={optimizeCloudinaryUrl(visibleProducts[0].img, 300, { crop: 'fill', gravity: 'auto' })}
-                                alt={getProductName(visibleProducts[0])}
-                                fill
-                                className="object-cover animate-crossfade"
-                                sizes="45vw"
-                                loading="lazy"
-                                unoptimized={isCloudinaryUrl(visibleProducts[0].img)}
-                              />
+                          {/* Desktop video */}
+                          <div className="hidden sm:block relative w-full h-[400px] lg:h-[500px] rounded-2xl overflow-hidden shadow-2xl bg-black">
+                            <video
+                              ref={(el) => { if (el) videoRefs.current.set(index, el); }}
+                              src={slide.productVideos[0]}
+                              muted
+                              playsInline
+                              loop
+                              preload="metadata"
+                              className="w-full h-full object-cover"
+                            />
+                            <div className="absolute top-3 left-3 bg-black/60 backdrop-blur-sm text-white text-[10px] font-semibold px-2.5 py-1 rounded-md flex items-center gap-1.5 z-10">
+                              <svg className="w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                              {t('reels.label')}
                             </div>
-                          )}
-                          {visibleProducts[1] && (
-                            <div className="relative w-[47%] aspect-[3/4] rounded-xl overflow-hidden shadow-lg bg-card animate-float-right">
-                              <Image
-                                key={`m2-${visibleProducts[1].id}`}
-                                src={optimizeCloudinaryUrl(visibleProducts[1].img, 300, { crop: 'fill', gravity: 'auto' })}
-                                alt={getProductName(visibleProducts[1])}
-                                fill
-                                className="object-cover animate-crossfade"
-                                sizes="45vw"
-                                loading="lazy"
-                                unoptimized={isCloudinaryUrl(visibleProducts[1].img)}
-                              />
+                            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-5 lg:p-7">
+                              <span
+                                className="inline-block text-[9px] sm:text-[11px] font-bold uppercase tracking-[0.15em] sm:tracking-[0.2em] px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full mb-2 sm:mb-3"
+                                style={{ backgroundColor: `${style.ctaColor}30`, color: '#fff', border: `1px solid ${style.ctaColor}50` }}
+                              >
+                                {t(slide.badgeKey)}
+                              </span>
+                              <h2 className="text-[24px] sm:text-[36px] lg:text-[44px] font-extrabold text-white leading-[1.05] mb-2">
+                                {slide.catName}
+                              </h2>
+                              <div className="flex items-center gap-3 mb-3">
+                                <p className="text-sm sm:text-lg">
+                                  <span className="text-white/70 text-xs sm:text-base">{t('carousel.from')} </span>
+                                  <span className="font-bold text-lg sm:text-2xl text-white">{slide.minPrice} {t('general.tnd')}</span>
+                                </p>
+                                <p className="text-xs text-white/60">
+                                  {slide.productCount} {slide.productCount > 1 ? t('carousel.products') : t('carousel.product')}
+                                </p>
+                              </div>
+                              <span
+                                className="inline-flex items-center gap-2 px-5 sm:px-7 py-2 sm:py-2.5 text-xs sm:text-[14px] font-semibold text-white rounded-lg shadow-lg"
+                                style={{ backgroundColor: style.ctaColor }}
+                              >
+                                {t('carousel.discover')}
+                                <ArrowRight className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isRTL ? 'rotate-180' : ''}`} />
+                              </span>
                             </div>
-                          )}
+                            {/* Progress timer ring */}
+                            <div className="absolute top-3 right-3 z-10">
+                              <svg className="w-8 h-8 -rotate-90" viewBox="0 0 36 36">
+                                <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="2.5" />
+                                <circle cx="18" cy="18" r="15" fill="none" stroke="white" strokeWidth="2.5"
+                                  strokeDasharray={`${progress * 0.94} 94`} strokeLinecap="round" />
+                              </svg>
+                            </div>
+                          </div>
                         </div>
 
-                        {/* DESKTOP: 3 stacked product cards */}
-                        <div className="hidden sm:flex items-center justify-center relative w-full h-[400px] lg:h-[500px]">
-
-                          {/* Back card — LTR: top-left, RTL: top-right */}
-                          {has3 && (
-                            <div className={`absolute ${isRTL ? 'right-[2%]' : 'left-[2%]'} top-[5%] w-[200px] lg:w-[250px] h-[260px] lg:h-[320px] rounded-xl overflow-hidden shadow-lg bg-card animate-float-left`}>
-                              <Image
-                                key={`d1-${visibleProducts[0].id}`}
-                                src={optimizeCloudinaryUrl(visibleProducts[0].img, 400, { crop: 'fill', gravity: 'auto' })}
-                                alt={getProductName(visibleProducts[0])}
-                                fill
-                                className="object-cover animate-crossfade"
-                                sizes="220px"
-                                loading="lazy"
-                                unoptimized={isCloudinaryUrl(visibleProducts[0].img)}
-                              />
-                            </div>
-                          )}
-
-                          {/* Center card — main */}
-                          <div className="relative z-10 w-[260px] lg:w-[320px] h-[340px] lg:h-[420px] rounded-xl overflow-hidden shadow-2xl bg-card border-2 border-background">
-                            <Image
-                              key={`dc-${visibleProducts[has3 ? 1 : 0].id}`}
-                              src={optimizeCloudinaryUrl(visibleProducts[has3 ? 1 : 0].img, 500, { crop: 'fill', gravity: 'auto' })}
-                              alt={getProductName(visibleProducts[has3 ? 1 : 0])}
-                              fill
-                              className="object-cover animate-crossfade"
-                              sizes="320px"
-                              loading={index === 0 ? 'eager' : 'lazy'}
-                              priority={index === 0}
-                              unoptimized={isCloudinaryUrl(visibleProducts[has3 ? 1 : 0].img)}
-                            />
+                        {/* ROTATING IMAGES SIDE */}
+                        <div className={`w-full sm:w-[50%] lg:w-[52%] flex items-center justify-center relative py-2 sm:py-6 ${isRTL ? 'sm:pr-8 lg:pr-10' : 'sm:pl-8 lg:pl-10'}`}>
+                          {/* Mobile: 2 rotating images */}
+                          <div className="sm:hidden flex items-center justify-center gap-2 w-full px-2">
+                            {visibleProducts[0] && (
+                              <div className="relative w-[47%] aspect-[3/4] rounded-xl overflow-hidden shadow-lg bg-card animate-float-left">
+                                <Image
+                                  key={`vm1-${visibleProducts[0].id}`}
+                                  src={optimizeCloudinaryUrl(visibleProducts[0].img, 300, { crop: 'fill', gravity: 'auto' })}
+                                  alt={getProductName(visibleProducts[0])}
+                                  fill className="object-cover animate-crossfade" sizes="45vw" loading="lazy"
+                                  unoptimized={isCloudinaryUrl(visibleProducts[0].img)}
+                                />
+                              </div>
+                            )}
+                            {visibleProducts[1] && (
+                              <div className="relative w-[47%] aspect-[3/4] rounded-xl overflow-hidden shadow-lg bg-card animate-float-right">
+                                <Image
+                                  key={`vm2-${visibleProducts[1].id}`}
+                                  src={optimizeCloudinaryUrl(visibleProducts[1].img, 300, { crop: 'fill', gravity: 'auto' })}
+                                  alt={getProductName(visibleProducts[1])}
+                                  fill className="object-cover animate-crossfade" sizes="45vw" loading="lazy"
+                                  unoptimized={isCloudinaryUrl(visibleProducts[1].img)}
+                                />
+                              </div>
+                            )}
                           </div>
 
-                          {/* Front card — LTR: bottom-right, RTL: bottom-left */}
-                          {has2 && (
-                            <div className={`absolute ${isRTL ? 'left-[2%]' : 'right-[2%]'} bottom-[5%] w-[200px] lg:w-[250px] h-[260px] lg:h-[320px] rounded-xl overflow-hidden shadow-lg bg-card animate-float-right`}>
+                          {/* Desktop: 3 rotating product cards */}
+                          <div className="hidden sm:flex items-center justify-center relative w-full h-[400px] lg:h-[500px]">
+                            {has3 && (
+                              <div className={`absolute ${isRTL ? 'right-[2%]' : 'left-[2%]'} top-[5%] w-[200px] lg:w-[250px] h-[260px] lg:h-[320px] rounded-xl overflow-hidden shadow-lg bg-card animate-float-left`}>
+                                <Image
+                                  key={`vr1-${visibleProducts[0].id}`}
+                                  src={optimizeCloudinaryUrl(visibleProducts[0].img, 400, { crop: 'fill', gravity: 'auto' })}
+                                  alt={getProductName(visibleProducts[0])}
+                                  fill className="object-cover animate-crossfade" sizes="220px" loading="lazy"
+                                  unoptimized={isCloudinaryUrl(visibleProducts[0].img)}
+                                />
+                              </div>
+                            )}
+                            <div className="relative z-10 w-[260px] lg:w-[320px] h-[340px] lg:h-[420px] rounded-xl overflow-hidden shadow-2xl bg-card border-2 border-background">
                               <Image
-                                key={`d3-${visibleProducts[has3 ? 2 : 1].id}`}
-                                src={optimizeCloudinaryUrl(visibleProducts[has3 ? 2 : 1].img, 400, { crop: 'fill', gravity: 'auto' })}
-                                alt={getProductName(visibleProducts[has3 ? 2 : 1])}
-                                fill
-                                className="object-cover animate-crossfade"
-                                sizes="220px"
-                                loading="lazy"
-                                unoptimized={isCloudinaryUrl(visibleProducts[has3 ? 2 : 1].img)}
+                                key={`vc-${visibleProducts[has3 ? 1 : 0].id}`}
+                                src={optimizeCloudinaryUrl(visibleProducts[has3 ? 1 : 0].img, 500, { crop: 'fill', gravity: 'auto' })}
+                                alt={getProductName(visibleProducts[has3 ? 1 : 0])}
+                                fill className="object-cover animate-crossfade" sizes="320px"
+                                loading={index === 0 ? 'eager' : 'lazy'} priority={index === 0}
+                                unoptimized={isCloudinaryUrl(visibleProducts[has3 ? 1 : 0].img)}
                               />
                             </div>
-                          )}
+                            {has2 && (
+                              <div className={`absolute ${isRTL ? 'left-[2%]' : 'right-[2%]'} bottom-[5%] w-[200px] lg:w-[250px] h-[260px] lg:h-[320px] rounded-xl overflow-hidden shadow-lg bg-card animate-float-right`}>
+                                <Image
+                                  key={`vr2-${visibleProducts[has3 ? 2 : 1].id}`}
+                                  src={optimizeCloudinaryUrl(visibleProducts[has3 ? 2 : 1].img, 400, { crop: 'fill', gravity: 'auto' })}
+                                  alt={getProductName(visibleProducts[has3 ? 2 : 1])}
+                                  fill className="object-cover animate-crossfade" sizes="220px" loading="lazy"
+                                  unoptimized={isCloudinaryUrl(visibleProducts[has3 ? 2 : 1].img)}
+                                />
+                              </div>
+                            )}
+                            {slide.productImages.length > 3 && (
+                              <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1.5">
+                                {Array.from({ length: Math.ceil(slide.productImages.length / 3) }).map((_, i) => (
+                                  <div key={i} className="h-1 rounded-full transition-all duration-300"
+                                    style={{ width: i === (productPageIndex[index] || 0) ? '10px' : '4px', backgroundColor: i === (productPageIndex[index] || 0) ? style.ctaColor : '#D1D5DB' }}
+                                  />
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
 
-                          {/* Page indicators */}
+                    ) : (
+                      /* ============================= */
+                      /* IMAGE-ONLY SLIDE: Text LEFT + Rotating Images RIGHT */
+                      /* ============================= */
+                      <div className={`flex flex-col sm:flex-row items-center min-h-[420px] sm:min-h-[460px] lg:min-h-[560px] ${isRTL ? 'sm:flex-row-reverse' : ''}`}>
+
+                        {/* TEXT SIDE */}
+                        <div className={`w-full sm:w-[40%] lg:w-[36%] py-6 sm:py-10 lg:py-14 ${isRTL ? 'sm:pl-6 sm:pr-0' : 'sm:pr-6 sm:pl-0'} relative z-10`}>
+                          <span
+                            className="inline-block text-[9px] sm:text-[11px] font-bold uppercase tracking-[0.15em] sm:tracking-[0.2em] px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full mb-3 sm:mb-6"
+                            style={{ backgroundColor: `${style.ctaColor}15`, color: style.ctaColor, border: `1px solid ${style.ctaColor}30` }}
+                          >
+                            {t(slide.badgeKey)}
+                          </span>
+
+                          <h2 className="text-[28px] sm:text-[42px] lg:text-[52px] xl:text-[58px] font-extrabold text-foreground leading-[1.05] mb-3 sm:mb-5">
+                            {slide.catName}
+                          </h2>
+
+                          <p className="text-sm sm:text-lg text-foreground/80 mb-1 sm:mb-1.5">
+                            <span className="text-muted-foreground text-xs sm:text-base">{t('carousel.from')} </span>
+                            <span className="font-bold text-lg sm:text-2xl text-foreground">{slide.minPrice} {t('general.tnd')}</span>
+                          </p>
+                          <p className="text-xs sm:text-sm text-muted-foreground mb-4 sm:mb-8">
+                            {slide.productCount} {slide.productCount > 1 ? t('carousel.products') : t('carousel.product')} &bull; {t('carousel.deliveryTunisia')}
+                          </p>
+
+                          <span
+                            className="inline-flex items-center gap-2 px-5 sm:px-9 py-2 sm:py-3 text-xs sm:text-[15px] font-semibold text-white rounded-lg transition-all duration-200 hover:gap-3 shadow-lg hover:shadow-xl"
+                            style={{ backgroundColor: style.ctaColor }}
+                          >
+                            {t('carousel.discover')}
+                            <ArrowRight className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isRTL ? 'rotate-180' : ''}`} />
+                          </span>
+
                           {slide.productImages.length > 3 && (
-                            <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1.5">
+                            <div className="flex items-center gap-1.5 mt-4 sm:mt-5">
                               {Array.from({ length: Math.ceil(slide.productImages.length / 3) }).map((_, i) => (
-                                <div
-                                  key={i}
-                                  className="h-1 rounded-full transition-all duration-300"
-                                  style={{
-                                    width: i === (productPageIndex[index] || 0) ? '10px' : '4px',
-                                    backgroundColor: i === (productPageIndex[index] || 0) ? style.ctaColor : '#D1D5DB',
-                                  }}
+                                <div key={i} className="h-1 rounded-full transition-all duration-300"
+                                  style={{ width: i === (productPageIndex[index] || 0) ? '14px' : '5px', backgroundColor: i === (productPageIndex[index] || 0) ? style.ctaColor : '#D1D5DB' }}
                                 />
                               ))}
                             </div>
                           )}
                         </div>
-                      </div>
 
-                    </div>
+                        {/* ROTATING IMAGES SIDE */}
+                        <div className="w-full sm:w-[60%] lg:w-[64%] flex items-center justify-center relative py-2 sm:py-8">
+                          {/* Mobile: single featured image */}
+                          <div className="sm:hidden w-full flex items-center justify-center">
+                            {visibleProducts[0] && (
+                              <div className="relative w-[85%] aspect-[3/4] rounded-xl overflow-hidden shadow-xl bg-card border border-border">
+                                <Image
+                                  key={`mobile-${visibleProducts[0].id}`}
+                                  src={optimizeCloudinaryUrl(visibleProducts[0].img, 400, { crop: 'fill', gravity: 'auto' })}
+                                  alt={getProductName(visibleProducts[0])}
+                                  fill className="object-cover animate-crossfade" sizes="85vw"
+                                  loading={index === 0 ? 'eager' : 'lazy'} priority={index === 0}
+                                  unoptimized={isCloudinaryUrl(visibleProducts[0].img)}
+                                />
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Desktop: 3 rotating product cards */}
+                          <div className="hidden sm:flex items-center justify-center relative w-full h-[400px] lg:h-[500px]">
+                            {has2 && (
+                              <div className={`absolute ${isRTL ? 'right-0 rounded-l-none rounded-r-xl' : 'left-0 rounded-l-none rounded-r-xl'} w-[140px] lg:w-[180px] h-[280px] lg:h-[350px] overflow-hidden shadow-lg bg-card animate-float-left`}>
+                                <Image
+                                  key={`ileft-${visibleProducts[0].id}`}
+                                  src={optimizeCloudinaryUrl(visibleProducts[0].img, 300, { crop: 'fill', gravity: 'auto' })}
+                                  alt={getProductName(visibleProducts[0])}
+                                  fill className="object-cover animate-crossfade" sizes="160px" loading="lazy"
+                                  unoptimized={isCloudinaryUrl(visibleProducts[0].img)}
+                                />
+                              </div>
+                            )}
+                            <div className="relative z-10 w-[300px] lg:w-[370px] h-[380px] lg:h-[460px] rounded-xl overflow-hidden shadow-2xl bg-card border-2 border-background">
+                              <Image
+                                key={`center-${visibleProducts[has3 ? 1 : 0].id}`}
+                                src={optimizeCloudinaryUrl(visibleProducts[has3 ? 1 : 0].img, 600, { crop: 'fill', gravity: 'auto' })}
+                                alt={getProductName(visibleProducts[has3 ? 1 : 0])}
+                                fill className="object-cover animate-crossfade" sizes="370px"
+                                loading={index === 0 ? 'eager' : 'lazy'} priority={index === 0}
+                                unoptimized={isCloudinaryUrl(visibleProducts[has3 ? 1 : 0].img)}
+                              />
+                            </div>
+                            {has2 && (
+                              <div className={`absolute ${isRTL ? 'left-0 rounded-r-none rounded-l-xl' : 'right-0 rounded-l-xl rounded-r-none'} w-[140px] lg:w-[180px] h-[280px] lg:h-[350px] overflow-hidden shadow-lg bg-card animate-float-right`}>
+                                <Image
+                                  key={`iright-${visibleProducts[has3 ? 2 : 1].id}`}
+                                  src={optimizeCloudinaryUrl(visibleProducts[has3 ? 2 : 1].img, 300, { crop: 'fill', gravity: 'auto' })}
+                                  alt={getProductName(visibleProducts[has3 ? 2 : 1])}
+                                  fill className="object-cover animate-crossfade" sizes="160px" loading="lazy"
+                                  unoptimized={isCloudinaryUrl(visibleProducts[has3 ? 2 : 1].img)}
+                                />
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
                   </div>
                 </Link>
               </div>
@@ -400,7 +549,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
           })}
         </div>
 
-        {/* Left arrow */}
+        {/* Arrows */}
         <button
           onClick={isRTL ? scrollNext : scrollPrev}
           className={`absolute ${isRTL ? 'right-2 sm:right-4' : 'left-2 sm:left-4'} top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-background/90 hover:bg-card shadow-md border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-all duration-200 backdrop-blur-sm`}
@@ -408,8 +557,6 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
         >
           <ChevronLeft className={`w-5 h-5 sm:w-6 sm:h-6 ${isRTL ? 'rotate-180' : ''}`} />
         </button>
-
-        {/* Right arrow */}
         <button
           onClick={isRTL ? scrollPrev : scrollNext}
           className={`absolute ${isRTL ? 'left-2 sm:left-4' : 'right-2 sm:right-4'} top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-background/90 hover:bg-card shadow-md border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-all duration-200 backdrop-blur-sm`}
@@ -425,11 +572,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
           <button
             key={slide.catId}
             onClick={() => emblaApi?.scrollTo(i)}
-            className={`transition-all duration-300 rounded-full ${
-              i === selectedIndex
-                ? 'w-8 h-2.5'
-                : 'w-2.5 h-2.5 bg-border hover:bg-muted-foreground'
-            }`}
+            className={`transition-all duration-300 rounded-full ${i === selectedIndex ? 'w-8 h-2.5' : 'w-2.5 h-2.5 bg-border hover:bg-muted-foreground'}`}
             style={i === selectedIndex ? { backgroundColor: slide.ctaColor } : undefined}
             aria-label={`${t('carousel.category')} ${i + 1}`}
           />
