@@ -50,7 +50,7 @@ const CATEGORY_STYLE: Record<string, {
 const DEFAULT_STYLE = { badgeKey: 'badge.default', ctaColor: '#E05A47', gradient: 'from-rose-500/5 via-transparent to-orange-400/5' };
 
 const SLIDE_DURATION = 7000;
-const PRODUCT_CYCLE_INTERVAL = 3000;
+const PRODUCT_CYCLE_INTERVAL = 2500;
 
 export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   const { categories, products, isProductsLoading } = useSiteData();
@@ -62,8 +62,14 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   const progressRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [progress, setProgress] = useState(0);
   const isPausedRef = useRef(false);
-  const videoRefs = useRef<Map<number, HTMLVideoElement>>(new Map());
+  // Separate video refs for mobile and desktop
+  const mobileVideoRefs = useRef<Map<number, HTMLVideoElement>>(new Map());
+  const desktopVideoRefs = useRef<Map<number, HTMLVideoElement>>(new Map());
   const [productPageIndex, setProductPageIndex] = useState<Record<number, number>>({});
+  const [mounted, setMounted] = useState(false);
+
+  // Wait for mount to avoid hydration mismatch with video
+  useEffect(() => { setMounted(true); }, []);
 
   // Build category slides with videos + one image per product
   const carouselSlides = useMemo<CategorySlide[]>(() => {
@@ -90,6 +96,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
         const seenUrls = new Set<string>();
         const uniqueVideos: string[] = [];
         for (const p of catProds) {
+          // Check media array
           if (p.media && p.media.length > 0) {
             for (const m of p.media) {
               if (m.type === 'video' && m.url && !seenUrls.has(m.url)) {
@@ -187,20 +194,48 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
     return () => clearInterval(interval);
   }, [carouselSlides.length]);
 
-  // Video management: play active, pause inactive
+  // Video management: play active slide's video, pause others
+  // Use both mobile and desktop ref maps
   useEffect(() => {
-    videoRefs.current.forEach((video, idx) => {
-      if (idx === selectedIndex) {
-        if (!video.muted) video.muted = true;
-        const tryPlay = () => { video.play().catch(() => {}); };
-        if (video.readyState >= 3) { tryPlay(); }
-        else { video.load(); video.addEventListener('canplay', tryPlay, { once: true }); }
-      } else {
-        video.pause();
-        video.currentTime = 0;
-      }
+    if (!mounted) return;
+    const allVideos = new Map<number, HTMLVideoElement[]>();
+    mobileVideoRefs.current.forEach((video, idx) => {
+      const list = allVideos.get(idx) || [];
+      list.push(video);
+      allVideos.set(idx, list);
     });
-  }, [selectedIndex]);
+    desktopVideoRefs.current.forEach((video, idx) => {
+      const list = allVideos.get(idx) || [];
+      list.push(video);
+      allVideos.set(idx, list);
+    });
+
+    allVideos.forEach((videos, idx) => {
+      videos.forEach((video) => {
+        if (idx === selectedIndex) {
+          // Only play visible videos (check if element is displayed)
+          const isHidden = video.offsetParent === null;
+          if (isHidden) {
+            video.pause();
+            return;
+          }
+          if (!video.muted) video.muted = true;
+          const tryPlay = () => { video.play().catch(() => {}); };
+          if (video.readyState >= 3) {
+            tryPlay();
+          } else {
+            video.load();
+            video.addEventListener('canplay', tryPlay, { once: true });
+            // Fallback: try again after 2 seconds
+            setTimeout(tryPlay, 2000);
+          }
+        } else {
+          video.pause();
+          video.currentTime = 0;
+        }
+      });
+    });
+  }, [selectedIndex, mounted]);
 
   const scrollPrev = useCallback(() => emblaApi?.scrollPrev(), [emblaApi]);
   const scrollNext = useCallback(() => emblaApi?.scrollNext(), [emblaApi]);
@@ -290,12 +325,13 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                           <div className="sm:hidden w-full flex flex-col items-center">
                             <div className="relative w-[90%] aspect-[3/4] rounded-xl overflow-hidden shadow-xl bg-black">
                               <video
-                                ref={(el) => { if (el) videoRefs.current.set(index, el); }}
-                                src={slide.productVideos[0]}
+                                key={`mobile-video-${index}`}
+                                ref={(el) => { if (el) mobileVideoRefs.current.set(index, el); }}
+                                src={mounted ? slide.productVideos[0] : undefined}
                                 muted
                                 playsInline
                                 loop
-                                preload="metadata"
+                                preload="auto"
                                 className="w-full h-full object-cover"
                               />
                               <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4">
@@ -314,12 +350,13 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                           {/* Desktop video */}
                           <div className="hidden sm:block relative w-full h-[400px] lg:h-[500px] rounded-2xl overflow-hidden shadow-2xl bg-black">
                             <video
-                              ref={(el) => { if (el) videoRefs.current.set(index, el); }}
-                              src={slide.productVideos[0]}
+                              key={`desktop-video-${index}`}
+                              ref={(el) => { if (el) desktopVideoRefs.current.set(index, el); }}
+                              src={mounted ? slide.productVideos[0] : undefined}
                               muted
                               playsInline
                               loop
-                              preload="metadata"
+                              preload="auto"
                               className="w-full h-full object-cover"
                             />
                             <div className="absolute top-3 left-3 bg-black/60 backdrop-blur-sm text-white text-[10px] font-semibold px-2.5 py-1 rounded-md flex items-center gap-1.5 z-10">
