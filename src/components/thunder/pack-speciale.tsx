@@ -197,7 +197,7 @@ export function PackSpeciale() {
     if (width >= 640) return 4;
     return 3;
   };
-  const [visibleCount, setVisibleCount] = useState(() => getItemsPerRow() * 2);
+  const [visibleCount, setVisibleCount] = useState(() => getItemsPerRow() * 3);
 
   const toggleSelect = (id: number) => {
     setSelectedIds(prev => {
@@ -511,7 +511,7 @@ export function PackSpeciale() {
                         variant="outline"
                         size="sm"
                         className="border-thunder-accent/30 text-thunder-accent hover:bg-thunder-accent/10 text-xs sm:text-sm gap-1.5"
-                        onClick={() => setVisibleCount(prev => prev + getItemsPerRow() * 2)}
+                        onClick={() => setVisibleCount(prev => prev + getItemsPerRow() * 3)}
                       >
                         <ChevronDown className="h-3.5 w-3.5" />
                         {t('general.loadMore') || 'Charger plus'}

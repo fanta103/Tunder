@@ -254,14 +254,42 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   };
 
   // Get the product image for a specific slot in a slide (each slot rotates independently)
+  // Ensures no duplicate products across the 3 slots
   const getSlotProduct = (slideIndex: number, slotIndex: number): CategorySlide['productImages'][number] | null => {
     const slide = carouselSlides[slideIndex];
     if (!slide || slide.productImages.length === 0) return null;
-    if (slotIndex >= slide.productImages.length) return null;
-    // Each slot has its own independent index into the productImages array
+    if (slotIndex >= 3) return null;
+
     const key = `${slideIndex}-${slotIndex}`;
-    const productIndex = slotIndices[key] ?? slotIndex; // default: slot 0→product 0, slot 1→product 1, etc.
-    return slide.productImages[productIndex % slide.productImages.length];
+    const rawIndex = slotIndices[key] ?? slotIndex; // default: slot 0→product 0, slot 1→product 1, etc.
+    const productIndex = rawIndex % slide.productImages.length;
+
+    // Check if this product is already used by a previous slot — if so, pick the next available
+    const usedIds = new Set<number>();
+    for (let prev = 0; prev < slotIndex; prev++) {
+      const prevProduct = getSlotProductDirect(slideIndex, prev);
+      if (prevProduct) usedIds.add(prevProduct.id);
+    }
+
+    // Find the next product not already used
+    let idx = productIndex;
+    for (let attempt = 0; attempt < slide.productImages.length; attempt++) {
+      const candidate = slide.productImages[idx % slide.productImages.length];
+      if (!usedIds.has(candidate.id)) return candidate;
+      idx++;
+    }
+    // Fallback: return whatever is at the index
+    return slide.productImages[productIndex];
+  };
+
+  // Direct lookup without dedup (used by getSlotProduct to check previous slots)
+  const getSlotProductDirect = (slideIndex: number, slotIndex: number): CategorySlide['productImages'][number] | null => {
+    const slide = carouselSlides[slideIndex];
+    if (!slide || slide.productImages.length === 0) return null;
+    if (slotIndex >= 3) return null;
+    const key = `${slideIndex}-${slotIndex}`;
+    const rawIndex = slotIndices[key] ?? slotIndex;
+    return slide.productImages[rawIndex % slide.productImages.length];
   };
 
   // Get all 3 visible products for a slide (for backward compat with mobile views)
