@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { name, nameAr, slug, cat, price, originalPrice, img, badge, badgeAr, desc, descAr, stock, colors, media } = body;
+    const { name, nameAr, slug, cat, price, originalPrice, img, badge, badgeAr, desc, descAr, stock, isGift, personalizable, colors, media } = body;
 
     if (!name || !cat || price === undefined || price === null) {
       return NextResponse.json({ error: 'Missing required fields: name, cat, price' }, { status: 400 });
@@ -124,6 +124,8 @@ export async function POST(request: NextRequest) {
         desc: desc || '',
         descAr: descAr || null,
         stock: parseInt(String(stock)) || 10,
+        isGift: typeof isGift === 'boolean' ? isGift : false,
+        personalizable: typeof personalizable === 'boolean' ? personalizable : false,
         colors: colors?.length > 0 ? { create: colors } : undefined,
         media: media?.length > 0 ? { create: media } : undefined,
       },

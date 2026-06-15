@@ -4,8 +4,10 @@ import { isAdminAuthenticated } from '@/lib/session';
 import { revalidatePath } from 'next/cache';
 
 // POST /api/products/reorder — Save product order for a category
-// Body: { orders: [{ id: number, order: number }] }
-// Also accepts { normalize: true } to normalize all product orders across all categories
+// Body formats:
+//   { orders: [{ id: number, order: number }] } — bulk reorder
+//   { normalize: true } — normalize all product orders across all categories
+//   { productId: number, direction: 'up' | 'down' } — move a single product up/down within its category
 export async function POST(request: NextRequest) {
   try {
     // Admin authentication — defense in depth
@@ -17,7 +19,66 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { orders, normalize } = body as { orders?: { id: number; order: number }[]; normalize?: boolean };
+    const { orders, normalize, productId, direction } = body as {
+      orders?: { id: number; order: number }[];
+      normalize?: boolean;
+      productId?: number;
+      direction?: 'up' | 'down';
+    };
+
+    // Direction mode: move a single product up or down within its category
+    if (productId && direction) {
+      const product = await db.product.findUnique({
+        where: { id: productId },
+        select: { id: true, cat: true, order: true },
+      });
+      if (!product) {
+        return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+      }
+
+      // Get all products in the same category, sorted by order
+      const siblings = await db.product.findMany({
+        where: { cat: product.cat },
+        select: { id: true, order: true },
+        orderBy: [{ order: 'asc' }, { id: 'asc' }],
+      });
+
+      const currentIdx = siblings.findIndex(p => p.id === productId);
+      if (currentIdx === -1) {
+        return NextResponse.json({ error: 'Product not found in category' }, { status: 404 });
+      }
+
+      const targetIdx = direction === 'up' ? currentIdx - 1 : currentIdx + 1;
+      if (targetIdx < 0 || targetIdx >= siblings.length) {
+        return NextResponse.json({ error: 'Cannot move further in that direction' }, { status: 400 });
+      }
+
+      // Swap order values between current and target
+      const currentProduct = siblings[currentIdx];
+      const targetProduct = siblings[targetIdx];
+
+      await db.$transaction([
+        db.product.update({ where: { id: currentProduct.id }, data: { order: targetProduct.order } }),
+        db.product.update({ where: { id: targetProduct.id }, data: { order: currentProduct.order } }),
+      ]);
+
+      // If both have the same order value, re-normalize the entire category
+      if (currentProduct.order === targetProduct.order) {
+        const allInCat = await db.product.findMany({
+          where: { cat: product.cat },
+          select: { id: true, order: true },
+          orderBy: [{ order: 'asc' }, { id: 'asc' }],
+        });
+        await db.$transaction(
+          allInCat.map((p, idx) =>
+            db.product.update({ where: { id: p.id }, data: { order: idx } })
+          )
+        );
+      }
+
+      revalidatePath('/');
+      return NextResponse.json({ success: true });
+    }
 
     // Normalize mode: fix all products with duplicate/missing order values within each category
     if (normalize) {

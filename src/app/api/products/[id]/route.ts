@@ -59,7 +59,7 @@ export async function PUT(
     }
 
     const body = await request.json();
-    const { name, nameAr, slug, cat, price, originalPrice, img, badge, badgeAr, desc, descAr, stock, colors, media } = body;
+    const { name, nameAr, slug, cat, price, originalPrice, img, badge, badgeAr, desc, descAr, stock, isGift, personalizable, colors, media } = body;
 
     // Preserve the category ID as-is — must match the categories table (case-sensitive)
     // e.g. "Speciale" and "Anime" use capital letters
@@ -159,6 +159,8 @@ export async function PUT(
           desc,
           descAr: descAr || null,
           stock: parseInt(String(stock)) || 10,
+          isGift: typeof isGift === 'boolean' ? isGift : undefined,
+          personalizable: typeof personalizable === 'boolean' ? personalizable : undefined,
         },
         include: {
           colors: { orderBy: { id: 'asc' } },
