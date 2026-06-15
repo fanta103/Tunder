@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
-import ZAI from 'z-ai-web-dev-sdk';
+
+const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
+const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const GROQ_MODEL = 'llama-3.3-70b-versatile';
 
 const SYSTEM_PROMPT = `Tu es ThunderBot, l'assistant virtuel de Thunder 3D, une boutique tunisienne d'impression 3D. Tu parles PRINCIPALEMENT en derja tunisien (le dialecte arabe de Tunisie uniquement). C'est ta langue par défaut. Tu peux aussi parler en français si le client insiste ou pose sa question en français pur.
 
@@ -146,46 +149,78 @@ function sanitizeAIResponse(text: string): string {
     .slice(0, 2000);
 }
 
-// Singleton ZAI instance
-let zaiInstance: Awaited<ReturnType<typeof ZAI.create>> | null = null;
+// ─── AI Provider: Groq (Llama 3.3 70B — fast & smart) ───
+async function callGroqAPI(messages: { role: string; content: string }[]): Promise<string | null> {
+  if (!GROQ_API_KEY) return null;
 
-async function getZAI() {
-  if (!zaiInstance) {
-    zaiInstance = await ZAI.create();
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+
+    const response = await fetch(GROQ_API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${GROQ_API_KEY}`,
+      },
+      signal: controller.signal,
+      body: JSON.stringify({
+        model: GROQ_MODEL,
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          ...messages.map((m) => ({
+            role: m.role,
+            content: m.content.replace(/<[^>]*>/g, ''),
+          })),
+        ],
+        temperature: 0.7,
+        max_tokens: 500,
+      }),
+    });
+
+    clearTimeout(timeout);
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('Groq API error:', response.status, errorText);
+      return null;
+    }
+
+    const data = await response.json();
+    return data.choices?.[0]?.message?.content || null;
+  } catch (error: any) {
+    console.error('Groq API error:', error.message);
+    return null;
   }
-  return zaiInstance;
 }
 
-async function callAI(messages: { role: string; content: string }[]): Promise<string | null> {
+// ─── AI Provider: z-ai-web-dev-sdk (built-in fallback) ───
+let zaiInstance: Awaited<ReturnType<typeof import('z-ai-web-dev-sdk').default.create>> | null = null;
+
+async function callZaiAPI(messages: { role: string; content: string }[]): Promise<string | null> {
   try {
-    const zai = await getZAI();
-
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 20000); // 20s timeout
-
-    // Build conversation with system prompt + last N messages for context
-    const recentMessages = messages.slice(-10); // Keep last 10 messages for context
+    if (!zaiInstance) {
+      const ZAI = (await import('z-ai-web-dev-sdk')).default;
+      zaiInstance = await ZAI.create();
+    }
 
     const chatMessages = [
       { role: 'system' as const, content: SYSTEM_PROMPT },
-      ...recentMessages.map((m) => ({
+      ...messages.map((m) => ({
         role: m.role as 'user' | 'assistant',
         content: m.content.replace(/<[^>]*>/g, ''),
       })),
     ];
 
-    const completion = await zai.chat.completions.create({
+    const completion = await zaiInstance.chat.completions.create({
       messages: chatMessages,
       temperature: 0.7,
       max_tokens: 500,
     });
 
-    clearTimeout(timeout);
-
-    const content = completion.choices?.[0]?.message?.content;
-    return content || null;
+    return completion.choices?.[0]?.message?.content || null;
   } catch (error: any) {
-    console.error('AI API error:', error.message);
+    console.error('ZAI API error:', error.message);
     return null;
   }
 }
@@ -213,35 +248,35 @@ export async function POST(request: Request) {
     const lastUserMessage = [...validMessages].reverse().find((m: { role: string }) => m.role === 'user');
     const lastMessage = lastUserMessage?.content || '';
 
-    // Validate message exists and is not empty
     if (!lastMessage || typeof lastMessage !== 'string' || lastMessage.trim().length === 0) {
       return NextResponse.json({ error: 'Message is required and cannot be empty' }, { status: 400 });
     }
 
-    // Limit message length to 500 characters
     if (lastMessage.length > 500) {
       return NextResponse.json({ error: 'Message is too long (max 500 characters)' }, { status: 400 });
     }
 
-    // Sanitize user input — strip HTML tags
     const sanitizedLastMessage = lastMessage.replace(/<[^>]*>/g, '');
 
-    // 1. Try AI API first (intelligent responses with conversation context)
-    const aiResponse = await callAI(validMessages);
-
-    if (aiResponse) {
-      // Sanitize AI response to prevent XSS (strip tags, keep text clean)
-      const sanitizedResponse = sanitizeAIResponse(aiResponse);
-      return NextResponse.json({ message: sanitizedResponse });
+    // 1. Try Groq first (fast, Llama 3.3 70B)
+    const groqResponse = await callGroqAPI(validMessages);
+    if (groqResponse) {
+      return NextResponse.json({ message: sanitizeAIResponse(groqResponse) });
     }
 
-    // 2. Fall back to rule-based responses
+    // 2. Fallback to z-ai-web-dev-sdk
+    const zaiResponse = await callZaiAPI(validMessages);
+    if (zaiResponse) {
+      return NextResponse.json({ message: sanitizeAIResponse(zaiResponse) });
+    }
+
+    // 3. Rule-based fallback
     const ruleResponse = findRuleResponse(sanitizedLastMessage);
     if (ruleResponse) {
       return NextResponse.json({ message: ruleResponse });
     }
 
-    // 3. Default response for unrecognized queries
+    // 4. Default response
     return NextResponse.json({
       message: 'Hmm, mafhemtech barcha 🤔\n\nN9der na3wenek b:\n🎁 Idées cadeaux\n📦 Infos livraison\n💰 Les prix\n🛒 Kifesh ta3mel commande\n\nWela caberna 3al WhatsApp bech na3wnouk akther! 📱',
     });
