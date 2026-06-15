@@ -65,7 +65,10 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   // Separate video refs for mobile and desktop
   const mobileVideoRefs = useRef<Map<number, HTMLVideoElement>>(new Map());
   const desktopVideoRefs = useRef<Map<number, HTMLVideoElement>>(new Map());
-  const [productPageIndex, setProductPageIndex] = useState<Record<number, number>>({});
+  // Per-position rotation: each of the 3 image slots tracks its own index independently
+  // Key: `${slideIndex}-${slotIndex}` e.g. "0-0", "0-1", "0-2"
+  const [slotIndices, setSlotIndices] = useState<Record<string, number>>({});
+  const [activeSlot, setActiveSlot] = useState(0); // which slot (0,1,2) is currently rotating
   const [mounted, setMounted] = useState(false);
 
   // Wait for mount to avoid hydration mismatch with video
@@ -175,24 +178,29 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
     return () => { if (progressRef.current) clearInterval(progressRef.current); };
   }, [selectedIndex, total]);
 
-  // Auto-rotate products within each slide
+  // Auto-rotate each image slot individually, one at a time
   useEffect(() => {
     if (carouselSlides.length === 0) return;
     const interval = setInterval(() => {
       if (isPausedRef.current) return;
-      setProductPageIndex((prev) => {
+      setActiveSlot((prev) => (prev + 1) % 3); // cycle through slots 0→1→2→0
+      setSlotIndices((prev) => {
         const next = { ...prev };
-        carouselSlides.forEach((slide, i) => {
-          const totalPages = Math.ceil(slide.productImages.length / 3);
-          if (totalPages > 1) {
-            next[i] = ((prev[i] || 0) + 1) % totalPages;
+        carouselSlides.forEach((slide, slideIdx) => {
+          if (slide.productImages.length <= 1) return;
+          for (let slot = 0; slot < 3; slot++) {
+            const key = `${slideIdx}-${slot}`;
+            // Only advance the slot that is currently active
+            if (slot === ((activeSlot + 1) % 3)) {
+              next[key] = ((prev[key] || slot) + 1) % slide.productImages.length;
+            }
           }
         });
         return next;
       });
     }, PRODUCT_CYCLE_INTERVAL);
     return () => clearInterval(interval);
-  }, [carouselSlides.length]);
+  }, [carouselSlides.length, activeSlot]);
 
   // Video management: play active slide's video, pause others
   // Use both mobile and desktop ref maps
@@ -245,15 +253,23 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
     onCategoryClick();
   };
 
-  // Get the 3 visible products for a slide
-  const getVisibleProducts = (slideIndex: number): CategorySlide['productImages'] => {
+  // Get the product image for a specific slot in a slide (each slot rotates independently)
+  const getSlotProduct = (slideIndex: number, slotIndex: number): CategorySlide['productImages'][number] | null => {
     const slide = carouselSlides[slideIndex];
-    if (!slide || slide.productImages.length === 0) return [];
-    const page = productPageIndex[slideIndex] || 0;
-    const start = (page * 3) % slide.productImages.length;
+    if (!slide || slide.productImages.length === 0) return null;
+    if (slotIndex >= slide.productImages.length) return null;
+    // Each slot has its own independent index into the productImages array
+    const key = `${slideIndex}-${slotIndex}`;
+    const productIndex = slotIndices[key] ?? slotIndex; // default: slot 0→product 0, slot 1→product 1, etc.
+    return slide.productImages[productIndex % slide.productImages.length];
+  };
+
+  // Get all 3 visible products for a slide (for backward compat with mobile views)
+  const getVisibleProducts = (slideIndex: number): CategorySlide['productImages'] => {
     const result: CategorySlide['productImages'] = [];
-    for (let i = 0; i < 3 && i < slide.productImages.length; i++) {
-      result.push(slide.productImages[(start + i) % slide.productImages.length]);
+    for (let i = 0; i < 3; i++) {
+      const p = getSlotProduct(slideIndex, i);
+      if (p) result.push(p);
     }
     return result;
   };
@@ -295,9 +311,13 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
         <div className="flex">
           {carouselSlides.map((slide, index) => {
             const style = CATEGORY_STYLE[slide.catId] || DEFAULT_STYLE;
-            const visibleProducts = getVisibleProducts(index);
-            const has3 = visibleProducts.length >= 3;
-            const has2 = visibleProducts.length >= 2;
+            // Each slot rotates independently
+            const slot0 = getSlotProduct(index, 0);
+            const slot1 = getSlotProduct(index, 1);
+            const slot2 = getSlotProduct(index, 2);
+            const has3 = !!slot0 && !!slot1 && !!slot2;
+            const has2 = !!slot0 && !!slot1;
+            const visibleProducts = getVisibleProducts(index); // for mobile fallback
 
             return (
               <div key={`${slide.catId}-${index}`} className="flex-none w-full">
@@ -403,73 +423,69 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
 
                         {/* ROTATING IMAGES SIDE */}
                         <div className={`w-full sm:w-[50%] lg:w-[52%] flex items-center justify-center relative py-2 sm:py-6 ${isRTL ? 'sm:pr-8 lg:pr-10' : 'sm:pl-8 lg:pl-10'}`}>
-                          {/* Mobile: 2 rotating images */}
+                          {/* Mobile: 2 rotating images — each slot independent */}
                           <div className="sm:hidden flex items-center justify-center gap-2 w-full px-2">
-                            {visibleProducts[0] && (
+                            {slot0 && (
                               <div className="relative w-[47%] aspect-[3/4] rounded-xl overflow-hidden shadow-lg bg-card animate-float-left">
                                 <Image
-                                  key={`vm1-${visibleProducts[0].id}`}
-                                  src={optimizeCloudinaryUrl(visibleProducts[0].img, 300, { crop: 'fill', gravity: 'auto' })}
-                                  alt={getProductName(visibleProducts[0])}
+                                  key={`vm1-${slot0.id}-${slotIndices[`${index}-0`] ?? 0}`}
+                                  src={optimizeCloudinaryUrl(slot0.img, 300, { crop: 'fill', gravity: 'auto' })}
+                                  alt={getProductName(slot0)}
                                   fill className="object-cover animate-crossfade" sizes="45vw" loading="lazy"
-                                  unoptimized={isCloudinaryUrl(visibleProducts[0].img)}
+                                  unoptimized={isCloudinaryUrl(slot0.img)}
                                 />
                               </div>
                             )}
-                            {visibleProducts[1] && (
+                            {slot1 && (
                               <div className="relative w-[47%] aspect-[3/4] rounded-xl overflow-hidden shadow-lg bg-card animate-float-right">
                                 <Image
-                                  key={`vm2-${visibleProducts[1].id}`}
-                                  src={optimizeCloudinaryUrl(visibleProducts[1].img, 300, { crop: 'fill', gravity: 'auto' })}
-                                  alt={getProductName(visibleProducts[1])}
+                                  key={`vm2-${slot1.id}-${slotIndices[`${index}-1`] ?? 1}`}
+                                  src={optimizeCloudinaryUrl(slot1.img, 300, { crop: 'fill', gravity: 'auto' })}
+                                  alt={getProductName(slot1)}
                                   fill className="object-cover animate-crossfade" sizes="45vw" loading="lazy"
-                                  unoptimized={isCloudinaryUrl(visibleProducts[1].img)}
+                                  unoptimized={isCloudinaryUrl(slot1.img)}
                                 />
                               </div>
                             )}
                           </div>
 
-                          {/* Desktop: 3 rotating product cards */}
+                          {/* Desktop: 3 rotating product cards — each rotates independently */}
                           <div className="hidden sm:flex items-center justify-center relative w-full h-[400px] lg:h-[500px]">
-                            {has3 && (
+                            {slot0 && has3 && (
                               <div className={`absolute ${isRTL ? 'right-[2%]' : 'left-[2%]'} top-[5%] w-[200px] lg:w-[250px] h-[260px] lg:h-[320px] rounded-xl overflow-hidden shadow-lg bg-card animate-float-left`}>
                                 <Image
-                                  key={`vr1-${visibleProducts[0].id}`}
-                                  src={optimizeCloudinaryUrl(visibleProducts[0].img, 400, { crop: 'fill', gravity: 'auto' })}
-                                  alt={getProductName(visibleProducts[0])}
+                                  key={`vr1-${slot0.id}-${slotIndices[`${index}-0`] ?? 0}`}
+                                  src={optimizeCloudinaryUrl(slot0.img, 400, { crop: 'fill', gravity: 'auto' })}
+                                  alt={getProductName(slot0)}
                                   fill className="object-cover animate-crossfade" sizes="220px" loading="lazy"
-                                  unoptimized={isCloudinaryUrl(visibleProducts[0].img)}
+                                  unoptimized={isCloudinaryUrl(slot0.img)}
                                 />
                               </div>
                             )}
                             <div className="relative z-10 w-[260px] lg:w-[320px] h-[340px] lg:h-[420px] rounded-xl overflow-hidden shadow-2xl bg-card border-2 border-background">
                               <Image
-                                key={`vc-${visibleProducts[has3 ? 1 : 0].id}`}
-                                src={optimizeCloudinaryUrl(visibleProducts[has3 ? 1 : 0].img, 500, { crop: 'fill', gravity: 'auto' })}
-                                alt={getProductName(visibleProducts[has3 ? 1 : 0])}
+                                key={`vc-${(slot1 || slot0)!.id}-${slotIndices[`${index}-1`] ?? 1}`}
+                                src={optimizeCloudinaryUrl((slot1 || slot0)!.img, 500, { crop: 'fill', gravity: 'auto' })}
+                                alt={getProductName((slot1 || slot0)!)}
                                 fill className="object-cover animate-crossfade" sizes="320px"
                                 loading={index === 0 ? 'eager' : 'lazy'} priority={index === 0}
-                                unoptimized={isCloudinaryUrl(visibleProducts[has3 ? 1 : 0].img)}
+                                unoptimized={isCloudinaryUrl((slot1 || slot0)!.img)}
                               />
                             </div>
-                            {has2 && (
+                            {slot2 && has2 && (
                               <div className={`absolute ${isRTL ? 'left-[2%]' : 'right-[2%]'} bottom-[5%] w-[200px] lg:w-[250px] h-[260px] lg:h-[320px] rounded-xl overflow-hidden shadow-lg bg-card animate-float-right`}>
                                 <Image
-                                  key={`vr2-${visibleProducts[has3 ? 2 : 1].id}`}
-                                  src={optimizeCloudinaryUrl(visibleProducts[has3 ? 2 : 1].img, 400, { crop: 'fill', gravity: 'auto' })}
-                                  alt={getProductName(visibleProducts[has3 ? 2 : 1])}
+                                  key={`vr2-${slot2.id}-${slotIndices[`${index}-2`] ?? 2}`}
+                                  src={optimizeCloudinaryUrl(slot2.img, 400, { crop: 'fill', gravity: 'auto' })}
+                                  alt={getProductName(slot2)}
                                   fill className="object-cover animate-crossfade" sizes="220px" loading="lazy"
-                                  unoptimized={isCloudinaryUrl(visibleProducts[has3 ? 2 : 1].img)}
+                                  unoptimized={isCloudinaryUrl(slot2.img)}
                                 />
                               </div>
                             )}
                             {slide.productImages.length > 3 && (
-                              <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1.5">
-                                {Array.from({ length: Math.ceil(slide.productImages.length / 3) }).map((_, i) => (
-                                  <div key={i} className="h-1 rounded-full transition-all duration-300"
-                                    style={{ width: i === (productPageIndex[index] || 0) ? '10px' : '4px', backgroundColor: i === (productPageIndex[index] || 0) ? style.ctaColor : '#D1D5DB' }}
-                                  />
-                                ))}
+                              <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1">
+                                <span className="text-[9px] text-muted-foreground">{slide.productImages.length} {t('carousel.products')}</span>
                               </div>
                             )}
                           </div>
@@ -512,65 +528,61 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                           </span>
 
                           {slide.productImages.length > 3 && (
-                            <div className="flex items-center gap-1.5 mt-4 sm:mt-5">
-                              {Array.from({ length: Math.ceil(slide.productImages.length / 3) }).map((_, i) => (
-                                <div key={i} className="h-1 rounded-full transition-all duration-300"
-                                  style={{ width: i === (productPageIndex[index] || 0) ? '14px' : '5px', backgroundColor: i === (productPageIndex[index] || 0) ? style.ctaColor : '#D1D5DB' }}
-                                />
-                              ))}
+                            <div className="flex items-center gap-1 mt-4 sm:mt-5">
+                              <span className="text-[10px] text-muted-foreground">{slide.productImages.length} {t('carousel.products')}</span>
                             </div>
                           )}
                         </div>
 
-                        {/* ROTATING IMAGES SIDE */}
+                        {/* ROTATING IMAGES SIDE — each slot independent */}
                         <div className="w-full sm:w-[60%] lg:w-[64%] flex items-center justify-center relative py-2 sm:py-8">
                           {/* Mobile: single featured image */}
                           <div className="sm:hidden w-full flex items-center justify-center">
-                            {visibleProducts[0] && (
+                            {slot0 && (
                               <div className="relative w-[85%] aspect-[3/4] rounded-xl overflow-hidden shadow-xl bg-card border border-border">
                                 <Image
-                                  key={`mobile-${visibleProducts[0].id}`}
-                                  src={optimizeCloudinaryUrl(visibleProducts[0].img, 400, { crop: 'fill', gravity: 'auto' })}
-                                  alt={getProductName(visibleProducts[0])}
+                                  key={`mobile-${slot0.id}-${slotIndices[`${index}-0`] ?? 0}`}
+                                  src={optimizeCloudinaryUrl(slot0.img, 400, { crop: 'fill', gravity: 'auto' })}
+                                  alt={getProductName(slot0)}
                                   fill className="object-cover animate-crossfade" sizes="85vw"
                                   loading={index === 0 ? 'eager' : 'lazy'} priority={index === 0}
-                                  unoptimized={isCloudinaryUrl(visibleProducts[0].img)}
+                                  unoptimized={isCloudinaryUrl(slot0.img)}
                                 />
                               </div>
                             )}
                           </div>
 
-                          {/* Desktop: 3 rotating product cards */}
+                          {/* Desktop: 3 rotating product cards — each rotates independently */}
                           <div className="hidden sm:flex items-center justify-center relative w-full h-[400px] lg:h-[500px]">
-                            {has2 && (
+                            {slot0 && has2 && (
                               <div className={`absolute ${isRTL ? 'right-0 rounded-l-none rounded-r-xl' : 'left-0 rounded-l-none rounded-r-xl'} w-[140px] lg:w-[180px] h-[280px] lg:h-[350px] overflow-hidden shadow-lg bg-card animate-float-left`}>
                                 <Image
-                                  key={`ileft-${visibleProducts[0].id}`}
-                                  src={optimizeCloudinaryUrl(visibleProducts[0].img, 300, { crop: 'fill', gravity: 'auto' })}
-                                  alt={getProductName(visibleProducts[0])}
+                                  key={`ileft-${slot0.id}-${slotIndices[`${index}-0`] ?? 0}`}
+                                  src={optimizeCloudinaryUrl(slot0.img, 300, { crop: 'fill', gravity: 'auto' })}
+                                  alt={getProductName(slot0)}
                                   fill className="object-cover animate-crossfade" sizes="160px" loading="lazy"
-                                  unoptimized={isCloudinaryUrl(visibleProducts[0].img)}
+                                  unoptimized={isCloudinaryUrl(slot0.img)}
                                 />
                               </div>
                             )}
                             <div className="relative z-10 w-[300px] lg:w-[370px] h-[380px] lg:h-[460px] rounded-xl overflow-hidden shadow-2xl bg-card border-2 border-background">
                               <Image
-                                key={`center-${visibleProducts[has3 ? 1 : 0].id}`}
-                                src={optimizeCloudinaryUrl(visibleProducts[has3 ? 1 : 0].img, 600, { crop: 'fill', gravity: 'auto' })}
-                                alt={getProductName(visibleProducts[has3 ? 1 : 0])}
+                                key={`center-${(slot1 || slot0)!.id}-${slotIndices[`${index}-1`] ?? 1}`}
+                                src={optimizeCloudinaryUrl((slot1 || slot0)!.img, 600, { crop: 'fill', gravity: 'auto' })}
+                                alt={getProductName((slot1 || slot0)!)}
                                 fill className="object-cover animate-crossfade" sizes="370px"
                                 loading={index === 0 ? 'eager' : 'lazy'} priority={index === 0}
-                                unoptimized={isCloudinaryUrl(visibleProducts[has3 ? 1 : 0].img)}
+                                unoptimized={isCloudinaryUrl((slot1 || slot0)!.img)}
                               />
                             </div>
-                            {has2 && (
+                            {slot2 && has2 && (
                               <div className={`absolute ${isRTL ? 'left-0 rounded-r-none rounded-l-xl' : 'right-0 rounded-l-xl rounded-r-none'} w-[140px] lg:w-[180px] h-[280px] lg:h-[350px] overflow-hidden shadow-lg bg-card animate-float-right`}>
                                 <Image
-                                  key={`iright-${visibleProducts[has3 ? 2 : 1].id}`}
-                                  src={optimizeCloudinaryUrl(visibleProducts[has3 ? 2 : 1].img, 300, { crop: 'fill', gravity: 'auto' })}
-                                  alt={getProductName(visibleProducts[has3 ? 2 : 1])}
+                                  key={`iright-${slot2.id}-${slotIndices[`${index}-2`] ?? 2}`}
+                                  src={optimizeCloudinaryUrl(slot2.img, 300, { crop: 'fill', gravity: 'auto' })}
+                                  alt={getProductName(slot2)}
                                   fill className="object-cover animate-crossfade" sizes="160px" loading="lazy"
-                                  unoptimized={isCloudinaryUrl(visibleProducts[has3 ? 2 : 1].img)}
+                                  unoptimized={isCloudinaryUrl(slot2.img)}
                                 />
                               </div>
                             )}

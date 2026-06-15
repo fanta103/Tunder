@@ -22,9 +22,12 @@ export function Footer() {
           {/* Brand */}
           <div className="space-y-2 sm:space-y-3">
             <div className="flex items-center gap-2">
-              <Image src="/logo.png" alt="Thunder 3D" width={36} height={36} priority className="h-8 w-8 sm:h-9 sm:w-9" />
-              <Link href="/" className="text-base sm:text-lg font-bold text-thunder-accent hover:underline">
-                Thunder 3D
+              <div className="relative">
+                <Image src="/logo.png" alt="Thunder 3D" width={36} height={36} priority className="h-8 w-8 sm:h-9 sm:w-9 drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)] dark:drop-shadow-none" />
+              </div>
+              <Link href="/" className="text-base sm:text-lg font-bold hover:underline">
+                <span className="text-foreground">Thunder </span>
+                <span className="bg-gradient-to-br from-amber-600 via-yellow-500 to-amber-700 bg-clip-text text-transparent" style={{ filter: 'drop-shadow(0 1px 1px rgba(0,0,0,0.3))' }}>3D</span>
               </Link>
             </div>
             <p className="text-xs sm:text-sm text-thunder-dimmed">
