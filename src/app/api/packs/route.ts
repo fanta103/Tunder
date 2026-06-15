@@ -129,14 +129,32 @@ export async function PUT(request: NextRequest) {
       console.error('DB error saving packs (column may not exist):', dbError);
 
       try {
+        // PostgreSQL-compatible: use IF NOT EXISTS
         await db.$executeRawUnsafe(
-          `ALTER TABLE site_settings ADD COLUMN packConfig TEXT NOT NULL DEFAULT '[]'`
+          `ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS "packConfig" TEXT NOT NULL DEFAULT '[]'`
         );
+        // Re-try the save after adding the column
         const existing = await db.siteSetting.findUnique({ where: { id: 1 } });
         if (existing) {
           await db.siteSetting.update({
             where: { id: 1 },
             data: { packConfig: packConfigJson },
+          });
+        } else {
+          await db.siteSetting.create({
+            data: {
+              id: 1,
+              packConfig: packConfigJson,
+              email: '',
+              whatsapp: '',
+              instagram: '',
+              facebook: '',
+              whatsappUrl: '',
+              instagramUrl: '',
+              facebookUrl: '',
+              freeZones: '',
+              deliveryFee: 8,
+            },
           });
         }
       } catch (alterError) {

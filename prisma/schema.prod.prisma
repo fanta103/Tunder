@@ -87,6 +87,7 @@ model SiteSetting {
   facebookUrl  String @default("")
   freeZones    String @default("")
   deliveryFee  Int    @default(8)
+  packConfig   String @default("[]")
 
   @@map("site_settings")
 }
