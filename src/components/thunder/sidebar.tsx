@@ -34,7 +34,7 @@ export function Sidebar() {
 
   if (isProductsLoading) {
     return (
-      <aside className="hidden lg:flex flex-col w-56 shrink-0 border-r border-border bg-card/30 p-4 gap-1 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
+      <aside className="hidden lg:flex flex-col w-56 shrink-0 border-r border-border bg-card/30 p-4 gap-1 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto" data-lenis-prevent>
         <h3 className="text-xs font-semibold text-thunder-dimmed uppercase tracking-wider mb-2 px-3">
           {t('sidebar.categories')}
         </h3>
@@ -46,7 +46,7 @@ export function Sidebar() {
   }
 
   return (
-    <aside className="hidden lg:flex flex-col w-56 shrink-0 border-r border-border bg-card/30 p-4 gap-1 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
+    <aside className="hidden lg:flex flex-col w-56 shrink-0 border-r border-border bg-card/30 p-4 gap-1 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto" data-lenis-prevent>
       <h3 className="text-xs font-semibold text-thunder-dimmed uppercase tracking-wider mb-2 px-3">
         {t('sidebar.categories')}
       </h3>

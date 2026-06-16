@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
 import { Providers } from "@/components/providers";
+import { SmoothScrollProvider } from "@/components/smooth-scroll-provider";
 import { OrganizationJsonLd, WebSiteJsonLd, LocalBusinessJsonLd } from "@/components/thunder/json-ld";
 import { TrackingScripts } from "@/components/thunder/tracking-scripts";
 import { cookies } from 'next/headers';
@@ -129,11 +130,13 @@ export default async function RootLayout({
             enableSystem={false}
             disableTransitionOnChange={true}
           >
-            <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:bg-white focus:text-black focus:px-4 focus:py-2 focus:rounded focus:shadow-lg">
-              Skip to content
-            </a>
-            {children}
-            <Toaster position="bottom-center" richColors />
+            <SmoothScrollProvider>
+              <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:bg-white focus:text-black focus:px-4 focus:py-2 focus:rounded focus:shadow-lg">
+                Skip to content
+              </a>
+              {children}
+              <Toaster position="bottom-center" richColors />
+            </SmoothScrollProvider>
           </ThemeProvider>
         </Providers>
       </body>
