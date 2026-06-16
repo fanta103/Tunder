@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Search, ShoppingCart, Menu, X, Home, KeyRound, Gift, Paintbrush, Cpu, PenTool, Phone, Star } from 'lucide-react';
@@ -31,6 +32,7 @@ const navItemConfig = [
 export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
   const { getCartCount, setCartOpen, searchQuery, setSearchQuery, mobileSidebarOpen, setMobileSidebarOpen, setSelectedCategory } = useStore();
   const { t } = useI18n();
+  const router = useRouter();
   const cartCount = getCartCount();
   const [searchOpen, setSearchOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -187,6 +189,13 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
                   if (e.key === 'Escape') {
                     setSearchOpen(false);
                     setSearchQuery('');
+                  } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const trimmed = searchQuery.trim();
+                    if (trimmed) {
+                      router.push(`/search?q=${encodeURIComponent(trimmed)}`);
+                      setSearchOpen(false);
+                    }
                   }
                 }}
               />

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { Plus, Tag } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -16,6 +16,8 @@ interface ProductCardProps {
   product: Product;
   /** If true, this card's image is an LCP candidate — use fetchPriority=high instead of loading=lazy */
   priority?: boolean;
+  /** Optional search query — when provided, matching keywords in the product name are highlighted */
+  searchQuery?: string;
 }
 
 const badgeColors: Record<string, string> = {
@@ -35,7 +37,7 @@ const badgeColors: Record<string, string> = {
   'فلاش': 'bg-orange-500/20 text-orange-400 border-orange-500/30',
 };
 
-export function ProductCard({ product, priority = false }: ProductCardProps) {
+export function ProductCard({ product, priority = false, searchQuery }: ProductCardProps) {
   const { setSelectedProductId, addToCart, getStock } = useStore();
   const { t } = useI18n();
   const tDb = useTDb();
@@ -43,6 +45,27 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
   const isOutOfStock = stock <= 0;
   const hasPromo = product.originalPrice && product.originalPrice > product.price;
   const discount = hasPromo ? Math.round(((product.originalPrice! - product.price) / product.originalPrice!) * 100) : 0;
+
+  // Highlight matching keywords in the product name when a search query is provided.
+  // Renders the name as React nodes with <mark> tags around matches.
+  const displayName = tDb(product, 'name');
+  const highlightedName = useMemo(() => {
+    if (!searchQuery || !searchQuery.trim()) return displayName;
+    const q = searchQuery.trim();
+    // Escape regex special characters in the query
+    const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`(${escaped})`, 'gi');
+    const parts = displayName.split(regex);
+    return parts.map((part, i) =>
+      regex.test(part) ? (
+        <mark key={i} className="bg-thunder-accent/30 text-foreground rounded px-0.5">
+          {part}
+        </mark>
+      ) : (
+        part
+      )
+    );
+  }, [displayName, searchQuery]);
 
   // Collect ALL images: main image + color images + media images for rotation on hover
   const allImages = (() => {
@@ -220,7 +243,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
         {/* Info */}
         <div className="flex flex-col gap-0.5 sm:gap-1 p-2 sm:p-3">
           <h3 className="text-[11px] sm:text-sm font-semibold text-foreground line-clamp-2 leading-tight">
-            {tDb(product, 'name')}
+            {highlightedName}
           </h3>
           <div className="flex items-center gap-1.5 sm:gap-2 mt-0.5 sm:mt-1">
             <span className="text-sm sm:text-base font-bold text-thunder-accent">
