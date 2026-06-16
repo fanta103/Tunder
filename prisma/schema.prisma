@@ -136,6 +136,35 @@ model ProductReview {
   @@map("product_reviews")
 }
 
+model CustomOrder {
+  id            Int      @id @default(autoincrement())
+  // Customer info
+  customerName  String
+  customerPhone String
+  customerEmail String? // optional
+  customerZone  String  // governorate
+  // Project details
+  projectType   String  // "keychain" | "decor" | "functional" | "figurine" | "other"
+  description   String  // detailed description of the request
+  colors        String? // JSON array of selected colors
+  quantity      Int      @default(1)
+  deadline      String? // "standard" | "fast" | "urgent"
+  referenceImage String? // Cloudinary URL of the reference image (optional)
+  // Pricing estimate (calculated server-side based on projectType + quantity + deadline)
+  estimatedMin  Int      // minimum price in TND
+  estimatedMax  Int      // maximum price in TND
+  // Status workflow
+  status        String   @default("pending") // "pending" | "quoted" | "accepted" | "rejected" | "completed"
+  adminNotes    String? // internal notes (admin only)
+  // Timestamps
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("custom_orders")
+}
+
 model AbandonedCart {
   id         Int      @id @default(autoincrement())
   email      String
