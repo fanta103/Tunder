@@ -191,10 +191,15 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
                     setSearchQuery('');
                   } else if (e.key === 'Enter') {
                     e.preventDefault();
-                    const trimmed = searchQuery.trim();
-                    if (trimmed) {
-                      router.push(`/search?q=${encodeURIComponent(trimmed)}`);
-                      setSearchOpen(false);
+                    // Filter products on the homepage in real-time (no navigation).
+                    // The product-grid.tsx component already listens to searchQuery
+                    // from the global store and filters accordingly.
+                    // Just close the search dropdown so the user sees the results.
+                    setSearchOpen(false);
+                    // If we're not on the homepage, navigate there so the user
+                    // can see the filtered grid.
+                    if (window.location.pathname !== '/') {
+                      router.push('/');
                     }
                   }
                 }}
