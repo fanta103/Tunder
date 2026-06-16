@@ -96,21 +96,48 @@ export interface SiteData {
 }
 
 async function fetchJSON<T>(url: string, headers?: HeadersInit): Promise<T> {
-  const res = await fetch(url, headers ? { headers } : undefined);
+  // Always include credentials so the httpOnly stock_token cookie is sent
+  // automatically (needed for /gestion which uses cookie-based auth).
+  const res = await fetch(url, {
+    headers,
+    credentials: 'include',
+  });
   if (!res.ok) throw new Error(`Failed to fetch ${url}`);
   return res.json();
 }
 
 /**
  * Get the auth token for admin API calls.
- * Reads from the non-httpOnly `stock_auth` indicator cookie + the
- * signed `stock_token` cookie. For admin-only endpoints we send the
- * signed token via the Authorization header.
+ *
+ * The /admin page stores the raw admin password in localStorage under
+ * 'thunder3d-admin-token' (legacy pattern, kept for compatibility).
+ * The /stock and /gestion pages use a signed HMAC session token in the
+ * 'stock_token' httpOnly cookie.
+ *
+ * For admin-only API calls (e.g. /api/products/admin), we send the
+ * credential via the Authorization header. We try localStorage first
+ * (for /admin pages), then fall back to the cookie (for /stock pages).
  */
 function getAuthToken(): string | null {
   if (typeof document === 'undefined') return null;
-  const match = document.cookie.match(/(?:^|;\s*)stock_token=([^;]+)/);
-  return match ? decodeURIComponent(match[1]) : null;
+
+  // 1. /admin pattern: raw password in localStorage
+  try {
+    const localStorageToken = localStorage.getItem('thunder3d-admin-token');
+    if (localStorageToken) return localStorageToken;
+  } catch {
+    // localStorage may throw in some sandboxed contexts
+  }
+
+  // 2. /stock pattern: signed token in httpOnly cookie
+  // (Note: httpOnly cookies can't be read by JS — but if the cookie was
+  // set with httpOnly=false, this will work. The stock_auth cookie IS
+  // readable and indicates the user is logged in, but doesn't contain
+  // the actual token. The real stock_token cookie is httpOnly=true so
+  // we can't read it from JS — the browser will send it automatically
+  // as a Cookie header on same-origin requests. So we return null here
+  // and let the browser attach the cookie automatically.)
+  return null;
 }
 
 export function useSiteData(options?: { admin?: boolean }): SiteData {
