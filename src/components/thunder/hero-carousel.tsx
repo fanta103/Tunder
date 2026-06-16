@@ -133,7 +133,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
           gradient: style.gradient,
           minPrice: minPrice === Infinity ? 8 : minPrice,
           hasVideo: uniqueVideos.length > 0,
-          productVideos: uniqueVideos.slice(0, 2).map(v => optimizeCloudinaryVideoUrl(v, 800)),
+          productVideos: uniqueVideos.slice(0, 2).map(v => optimizeCloudinaryVideoUrl(v)),
           productImages,
         };
       });

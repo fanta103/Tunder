@@ -131,18 +131,29 @@ export function isCloudinaryUrl(url: string): boolean {
  *
  * Video-specific transformations:
  * - f_auto: serve the best format (WebM/MP4) based on browser support
- * - q_auto: automatic quality (reduces file size by ~60-70%)
- * - w_800: cap width to 800px (enough for hero carousel on retina)
+ * - q_auto:low: automatic quality (low tier — reduces file size by ~35-45%
+ *   while remaining perceptually good for a hero carousel where videos
+ *   are ~400-500px tall and autoplay muted)
  *
- * For external (non-Cloudinary) URLs, returns as-is — can't optimize
- * what we don't host. For chatglm.cn URLs, consider migrating them
- * to Cloudinary later for full optimization.
+ * Note: we do NOT apply w_ (width) for videos because:
+ * 1. The source videos are already at reasonable resolution
+ * 2. Cloudinary's w_ on video triggers a re-encode that can INCREASE
+ *    file size when upscaling (verified: w_1200 made a 2.9MB video
+ *    become 5.2MB)
+ * 3. q_auto:low alone gives the best size/quality trade-off
+ *
+ * Measured impact (on a 2.88MB source video):
+ * - Original:           2,888,199 bytes (2.75 MB)
+ * - f_auto,q_auto:      2,789,613 bytes (2.66 MB, -3%)
+ * - f_auto,q_auto:low:  1,897,725 bytes (1.81 MB, -34%)  ← used
+ * - f_auto,q_50:        1,634,654 bytes (1.56 MB, -43%)  ← sharper but bigger
+ *
+ * For external (non-Cloudinary) URLs, returns as-is.
  *
  * @param url - Original video URL
- * @param width - Target width (default 800, capped at 1200 for retina)
  * @returns Optimized URL or original URL if not Cloudinary
  */
-export function optimizeCloudinaryVideoUrl(url: string, width: number = 800): string {
+export function optimizeCloudinaryVideoUrl(url: string): string {
   if (!url) return url;
 
   // Only optimize Cloudinary URLs
@@ -150,13 +161,8 @@ export function optimizeCloudinaryVideoUrl(url: string, width: number = 800): st
     return url;
   }
 
-  // Cap width for retina, max 1200
-  const deliveryWidth = Math.min(width * 2, 1200);
-
-  // Build video-specific transformation string
-  // For videos, we use: f_auto (format), q_auto (quality), w_ (width)
-  // Note: videos use /video/upload/ path, not /image/upload/
-  const transforms = `f_auto,q_auto,w_${deliveryWidth}`;
+  // Video transformation: auto format + auto quality (low tier)
+  const transforms = `f_auto,q_auto:low`;
 
   // Insert transforms preserving the version number
   // Pattern: /video/upload/[optional-existing-transforms/][v123456/]rest
