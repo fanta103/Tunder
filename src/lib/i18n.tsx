@@ -60,7 +60,7 @@ const translations = {
     'product.sending': 'Envoi en cours...',
     'product.sendOrder': 'Envoyer la commande',
     'product.fillNameComment': 'Veuillez remplir votre nom et commentaire',
-    'product.thanksReview': 'Merci pour votre avis !',
+    'product.thanksReview': 'Merci pour votre avis ! Il sera visible après modération.',
     'product.reviewError': "Erreur lors de l'envoi de l'avis",
     // Product Card
     'productCard.outOfStock': 'Rupture',
@@ -253,7 +253,7 @@ const translations = {
     'product.sending': 'جاري الإرسال...',
     'product.sendOrder': 'إرسال الطلب',
     'product.fillNameComment': 'يرجى ملء اسمك وتعليقك',
-    'product.thanksReview': 'شكراً لرأيك!',
+    'product.thanksReview': 'شكراً لرأيك! سيظهر بعد المراجعة.',
     'product.reviewError': 'خطأ في إرسال الرأي',
     // Product Card
     'productCard.outOfStock': 'نفذ',

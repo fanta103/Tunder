@@ -219,8 +219,9 @@ export function ProductModal() {
         }),
       });
       if (!res.ok) throw new Error('Erreur');
-      const newReview = await res.json();
-      setReviews([newReview, ...reviews]);
+      // Note: the review is saved with published=false (pending moderation).
+      // We do NOT add it to the local `reviews` state — it will appear
+      // only after the admin approves it.
       setReviewName('');
       setReviewComment('');
       setReviewRating(5);

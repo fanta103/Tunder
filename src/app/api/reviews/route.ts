@@ -3,6 +3,8 @@ import { db } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 
 // GET /api/reviews?productId=1
+// Public: returns only PUBLISHED reviews for a product.
+// Unpublished (pending moderation) reviews are hidden from public view.
 export async function GET(request: NextRequest) {
   try {
     const productId = request.nextUrl.searchParams.get('productId');
@@ -17,7 +19,7 @@ export async function GET(request: NextRequest) {
     }
 
     const reviews = await db.productReview.findMany({
-      where: { productId: numericProductId },
+      where: { productId: numericProductId, published: true },
       orderBy: { createdAt: 'desc' },
     });
 
@@ -72,10 +74,11 @@ export async function POST(request: NextRequest) {
         name: sanitize(name),
         rating,
         comment: sanitize(comment),
+        published: false, // Moderation: review is pending until admin approves it
       },
     });
 
-    // Invalidate cached product page so the new review appears immediately
+    // Invalidate cached product page so the review count updates
     try {
       const product = await db.product.findUnique({
         where: { id: parseInt(productId) },
@@ -86,7 +89,13 @@ export async function POST(request: NextRequest) {
       }
     } catch {}
 
-    return NextResponse.json(review, { status: 201 });
+    // Return 201 with a moderation notice — the review itself is NOT
+    // visible publicly until approved. The frontend can show a
+    // "Thank you! Your review will appear after moderation." message.
+    return NextResponse.json(
+      { ...review, moderationPending: true },
+      { status: 201 }
+    );
   } catch (error) {
     console.error('Error creating review:', error);
     return NextResponse.json({ error: 'Failed to create review' }, { status: 500 });

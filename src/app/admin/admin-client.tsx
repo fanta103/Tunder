@@ -68,6 +68,8 @@ import {
   Home,
   Zap,
   Sparkles,
+  Star,
+  Check,
 } from 'lucide-react';
 import { useSiteData, type ProductWithRelations, type CategoryDB, type DeliveryZoneDB } from '@/lib/use-data';
 import { PacksTab } from '@/components/admin/packs-tab';
@@ -374,6 +376,21 @@ export function AdminPageClient() {
   const [batchUploading, setBatchUploading] = useState(false);
   const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0 });
 
+  // Reviews moderation state
+  interface PendingReview {
+    id: number;
+    productId: number;
+    name: string;
+    rating: number;
+    comment: string;
+    published: boolean;
+    createdAt: string;
+    product: { id: number; name: string; slug: string } | null;
+  }
+  const [pendingReviews, setPendingReviews] = useState<PendingReview[]>([]);
+  const [loadingReviews, setLoadingReviews] = useState(false);
+  const [pendingReviewsCount, setPendingReviewsCount] = useState(0);
+
   // Active tab — auto-load data on tab switch
   const [activeTab, setActiveTab] = useState('products');
 
@@ -465,8 +482,89 @@ export function AdminPageClient() {
     if (!isAuthenticated || !adminToken) return;
     if (activeTab === 'reels' && reels.length === 0) loadReels();
     if (activeTab === 'orders' && orders.length === 0) loadOrders();
+    if (activeTab === 'reviews') loadPendingReviews();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, isAuthenticated]);
+
+  // Poll pending reviews count on mount + every 60s (for the badge)
+  useEffect(() => {
+    if (!isAuthenticated || !adminToken) return;
+    const fetchCount = () => {
+      fetch('/api/reviews/count', { headers: getAuthHeaders() })
+        .then(res => res.ok ? res.json() : null)
+        .then(data => {
+          if (data && typeof data.pending === 'number') {
+            setPendingReviewsCount(data.pending);
+          }
+        })
+        .catch(() => {});
+    };
+    fetchCount();
+    const interval = setInterval(fetchCount, 60_000);
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated, adminToken]);
+
+  // Load pending reviews for the moderation tab
+  const loadPendingReviews = async () => {
+    setLoadingReviews(true);
+    try {
+      const res = await fetch('/api/reviews/pending', { headers: getAuthHeaders() });
+      if (res.status === 401) {
+        toast.error('Session expirée. Veuillez vous reconnecter.');
+        handleLogout();
+        return;
+      }
+      if (!res.ok) {
+        toast.error('Erreur serveur');
+        return;
+      }
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        setPendingReviews(data);
+        setPendingReviewsCount(data.length);
+      } else {
+        setPendingReviews([]);
+      }
+    } catch {
+      toast.error('Erreur lors du chargement des avis');
+    } finally {
+      setLoadingReviews(false);
+    }
+  };
+
+  // Approve a pending review (set published=true)
+  const approveReview = async (id: number) => {
+    try {
+      const res = await fetch(`/api/reviews/${id}`, {
+        method: 'PUT',
+        headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ published: true }),
+      });
+      if (!res.ok) throw new Error();
+      toast.success('Avis approuvé et publié');
+      setPendingReviews(prev => prev.filter(r => r.id !== id));
+      setPendingReviewsCount(prev => Math.max(0, prev - 1));
+    } catch {
+      toast.error("Erreur lors de l'approbation");
+    }
+  };
+
+  // Reject + delete a pending review
+  const rejectReview = async (id: number) => {
+    try {
+      const res = await fetch(`/api/reviews/${id}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders(),
+      });
+      if (!res.ok) throw new Error();
+      toast.success('Avis supprimé');
+      setPendingReviews(prev => prev.filter(r => r.id !== id));
+      setPendingReviewsCount(prev => Math.max(0, prev - 1));
+    } catch {
+      toast.error('Erreur lors de la suppression');
+    }
+  };
 
   // Sync settings form when settings load
   useEffect(() => {
@@ -828,7 +926,7 @@ export function AdminPageClient() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col h-[calc(100vh-3.5rem)]">
         <div className="px-4 pt-3 border-b border-border bg-background/95">
-          <TabsList className="w-full max-w-3xl grid grid-cols-7">
+          <TabsList className="w-full max-w-3xl grid grid-cols-8">
             <TabsTrigger value="products" className="text-xs gap-1">
               <Package className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Produits</span>
@@ -852,6 +950,15 @@ export function AdminPageClient() {
             <TabsTrigger value="orders" className="text-xs gap-1">
               <ShoppingCart className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Commandes</span>
+            </TabsTrigger>
+            <TabsTrigger value="reviews" className="text-xs gap-1 relative">
+              <Star className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Avis</span>
+              {pendingReviewsCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] font-bold rounded-full min-w-[16px] h-4 px-1 flex items-center justify-center">
+                  {pendingReviewsCount > 99 ? '99+' : pendingReviewsCount}
+                </span>
+              )}
             </TabsTrigger>
             <TabsTrigger value="settings" className="text-xs gap-1">
               <Settings className="h-3.5 w-3.5" />
@@ -1420,6 +1527,98 @@ export function AdminPageClient() {
                               <SelectItem value="cancelled">Annulée</SelectItem>
                             </SelectContent>
                           </Select>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </div>
+          </ScrollArea>
+        </TabsContent>
+
+        {/* Reviews Moderation Tab */}
+        <TabsContent value="reviews" className="flex-1 overflow-hidden m-0">
+          <ScrollArea className="h-[calc(100vh-9rem)]">
+            <div className="p-4 space-y-4 max-w-3xl mx-auto">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-bold">Avis en attente de modération</h2>
+                  <p className="text-sm text-thunder-dimmed">
+                    Les nouveaux avis sont masqués jusqu'à votre approbation.
+                  </p>
+                </div>
+                <Button size="sm" variant="outline" className="gap-1" onClick={loadPendingReviews} disabled={loadingReviews}>
+                  {loadingReviews ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
+                  Actualiser
+                </Button>
+              </div>
+
+              {loadingReviews ? (
+                <div className="text-center py-12 text-thunder-dimmed">
+                  <Loader2 className="h-6 w-6 animate-spin mx-auto mb-2" />
+                  Chargement...
+                </div>
+              ) : pendingReviews.length === 0 ? (
+                <div className="text-center py-12 text-thunder-dimmed">
+                  <Check className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm">Aucun avis en attente. Tout est à jour !</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {pendingReviews.map((review) => (
+                    <Card key={review.id} className="bg-card/50">
+                      <CardContent className="p-4 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-semibold text-sm">{review.name}</span>
+                              <span className="flex items-center gap-0.5">
+                                {Array.from({ length: 5 }).map((_, i) => (
+                                  <Star
+                                    key={i}
+                                    className={`h-3 w-3 ${i < review.rating ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground'}`}
+                                  />
+                                ))}
+                              </span>
+                              <Badge variant="outline" className="text-[10px]">
+                                {review.product?.name || `Produit #${review.productId}`}
+                              </Badge>
+                            </div>
+                            <p className="text-xs text-thunder-dimmed mt-1">
+                              {new Date(review.createdAt).toLocaleString('fr-FR')}
+                            </p>
+                            <p className="text-sm mt-2 whitespace-pre-wrap break-words">{review.comment}</p>
+                          </div>
+                        </div>
+                        <div className="flex gap-2 pt-2 border-t border-border/50">
+                          <Button
+                            size="sm"
+                            className="gap-1 bg-green-600 hover:bg-green-700 text-white"
+                            onClick={() => approveReview(review.id)}
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                            Approuver
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            className="gap-1"
+                            onClick={() => rejectReview(review.id)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Rejeter
+                          </Button>
+                          {review.product?.slug && (
+                            <a
+                              href={`/products/${review.product.slug}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="ml-auto text-xs text-thunder-dimmed hover:text-foreground inline-flex items-center gap-1"
+                            >
+                              Voir le produit →
+                            </a>
+                          )}
                         </div>
                       </CardContent>
                     </Card>
