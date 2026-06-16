@@ -8,6 +8,20 @@ function validateNumericId(id: string): number | null {
   return isNaN(num) || num < 1 ? null : num;
 }
 
+// Normalize a string into a URL-safe slug (same logic as admin client)
+function normalizeSlug(input: string): string {
+  return (input || '')
+    .toLowerCase()
+    .replace(/[àáâãäå]/g, 'a')
+    .replace(/[èéêë]/g, 'e')
+    .replace(/[ìíîï]/g, 'i')
+    .replace(/[òóôõö]/g, 'o')
+    .replace(/[ùúûü]/g, 'u')
+    .replace(/[ç]/g, 'c')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -59,7 +73,13 @@ export async function PUT(
     }
 
     const body = await request.json();
-    const { name, nameAr, slug, cat, price, originalPrice, img, badge, badgeAr, desc, descAr, stock, isGift, personalizable, colors, media } = body;
+    const { name, nameAr, slug: rawSlug, cat, price, originalPrice, img, badge, badgeAr, desc, descAr, stock, isGift, personalizable, colors, media } = body;
+
+    // Always normalize the slug — never trust raw input (could contain spaces/uppercase)
+    const slug = normalizeSlug(rawSlug || name || '');
+    if (!slug) {
+      return NextResponse.json({ error: 'Invalid slug' }, { status: 400 });
+    }
 
     // Preserve the category ID as-is — must match the categories table (case-sensitive)
     // e.g. "Speciale" and "Anime" use capital letters

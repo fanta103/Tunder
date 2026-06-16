@@ -535,7 +535,7 @@ export function AdminPageClient() {
 
     setSaving(true);
     try {
-      const slug = productForm.slug || generateSlug(productForm.name);
+      const slug = generateSlug(productForm.slug || productForm.name);
       const payload = {
         name: productForm.name,
         nameAr: productForm.nameAr || null,

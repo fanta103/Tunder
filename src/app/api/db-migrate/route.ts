@@ -136,9 +136,56 @@ export async function POST(request: NextRequest) {
       select: { id: true, order: true, isGift: true, personalizable: true },
     });
 
+    // Fix broken slugs — any product whose slug contains spaces, uppercase letters,
+    // or special chars gets re-slugified from its name.
+    // This is idempotent and safe to run multiple times.
+    const slugFixResults: string[] = [];
+    try {
+      const allProducts = await db.product.findMany({ select: { id: true, name: true, slug: true } });
+      const normalizeSlug = (input: string) =>
+        (input || '')
+          .toLowerCase()
+          .replace(/[àáâãäå]/g, 'a')
+          .replace(/[èéêë]/g, 'e')
+          .replace(/[ìíîï]/g, 'i')
+          .replace(/[òóôõö]/g, 'o')
+          .replace(/[ùúûü]/g, 'u')
+          .replace(/[ç]/g, 'c')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '');
+
+      const takenSlugs = new Set<string>();
+      for (const p of allProducts) {
+        const currentSlug = p.slug || '';
+        const isBroken = /\s/.test(currentSlug) || currentSlug !== currentSlug.toLowerCase() || /[^a-z0-9-]/.test(currentSlug);
+        if (isBroken) {
+          let newSlug = normalizeSlug(p.name);
+          // Ensure uniqueness
+          let candidate = newSlug;
+          let suffix = 1;
+          while (takenSlugs.has(candidate) || allProducts.some(x => x.id !== p.id && x.slug === candidate)) {
+            candidate = `${newSlug}-${suffix}`;
+            suffix++;
+          }
+          newSlug = candidate;
+          await db.product.update({ where: { id: p.id }, data: { slug: newSlug } });
+          slugFixResults.push(`Fixed product #${p.id} "${p.name}": "${currentSlug}" → "${newSlug}"`);
+          takenSlugs.add(newSlug);
+        } else {
+          takenSlugs.add(currentSlug);
+        }
+      }
+      if (slugFixResults.length === 0) {
+        slugFixResults.push('All slugs are valid — no fixes needed');
+      }
+    } catch (e: any) {
+      slugFixResults.push(`Slug fix error: ${e.message}`);
+    }
+
     return NextResponse.json({
       success: true,
       results,
+      slugFixResults,
       verification: testProduct
         ? { id: testProduct.id, order: testProduct.order, isGift: testProduct.isGift, personalizable: testProduct.personalizable }
         : 'No products found',
