@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
+import Link from 'next/link';
 import {
   Gift, Plus, Check, ShoppingCart, Sparkles, Zap, ArrowRight,
   ChevronDown, MousePointerClick, X, Package, Star, Eye,
@@ -736,9 +737,10 @@ export function PackSpeciale() {
                   const isJustAdded = bundleJustAdded === bundle.key;
 
                   return (
-                    <div
+                    <Link
                       key={bundle.key}
-                      className="group relative rounded-2xl border-2 border-border bg-card overflow-hidden transition-all duration-300 hover:border-thunder-accent/40 hover:shadow-xl hover:shadow-thunder-accent/10 hover:-translate-y-1"
+                      href={`/packs/${bundle.key}`}
+                      className="group relative rounded-2xl border-2 border-border bg-card overflow-hidden transition-all duration-300 hover:border-thunder-accent/40 hover:shadow-xl hover:shadow-thunder-accent/10 hover:-translate-y-1 block"
                     >
                       {/* Badge */}
                       {bundle.badge && (
@@ -809,29 +811,19 @@ export function PackSpeciale() {
                               {totalPrice} <span className="text-sm font-bold text-thunder-dimmed">{t('general.tnd')}</span>
                             </p>
                           </div>
-                          <Button
-                            className={`gap-2 font-bold text-xs sm:text-sm h-10 sm:h-11 px-4 sm:px-6 transition-all active:scale-[0.97] ${
-                              isJustAdded
-                                ? 'bg-green-500 hover:bg-green-600 text-white'
-                                : 'bg-thunder-accent hover:bg-red-600 text-white shadow-lg shadow-thunder-accent/30 hover:shadow-xl hover:shadow-thunder-accent/40'
+                          <div
+                            className={`gap-2 font-bold text-xs sm:text-sm h-10 sm:h-11 px-4 sm:px-6 transition-all active:scale-[0.97] inline-flex items-center justify-center rounded-md ${
+                              'bg-thunder-accent hover:bg-red-600 text-white shadow-lg shadow-thunder-accent/30 hover:shadow-xl hover:shadow-thunder-accent/40'
                             }`}
-                            onClick={() => handleAddBundle(bundle)}
-                            disabled={isJustAdded}
                           >
-                            {isJustAdded ? (
-                              <><Check className="h-4 w-4" />Ajouté !</>
-                            ) : (
-                              <>
-                                <ShoppingCart className="h-4 w-4" />
-                                <span className="hidden sm:inline">Je prends ce pack</span>
-                                <span className="sm:hidden">Je prends</span>
-                                <Sparkles className="h-3.5 w-3.5" />
-                              </>
-                            )}
-                          </Button>
+                            <Eye className="h-4 w-4" />
+                            <span className="hidden sm:inline">Voir le pack</span>
+                            <span className="sm:hidden">Voir</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    </Link>
                   );
                 })}
 
