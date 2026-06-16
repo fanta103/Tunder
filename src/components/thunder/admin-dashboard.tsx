@@ -147,7 +147,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export function AdminDashboard({ open, onOpenChange }: AdminDashboardProps) {
-  const { products, categories, deliveryZones, settings, isLoading, refetch } = useSiteData();
+  const { products, categories, deliveryZones, settings, isLoading, refetch } = useSiteData({ admin: true });
   const queryClient = useQueryClient();
 
   // Upload state

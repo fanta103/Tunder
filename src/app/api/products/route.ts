@@ -16,6 +16,18 @@ export async function GET(request: NextRequest) {
       },
     });
 
+    // SECURITY: Cap the public `stock` value at 4 to prevent competitors
+    // from scraping exact inventory levels for healthy products.
+    //
+    // The storefront product modal displays "Only N left!" only when
+    // stock ≤ 3, otherwise it shows "In stock". So capping at 4 means:
+    //   stock: 0      → "Out of stock"      (exact)
+    //   stock: 1..3   → "Only N left!"      (exact, used for urgency)
+    //   stock: 4+     → 4 (means "4 or more", displayed as "In stock")
+    //
+    // The full exact stock count is available via /api/products/admin (auth required).
+    const capStock = (count: number): number => (count > 4 ? 4 : count);
+
     // Slim mode: return only fields needed for product grid/cards
     if (slim === '1') {
       const slimProducts = products.map((p) => ({
@@ -29,7 +41,7 @@ export async function GET(request: NextRequest) {
         img: p.img,
         badge: p.badge,
         badgeAr: p.badgeAr,
-        stock: p.stock,
+        stock: capStock(p.stock),    // <-- capped, see comment above
         order: p.order,
         isGift: p.isGift,
         personalizable: p.personalizable,
@@ -49,7 +61,10 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(slimProducts);
     }
 
-    return NextResponse.json(products);
+    // Full mode (default): also cap the stock count
+    return NextResponse.json(
+      products.map((p) => ({ ...p, stock: capStock(p.stock) }))
+    );
   } catch (error) {
     console.error('Error fetching products:', error);
     return NextResponse.json({ error: 'Failed to fetch products' }, { status: 500 });

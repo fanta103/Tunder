@@ -487,7 +487,11 @@ export function ProductModal() {
               <span>{catName}</span>
               <span>•</span>
               <span className={isOutOfStock ? 'text-destructive' : stock <= 3 ? 'text-amber-500' : 'text-thunder-green'}>
-                {isOutOfStock ? t('product.outOfStockFull') : stock <= 3 ? t('product.stockLeft').replace('{n}', String(stock)) : t('product.inStock').replace('{n}', String(stock))}
+                {isOutOfStock
+                  ? t('product.outOfStockFull')
+                  : stock <= 3
+                    ? t('product.stockLeft').replace('{n}', String(stock))
+                    : t('product.inStockGeneric')}
               </span>
             </div>
 

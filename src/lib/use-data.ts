@@ -95,18 +95,42 @@ export interface SiteData {
   refetch: () => void;
 }
 
-async function fetchJSON<T>(url: string): Promise<T> {
-  const res = await fetch(url);
+async function fetchJSON<T>(url: string, headers?: HeadersInit): Promise<T> {
+  const res = await fetch(url, headers ? { headers } : undefined);
   if (!res.ok) throw new Error(`Failed to fetch ${url}`);
   return res.json();
 }
 
-export function useSiteData(): SiteData {
-  const queryClient = useQueryClient();
+/**
+ * Get the auth token for admin API calls.
+ * Reads from the non-httpOnly `stock_auth` indicator cookie + the
+ * signed `stock_token` cookie. For admin-only endpoints we send the
+ * signed token via the Authorization header.
+ */
+function getAuthToken(): string | null {
+  if (typeof document === 'undefined') return null;
+  const match = document.cookie.match(/(?:^|;\s*)stock_token=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
 
+export function useSiteData(options?: { admin?: boolean }): SiteData {
+  const queryClient = useQueryClient();
+  const isAdmin = options?.admin === true;
+
+  // Admin mode: fetch from /api/products/admin (returns full stock count)
+  // Public mode: fetch from /api/products?slim=1 (stock capped at 4)
   const productsQuery = useQuery({
-    queryKey: ['products'],
-    queryFn: () => fetchJSON<ProductWithRelations[]>('/api/products?slim=1'),
+    queryKey: isAdmin ? ['products', 'admin'] : ['products'],
+    queryFn: () => {
+      if (isAdmin) {
+        const token = getAuthToken();
+        return fetchJSON<ProductWithRelations[]>(
+          '/api/products/admin',
+          token ? { Authorization: `Bearer ${token}` } : undefined
+        );
+      }
+      return fetchJSON<ProductWithRelations[]>('/api/products?slim=1');
+    },
     staleTime: 1000 * 60 * 1,
     refetchOnWindowFocus: true,
   });

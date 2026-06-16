@@ -159,7 +159,7 @@ function getAuthHeaders(): Record<string, string> {
 
 /* ─── Packs Tab Component ─── */
 export function PacksTab() {
-  const { products } = useSiteData();
+  const { products } = useSiteData({ admin: true });
   const [packs, setPacks] = useState<PackConfigItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);

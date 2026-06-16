@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSessionToken } from '@/lib/session';
+import {
+  getClientIP,
+  checkAuthLockout,
+  recordAuthFailure,
+  clearAuthFailures,
+} from '@/lib/rate-limit';
 
 // Stock app password — used if ADMIN_SECRET env var is not set
 const STOCK_PASSWORD = process.env.ADMIN_SECRET || '';
@@ -7,12 +13,47 @@ const STOCK_PASSWORD = process.env.ADMIN_SECRET || '';
 // POST /api/stock/auth — Login: verify password and set signed session cookie
 export async function POST(request: NextRequest) {
   try {
+    // --- Rate limiting / brute-force protection ---
+    const clientIP = getClientIP(request);
+
+    // 1. Check if IP is currently locked out
+    const lockout = checkAuthLockout(clientIP);
+    if (lockout.locked) {
+      return NextResponse.json(
+        { error: `Trop de tentatives. Réessayez dans ${lockout.retryAfterSeconds}s.` },
+        {
+          status: 429,
+          headers: { 'Retry-After': String(lockout.retryAfterSeconds) },
+        }
+      );
+    }
+
     const body = await request.json();
     const { password } = body;
 
     if (password !== STOCK_PASSWORD) {
-      return NextResponse.json({ error: 'Mot de passe incorrect' }, { status: 401 });
+      // 2. Record the failure — may trigger a lockout
+      const result = recordAuthFailure(clientIP);
+      if (result.locked) {
+        return NextResponse.json(
+          { error: `Trop de tentatives. Compte verrouillé ${result.retryAfterSeconds}s.` },
+          {
+            status: 429,
+            headers: { 'Retry-After': String(result.retryAfterSeconds) },
+          }
+        );
+      }
+      return NextResponse.json(
+        {
+          error: 'Mot de passe incorrect',
+          attemptsRemaining: result.attemptsRemaining,
+        },
+        { status: 401 }
+      );
     }
+
+    // 3. Successful login — clear failures for this IP
+    clearAuthFailures(clientIP);
 
     // Generate a signed session token instead of storing the raw password
     const sessionToken = createSessionToken(STOCK_PASSWORD);
