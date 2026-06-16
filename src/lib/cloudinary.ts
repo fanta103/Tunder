@@ -127,6 +127,46 @@ export function isCloudinaryUrl(url: string): boolean {
 }
 
 /**
+ * Optimize a Cloudinary VIDEO URL for faster streaming.
+ *
+ * Video-specific transformations:
+ * - f_auto: serve the best format (WebM/MP4) based on browser support
+ * - q_auto: automatic quality (reduces file size by ~60-70%)
+ * - w_800: cap width to 800px (enough for hero carousel on retina)
+ *
+ * For external (non-Cloudinary) URLs, returns as-is — can't optimize
+ * what we don't host. For chatglm.cn URLs, consider migrating them
+ * to Cloudinary later for full optimization.
+ *
+ * @param url - Original video URL
+ * @param width - Target width (default 800, capped at 1200 for retina)
+ * @returns Optimized URL or original URL if not Cloudinary
+ */
+export function optimizeCloudinaryVideoUrl(url: string, width: number = 800): string {
+  if (!url) return url;
+
+  // Only optimize Cloudinary URLs
+  if (!url.includes('res.cloudinary.com')) {
+    return url;
+  }
+
+  // Cap width for retina, max 1200
+  const deliveryWidth = Math.min(width * 2, 1200);
+
+  // Build video-specific transformation string
+  // For videos, we use: f_auto (format), q_auto (quality), w_ (width)
+  // Note: videos use /video/upload/ path, not /image/upload/
+  const transforms = `f_auto,q_auto,w_${deliveryWidth}`;
+
+  // Insert transforms preserving the version number
+  // Pattern: /video/upload/[optional-existing-transforms/][v123456/]rest
+  return url.replace(
+    /(res\.cloudinary\.com\/[^/]+\/video\/upload\/)(?:((?:[a-z_]+_[^,/]+,?)+)\/)?(v\d+\/.+)/,
+    `$1${transforms}/$3`
+  );
+}
+
+/**
  * Generate srcSet for responsive images using Cloudinary
  */
 export function getCloudinarySrcSet(

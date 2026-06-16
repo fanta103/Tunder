@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useSiteData } from '@/lib/use-data';
 import { useStore } from '@/lib/store';
 import { useI18n, useTDb } from '@/lib/i18n';
-import { optimizeCloudinaryUrl, isCloudinaryUrl } from '@/lib/cloudinary';
+import { optimizeCloudinaryUrl, isCloudinaryUrl, optimizeCloudinaryVideoUrl } from '@/lib/cloudinary';
 import { getCategorySEOById } from '@/lib/category-seo';
 import type { ProductWithRelations } from '@/lib/use-data';
 
@@ -133,7 +133,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
           gradient: style.gradient,
           minPrice: minPrice === Infinity ? 8 : minPrice,
           hasVideo: uniqueVideos.length > 0,
-          productVideos: uniqueVideos.slice(0, 2),
+          productVideos: uniqueVideos.slice(0, 2).map(v => optimizeCloudinaryVideoUrl(v, 800)),
           productImages,
         };
       });
@@ -229,17 +229,21 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
           }
           if (!video.muted) video.muted = true;
           const tryPlay = () => { video.play().catch(() => {}); };
-          if (video.readyState >= 3) {
+          if (video.readyState >= 2) {
+            // HAVE_CURRENT_DATA — enough to start playing
             tryPlay();
           } else {
+            // Force load + listen for canplay (faster than waiting for readyState 3)
             video.load();
             video.addEventListener('canplay', tryPlay, { once: true });
-            // Fallback: try again after 2 seconds
-            setTimeout(tryPlay, 2000);
           }
         } else {
           video.pause();
-          video.currentTime = 0;
+          // Only reset non-adjacent slides to save memory
+          const nextIdx = (selectedIndex + 1) % total;
+          if (idx !== nextIdx) {
+            video.currentTime = 0;
+          }
         }
       });
     });
@@ -379,7 +383,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                                 muted
                                 playsInline
                                 loop
-                                preload="auto"
+                                preload={index === selectedIndex || index === (selectedIndex + 1) % total ? 'auto' : 'metadata'}
                                 className="w-full h-full object-cover"
                               />
                               <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4">
@@ -404,7 +408,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                               muted
                               playsInline
                               loop
-                              preload="auto"
+                              preload={index === selectedIndex || index === (selectedIndex + 1) % total ? 'auto' : 'metadata'}
                               className="w-full h-full object-cover"
                             />
                             <div className="absolute top-3 left-3 bg-black/60 backdrop-blur-sm text-white text-[10px] font-semibold px-2.5 py-1 rounded-md flex items-center gap-1.5 z-10">
