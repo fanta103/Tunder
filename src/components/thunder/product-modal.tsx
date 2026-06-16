@@ -1,3 +1,4 @@
+// ProductModal — reviews are NOT added to local state after submission (moderation workflow)
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
