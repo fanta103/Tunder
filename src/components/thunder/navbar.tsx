@@ -33,11 +33,54 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
   const { t } = useI18n();
   const cartCount = getCartCount();
   const [searchOpen, setSearchOpen] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLDivElement>(null);
 
   const navItems = navItemConfig.map(item => ({ ...item, label: t(item.labelKey) }));
+
+  // Hide navbar on scroll down, show on scroll up — with smooth animation
+  useEffect(() => {
+    let lastScrollY = window.scrollY;
+    let ticking = false;
+    // Don't hide if user is near the top (avoid jitter at page load)
+    const TOP_THRESHOLD = 80;
+    // Minimum scroll distance before triggering a hide/show
+    const SCROLL_DELTA = 10;
+
+    const updateNav = () => {
+      const currentScrollY = window.scrollY;
+      const scrollingDown = currentScrollY > lastScrollY;
+
+      if (currentScrollY < TOP_THRESHOLD) {
+        // Always show at the top
+        setHidden(false);
+      } else if (Math.abs(currentScrollY - lastScrollY) > SCROLL_DELTA) {
+        // Only toggle if scroll delta is significant (avoid micro-jitter)
+        setHidden(scrollingDown);
+      }
+      lastScrollY = currentScrollY;
+      ticking = false;
+    };
+
+    const onScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(updateNav);
+        ticking = true;
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Never hide the navbar while search or mobile menu is open (UX: user is interacting)
+  useEffect(() => {
+    if (searchOpen || mobileSidebarOpen) {
+      setHidden(false);
+    }
+  }, [searchOpen, mobileSidebarOpen]);
 
   // Focus input when search opens
   useEffect(() => {
@@ -80,7 +123,7 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
   };
 
   return (
-    <header ref={navRef} className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-xl transition-theme">
+    <header ref={navRef} className={`fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-xl transition-theme transition-transform duration-300 ease-out ${hidden ? '-translate-y-full' : 'translate-y-0'}`}>
       <div className="mx-auto flex h-16 sm:h-18 lg:h-20 max-w-[1600px] items-center gap-1 sm:gap-2 px-2 sm:px-3 lg:px-4">
 
         {/* Mobile hamburger */}
