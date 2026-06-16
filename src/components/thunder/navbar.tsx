@@ -215,11 +215,11 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
                     };
 
                     if (window.location.pathname !== '/') {
-                      // Navigate to homepage first, then scroll after the page loads
-                      router.push('/').then(() => {
-                        // Wait for the homepage to mount + render the product grid
-                        setTimeout(scrollToExplorer, 400);
-                      });
+                      // Navigate to homepage first, then scroll after the page loads.
+                      // router.push() returns void in App Router, so we use a timeout
+                      // to wait for the homepage to mount + render the product grid.
+                      router.push('/');
+                      setTimeout(scrollToExplorer, 500);
                     } else {
                       scrollToExplorer();
                     }
