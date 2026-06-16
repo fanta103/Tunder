@@ -9,8 +9,8 @@ import Lenis from 'lenis';
  * Lenis is the same library used by Bugatti, Porsche, and other premium
  * car brands. It provides:
  * - Inertia-based wheel scrolling (smooth deceleration)
- * - Smooth touch scrolling on mobile
  * - Synchronized with requestAnimationFrame (60fps, no jank)
+ * - Smooth touch scrolling on mobile
  * - Respects prefers-reduced-motion (accessibility)
  *
  * Usage: just wrap your app with <SmoothScrollProvider>...</SmoothScrollProvider>
@@ -20,7 +20,19 @@ import Lenis from 'lenis';
  * - duration: 1.2s for keyboard/anchor jumps
  * - smoothWheel: true (smooth wheel scrolling)
  * - smoothTouch: false (let mobile use native scrolling for performance)
+ * - wheelMultiplier: 1
+ * - touchMultiplier: 1.5
+ *
+ * The Lenis instance is exposed on window.__lenis so other components
+ * (e.g. navbar) can call lenis.scrollTo() for programmatic smooth scrolling
+ * that doesn't conflict with Lenis's RAF loop.
  */
+declare global {
+  interface Window {
+    __lenis?: Lenis;
+  }
+}
+
 export function SmoothScrollProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // Respect users who prefer reduced motion — don't force smooth scrolling
@@ -43,6 +55,11 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
       },
     });
 
+    // Expose the Lenis instance globally so other components can use
+    // lenis.scrollTo() for programmatic smooth scrolling (avoids conflict
+    // with the native scrollIntoView which Lenis intercepts).
+    window.__lenis = lenis;
+
     // Sync Lenis with requestAnimationFrame for smooth 60fps updates
     let rafId: number;
     function raf(time: number) {
@@ -55,6 +72,7 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     return () => {
       cancelAnimationFrame(rafId);
       lenis.destroy();
+      delete window.__lenis;
     };
   }, []);
 

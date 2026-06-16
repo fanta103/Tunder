@@ -199,18 +199,21 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
 
                     // Scroll to the product grid section so the user sees the results
                     // immediately without having to scroll down manually.
+                    // IMPORTANT: use Lenis's scrollTo (not native scrollIntoView),
+                    // because Lenis intercepts native scrolls and would conflict
+                    // (causing the "haut-down" jittery behavior the user reported).
                     const scrollToExplorer = () => {
                       const explorer = document.getElementById('explorer');
-                      if (explorer) {
-                        // Use 'start' so the grid is at the top of the viewport,
-                        // just below the navbar. Add a small offset for breathing room.
-                        explorer.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                        // Additional offset: navbar is ~64-80px tall, so we adjust
-                        // after the smooth scroll kicks in
-                        setTimeout(() => {
-                          const navbarHeight = 80;
-                          window.scrollBy({ top: -navbarHeight, behavior: 'smooth' });
-                        }, 100);
+                      if (!explorer) return;
+                      const targetY = explorer.getBoundingClientRect().top + window.scrollY - 80; // 80px navbar offset
+
+                      const lenis = (window as any).__lenis;
+                      if (lenis) {
+                        // Lenis-powered smooth scroll (single, clean animation)
+                        lenis.scrollTo(targetY, { duration: 1.2 });
+                      } else {
+                        // Fallback for users with prefers-reduced-motion (Lenis disabled)
+                        window.scrollTo({ top: targetY, behavior: 'smooth' });
                       }
                     };
 
