@@ -57,6 +57,12 @@ export function ReelsSection() {
   const [isVisible, setIsVisible] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
 
+  // Refs to all video elements — used to explicitly pause the previously
+  // playing video when the user clicks/hovers another one.
+  // Removing the `src` attribute alone is NOT enough: the browser may
+  // keep playing already-buffered content.
+  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
+
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
@@ -149,6 +155,27 @@ export function ReelsSection() {
     setPlayingReel(prev => prev === index ? null : prev);
   };
 
+  // SINGLE-PLAY-AT-A-TIME: when the active reel changes, explicitly pause
+  // and reset all other videos. Just removing `src` is not enough because
+  // the browser may keep playing buffered content.
+  useEffect(() => {
+    videoRefs.current.forEach((video, idx) => {
+      if (!video) return;
+      if (idx !== playingReel) {
+        // Pause + reset to start so the poster shows again
+        video.pause();
+        video.currentTime = 0;
+      }
+    });
+  }, [playingReel]);
+
+  // Click handler — toggles play/pause on the clicked reel.
+  // Works on both desktop (mouse) and mobile (touch). This is the
+  // primary UX: hover-preview is a bonus, click is the real interaction.
+  const handleReelClick = (index: number) => {
+    setPlayingReel((prev) => (prev === index ? null : index));
+  };
+
   if (!isVisible) {
     return <section id="reels" ref={sectionRef} className="py-6 sm:py-8" style={{ minHeight: '400px' }} />;
   }
@@ -203,10 +230,12 @@ export function ReelsSection() {
               key={`reel-${i}-${reel.title}`}
               className="reel-card group relative aspect-[9/16] rounded-xl overflow-hidden bg-card cursor-pointer shrink-0 w-[140px] sm:w-[190px] md:w-[220px] lg:w-[260px] xl:w-[290px] snap-start shadow-md hover:shadow-xl transition-shadow animate-fadeIn"
               style={{ animationDelay: `${Math.min(i * 40, 400)}ms` }}
+              onClick={() => handleReelClick(i)}
               onMouseEnter={() => setPlayingReel(i)}
               onMouseLeave={() => setPlayingReel(null)}
             >
               <video
+                ref={(el) => { videoRefs.current[i] = el; }}
                 src={playingReel === i ? reel.url : undefined}
                 className="h-full w-full object-contain bg-black"
                 muted loop playsInline
