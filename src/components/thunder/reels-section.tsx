@@ -236,13 +236,13 @@ export function ReelsSection() {
             >
               <video
                 ref={(el) => { videoRefs.current[i] = el; }}
-                src={playingReel === i ? reel.url : undefined}
+                src={reel.url}
                 className="h-full w-full object-contain bg-black"
                 muted loop playsInline
                 poster={reel.img ? getReelPosterUrl(reel.img) : undefined}
                 autoPlay={playingReel === i}
                 controls={playingReel === i}
-                preload="none"
+                preload={i < 3 ? 'auto' : 'metadata'}
                 onError={() => handleVideoError(i)}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
