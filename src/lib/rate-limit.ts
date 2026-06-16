@@ -102,6 +102,7 @@ export const RATE_LIMITS: Record<string, { limit: number; windowMs: number }> = 
   '/api/reels': { limit: 30, windowMs: 60_000 },            // 30 reads/min
   '/api/auth/stock': { limit: 5, windowMs: 60_000 },        // 5 login attempts/min (brute-force protection)
   '/api/stock/auth': { limit: 5, windowMs: 60_000 },        // 5 login attempts/min (brute-force protection)
+  '/api/custom-orders': { limit: 3, windowMs: 60_000 },     // 3 custom order requests/min (anti-spam)
 };
 
 /**

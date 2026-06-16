@@ -122,6 +122,7 @@ export function middleware(request: NextRequest) {
       '/api/chat': 'Trop de messages. Veuillez patienter avant de réessayer.',
       '/api/reviews': 'Trop d\'avis. Veuillez patienter avant de réessayer.',
       '/api/abandoned-carts': 'Trop de requêtes. Veuillez réessayer plus tard.',
+      '/api/custom-orders': 'Trop de demandes. Veuillez patienter avant de réessayer.',
     };
 
     if (method === 'POST' && rateLimitedPaths[pathname]) {
