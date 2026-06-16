@@ -196,10 +196,32 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
                     // from the global store and filters accordingly.
                     // Just close the search dropdown so the user sees the results.
                     setSearchOpen(false);
-                    // If we're not on the homepage, navigate there so the user
-                    // can see the filtered grid.
+
+                    // Scroll to the product grid section so the user sees the results
+                    // immediately without having to scroll down manually.
+                    const scrollToExplorer = () => {
+                      const explorer = document.getElementById('explorer');
+                      if (explorer) {
+                        // Use 'start' so the grid is at the top of the viewport,
+                        // just below the navbar. Add a small offset for breathing room.
+                        explorer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        // Additional offset: navbar is ~64-80px tall, so we adjust
+                        // after the smooth scroll kicks in
+                        setTimeout(() => {
+                          const navbarHeight = 80;
+                          window.scrollBy({ top: -navbarHeight, behavior: 'smooth' });
+                        }, 100);
+                      }
+                    };
+
                     if (window.location.pathname !== '/') {
-                      router.push('/');
+                      // Navigate to homepage first, then scroll after the page loads
+                      router.push('/').then(() => {
+                        // Wait for the homepage to mount + render the product grid
+                        setTimeout(scrollToExplorer, 400);
+                      });
+                    } else {
+                      scrollToExplorer();
                     }
                   }
                 }}
