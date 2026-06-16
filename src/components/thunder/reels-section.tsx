@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useEffect, useState, useMemo, useCallback } from 'react';
-import { Play, Pause, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Play, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useSiteData, type ReelDB, type ProductWithRelations } from '@/lib/use-data';
 import { useI18n } from '@/lib/i18n';
 import { getReelPosterUrl } from '@/lib/cloudinary';
@@ -43,12 +43,111 @@ function generateReelsFromProducts(products: ProductWithRelations[]): Reel[] {
   return videoReels;
 }
 
+interface ReelCardProps {
+  reel: Reel;
+  index: number;
+  playingReel: number | null;
+  setPlayingReel: (index: number | null) => void;
+  t: (key: string) => string;
+}
+
+function ReelCard({ reel, index, playingReel, setPlayingReel, t }: ReelCardProps) {
+  const [hasIntersected, setHasIntersected] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  // Lazy load the video element when it comes near the viewport
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setHasIntersected(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '200px' } // Load when 200px away from viewport
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const handleVideoError = () => {
+    setPlayingReel(null);
+  };
+
+  const posterUrl = reel.img ? getReelPosterUrl(reel.img) : undefined;
+
+  return (
+    <div
+      ref={cardRef}
+      className="reel-card group relative aspect-[9/16] rounded-xl overflow-hidden bg-card cursor-pointer shrink-0 w-[140px] sm:w-[190px] md:w-[220px] lg:w-[260px] xl:w-[290px] snap-start shadow-md hover:shadow-xl transition-shadow animate-fadeIn"
+      style={{ animationDelay: `${Math.min(index * 40, 400)}ms` }}
+      onMouseEnter={() => setPlayingReel(index)}
+      onMouseLeave={() => setPlayingReel(null)}
+      onDoubleClick={(e) => {
+        const videoEl = e.currentTarget.querySelector('video');
+        if (videoEl) {
+          if (videoEl.requestFullscreen) {
+            videoEl.requestFullscreen().catch(() => { });
+          } else if ((videoEl as any).webkitRequestFullscreen) {
+            (videoEl as any).webkitRequestFullscreen();
+          }
+        }
+      }}
+    >
+      {hasIntersected ? (
+        <video
+          src={reel.url}
+          className="h-full w-full object-contain bg-black"
+          loop playsInline
+          poster={posterUrl}
+          preload="none"
+          ref={(el) => {
+            if (el) {
+              if (playingReel === index) {
+                el.play().catch(() => { });
+              } else {
+                el.pause();
+              }
+            }
+          }}
+          onError={handleVideoError}
+        />
+      ) : (
+        <div className="h-full w-full object-cover bg-black flex items-center justify-center">
+          {posterUrl && <img src={posterUrl} alt={reel.title} className="h-full w-full object-cover opacity-50" loading="lazy" />}
+        </div>
+      )}
+      
+      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
+      
+      {playingReel !== index && (
+        <div className="absolute inset-0 flex items-center justify-center opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity pointer-events-none">
+          <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-thunder-accent/80 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/20">
+            <Play className="h-4 w-4 sm:h-5 sm:w-5 text-white ml-0.5" />
+          </div>
+        </div>
+      )}
+      
+      <div className="absolute bottom-0 left-0 right-0 p-2.5 sm:p-3 pointer-events-none">
+        <p className="text-[11px] sm:text-sm font-semibold text-white truncate drop-shadow-lg">{reel.title}</p>
+      </div>
+      
+      <div className="absolute top-2 right-2 pointer-events-none">
+        <div className="flex items-center gap-1 bg-black/40 backdrop-blur-sm rounded-full px-1.5 py-0.5">
+          <Play className="h-2.5 w-2.5 text-white" />
+          <span className="text-[9px] text-white/80 font-medium">{t('reels.label')}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ReelsSection() {
-  const { reels } = useSiteData();
+  const { reels, products } = useSiteData();
   const { t, dir } = useI18n();
   const isRTL = dir === 'rtl';
-  const [productVideos, setProductVideos] = useState<ProductWithRelations[]>([]);
-  const [productVideosLoaded, setProductVideosLoaded] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -56,12 +155,6 @@ export function ReelsSection() {
   const [isPaused, setIsPaused] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
-
-  // Refs to all video elements — used to explicitly pause the previously
-  // playing video when the user clicks/hovers another one.
-  // Removing the `src` attribute alone is NOT enough: the browser may
-  // keep playing already-buffered content.
-  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -74,23 +167,13 @@ export function ReelsSection() {
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    if (!isVisible || productVideosLoaded) return;
-    const adminVideoReels = reels?.filter(r => r.type === 'video') || [];
-    if (adminVideoReels.length > 0) { setProductVideosLoaded(true); return; }
-    fetch('/api/products')
-      .then(res => res.ok ? res.json() : [])
-      .then((data: ProductWithRelations[]) => { setProductVideos(data); setProductVideosLoaded(true); })
-      .catch(() => setProductVideosLoaded(true));
-  }, [isVisible, productVideosLoaded, reels]);
-
   const reelsList = useMemo<Reel[]>(() => {
     if (reels && reels.length > 0) {
       const adminReels = mapReelsFromDB(reels);
       if (adminReels.length > 0) return adminReels;
     }
-    return generateReelsFromProducts(productVideos);
-  }, [reels, productVideos]);
+    return generateReelsFromProducts(products || []);
+  }, [reels, products]);
 
   const checkScroll = useCallback(() => {
     const el = scrollRef.current;
@@ -151,31 +234,6 @@ export function ReelsSection() {
     setTimeout(() => setIsPaused(false), 5000);
   };
 
-  const handleVideoError = (index: number) => {
-    setPlayingReel(prev => prev === index ? null : prev);
-  };
-
-  // SINGLE-PLAY-AT-A-TIME: when the active reel changes, explicitly pause
-  // and reset all other videos. Just removing `src` is not enough because
-  // the browser may keep playing buffered content.
-  useEffect(() => {
-    videoRefs.current.forEach((video, idx) => {
-      if (!video) return;
-      if (idx !== playingReel) {
-        // Pause + reset to start so the poster shows again
-        video.pause();
-        video.currentTime = 0;
-      }
-    });
-  }, [playingReel]);
-
-  // Click handler — toggles play/pause on the clicked reel.
-  // Works on both desktop (mouse) and mobile (touch). This is the
-  // primary UX: hover-preview is a bonus, click is the real interaction.
-  const handleReelClick = (index: number) => {
-    setPlayingReel((prev) => (prev === index ? null : index));
-  };
-
   if (!isVisible) {
     return <section id="reels" ref={sectionRef} className="py-6 sm:py-8" style={{ minHeight: '400px' }} />;
   }
@@ -198,9 +256,8 @@ export function ReelsSection() {
           <button
             onClick={() => scroll(isRTL ? 'right' : 'left')}
             disabled={!canScrollLeft}
-            className={`h-7 w-7 sm:h-8 sm:w-8 rounded-full flex items-center justify-center transition-all ${
-              canScrollLeft ? 'bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20' : 'bg-thunder-surface text-thunder-dimmed/30 cursor-not-allowed'
-            }`}
+            className={`h-7 w-7 sm:h-8 sm:w-8 rounded-full flex items-center justify-center transition-all ${canScrollLeft ? 'bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20' : 'bg-thunder-surface text-thunder-dimmed/30 cursor-not-allowed'
+              }`}
             aria-label={t('reels.previous')}
           >
             <ChevronLeft className={`h-4 w-4 ${isRTL ? 'rotate-180' : ''}`} />
@@ -208,9 +265,8 @@ export function ReelsSection() {
           <button
             onClick={() => scroll(isRTL ? 'left' : 'right')}
             disabled={!canScrollRight}
-            className={`h-7 w-7 sm:h-8 sm:w-8 rounded-full flex items-center justify-center transition-all ${
-              canScrollRight ? 'bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20' : 'bg-thunder-surface text-thunder-dimmed/30 cursor-not-allowed'
-            }`}
+            className={`h-7 w-7 sm:h-8 sm:w-8 rounded-full flex items-center justify-center transition-all ${canScrollRight ? 'bg-thunder-accent/10 text-thunder-accent hover:bg-thunder-accent/20' : 'bg-thunder-surface text-thunder-dimmed/30 cursor-not-allowed'
+              }`}
             aria-label={t('reels.next')}
           >
             <ChevronRight className={`h-4 w-4 ${isRTL ? 'rotate-180' : ''}`} />
@@ -226,41 +282,14 @@ export function ReelsSection() {
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', direction: isRTL ? 'rtl' : 'ltr' }}
         >
           {reelsList.map((reel, i) => (
-            <div
-              key={`reel-${i}-${reel.title}`}
-              className="reel-card group relative aspect-[9/16] rounded-xl overflow-hidden bg-card cursor-pointer shrink-0 w-[140px] sm:w-[190px] md:w-[220px] lg:w-[260px] xl:w-[290px] snap-start shadow-md hover:shadow-xl transition-shadow animate-fadeIn"
-              style={{ animationDelay: `${Math.min(i * 40, 400)}ms` }}
-              onClick={() => handleReelClick(i)}
-              onMouseEnter={() => setPlayingReel(i)}
-              onMouseLeave={() => setPlayingReel(null)}
-            >
-              <video
-                ref={(el) => { videoRefs.current[i] = el; }}
-                src={reel.url}
-                className="h-full w-full object-contain bg-black"
-                muted loop playsInline
-                poster={reel.img ? getReelPosterUrl(reel.img) : undefined}
-                autoPlay={playingReel === i}
-                controls={playingReel === i}
-                preload={i < 3 ? 'auto' : 'metadata'}
-                onError={() => handleVideoError(i)}
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
-              <div className="absolute inset-0 flex items-center justify-center opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity pointer-events-none">
-                <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-thunder-accent/80 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/20">
-                  {playingReel === i ? <Pause className="h-4 w-4 sm:h-5 sm:w-5 text-white" /> : <Play className="h-4 w-4 sm:h-5 sm:w-5 text-white ml-0.5" />}
-                </div>
-              </div>
-              <div className="absolute bottom-0 left-0 right-0 p-2.5 sm:p-3 pointer-events-none">
-                <p className="text-[11px] sm:text-sm font-semibold text-white truncate drop-shadow-lg">{reel.title}</p>
-              </div>
-              <div className="absolute top-2 right-2 pointer-events-none">
-                <div className="flex items-center gap-1 bg-black/40 backdrop-blur-sm rounded-full px-1.5 py-0.5">
-                  <Play className="h-2.5 w-2.5 text-white" />
-                  <span className="text-[9px] text-white/80 font-medium">{t('reels.label')}</span>
-                </div>
-              </div>
-            </div>
+            <ReelCard 
+              key={`reel-${i}-${reel.title}`} 
+              reel={reel} 
+              index={i} 
+              playingReel={playingReel} 
+              setPlayingReel={setPlayingReel} 
+              t={t} 
+            />
           ))}
         </div>
 
