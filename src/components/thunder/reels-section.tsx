@@ -52,10 +52,12 @@ interface ReelCardProps {
   index: number;
   playingReel: number | null;
   setPlayingReel: (index: number | null) => void;
+  globalMuted: boolean;
+  setGlobalMuted: (muted: boolean) => void;
   t: (key: string) => string;
 }
 
-function ReelCard({ reel, index, playingReel, setPlayingReel, t }: ReelCardProps) {
+function ReelCard({ reel, index, playingReel, setPlayingReel, globalMuted, setGlobalMuted, t }: ReelCardProps) {
   const [hasIntersected, setHasIntersected] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -71,42 +73,54 @@ function ReelCard({ reel, index, playingReel, setPlayingReel, t }: ReelCardProps
           observer.disconnect();
         }
       },
-      { rootMargin: '200px' } // Load when 200px away from viewport
+      { rootMargin: '200px' }
     );
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
-  // Play/pause the video based on the active reel.
-  // Uses useEffect + listens for 'canplay' so that if the video isn't
-  // loaded yet, we wait for it to be ready and then auto-start playback.
+  // Play/pause the video based on hover state.
+  // Key fix: the parent ReelsSection now PAUSES auto-scroll while any
+  // reel is playing (playingReel !== null). This means the carousel
+  // won't move under the cursor, so onMouseLeave won't fire spuriously.
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
     if (playingReel === index) {
-      // Video is already loaded enough → play immediately
+      // Sync muted state with global preference
+      video.muted = globalMuted;
+
+      const tryPlay = () => {
+        video.play().catch((err) => {
+          // If autoplay with sound is blocked (NotAllowedError),
+          // fall back to muted playback so at least the video plays.
+          if (err.name === 'NotAllowedError' && !video.muted) {
+            video.muted = true;
+            setGlobalMuted(true);
+            video.play().catch(() => { });
+          }
+        });
+      };
+
       if (video.readyState >= 2) {
-        video.play().catch(() => { });
+        tryPlay();
       } else {
-        // Video not ready yet → wait for 'canplay' then play.
+        // Wait for canplay then auto-start
         const onCanPlay = () => {
-          video.play().catch(() => { });
+          tryPlay();
           video.removeEventListener('canplay', onCanPlay);
         };
         video.addEventListener('canplay', onCanPlay);
-        // Force-load the video
         video.load();
         return () => {
           video.removeEventListener('canplay', onCanPlay);
         };
       }
     } else {
-      // Pause (but DON'T reset currentTime — that would force a re-buffer
-      // when the user comes back to this reel)
       video.pause();
     }
-  }, [playingReel, index]);
+  }, [playingReel, index, globalMuted, setGlobalMuted]);
 
   const handleVideoError = () => {
     setPlayingReel(null);
@@ -114,16 +128,20 @@ function ReelCard({ reel, index, playingReel, setPlayingReel, t }: ReelCardProps
 
   const posterUrl = reel.img ? getReelPosterUrl(reel.img) : undefined;
 
-  // Click handler — toggles play/pause on the clicked reel.
-  // This is the PRIMARY interaction (more reliable than hover, which
-  // conflicts with the auto-scrolling carousel — see comment below).
-  const handleClick = (e: React.MouseEvent) => {
+  // Hover to play (primary interaction)
+  const handleMouseEnter = () => setPlayingReel(index);
+  const handleMouseLeave = () => {
+    // Only clear if this card is the one currently playing
+    setPlayingReel((prev) => (prev === index ? null : prev));
+  };
+
+  // Toggle mute on this video (and globally so all future reels respect it)
+  const toggleMute = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (playingReel === index) {
-      setPlayingReel(null);
-    } else {
-      setPlayingReel(index);
-    }
+    const newMuted = !globalMuted;
+    setGlobalMuted(newMuted);
+    const video = videoRef.current;
+    if (video) video.muted = newMuted;
   };
 
   // Double-click → fullscreen
@@ -144,14 +162,8 @@ function ReelCard({ reel, index, playingReel, setPlayingReel, t }: ReelCardProps
       ref={cardRef}
       className="reel-card group relative aspect-[9/16] rounded-xl overflow-hidden bg-card cursor-pointer shrink-0 w-[140px] sm:w-[190px] md:w-[220px] lg:w-[260px] xl:w-[290px] snap-start shadow-md hover:shadow-xl transition-shadow animate-fadeIn"
       style={{ animationDelay: `${Math.min(index * 40, 400)}ms` }}
-      // IMPORTANT: we use onClick as the primary trigger (not onMouseEnter/Leave).
-      // The previous onMouseEnter/Leave implementation had a race condition
-      // with the auto-scrolling carousel: when the carousel auto-scrolled
-      // every 3s, the cursor was no longer "on" the card, so onMouseLeave
-      // fired and paused the video — aborting the in-progress download.
-      // The user had to hover 4-5 times before the video finally had
-      // enough buffer to play. Click is reliable and doesn't conflict.
-      onClick={handleClick}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       onDoubleClick={handleDoubleClick}
     >
       {hasIntersected ? (
@@ -160,7 +172,7 @@ function ReelCard({ reel, index, playingReel, setPlayingReel, t }: ReelCardProps
           src={reel.url}
           className="h-full w-full object-contain bg-black"
           loop playsInline
-          muted
+          muted={globalMuted}
           poster={posterUrl}
           preload="metadata"
           onError={handleVideoError}
@@ -172,6 +184,21 @@ function ReelCard({ reel, index, playingReel, setPlayingReel, t }: ReelCardProps
       )}
       
       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
+      
+      {/* Mute/unmute button — only shows when this reel is playing */}
+      {playingReel === index && (
+        <button
+          onClick={toggleMute}
+          className="absolute top-2 left-2 z-20 h-7 w-7 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center text-white hover:bg-black/80 transition-colors"
+          aria-label={globalMuted ? 'Activer le son' : 'Couper le son'}
+        >
+          {globalMuted ? (
+            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+          ) : (
+            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+          )}
+        </button>
+      )}
       
       {playingReel !== index && (
         <div className="absolute inset-0 flex items-center justify-center opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity pointer-events-none">
@@ -205,6 +232,7 @@ export function ReelsSection() {
   const [playingReel, setPlayingReel] = useState<number | null>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
+  const [globalMuted, setGlobalMuted] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -252,6 +280,11 @@ export function ReelsSection() {
     const el = scrollRef.current;
     if (!el) return;
     const interval = setInterval(() => {
+      // KEY FIX: don't auto-scroll while a reel is playing (hovered).
+      // This prevents the carousel from moving the card out from under
+      // the cursor, which was causing onMouseLeave to fire and the
+      // video to pause/abort its download (the 4-5 hover issue).
+      if (playingReel !== null) return;
       if (!el) return;
       const cardWidth = el.querySelector('.reel-card')?.clientWidth || 160;
       const gap = 12;
@@ -271,7 +304,7 @@ export function ReelsSection() {
       }
     }, 3000);
     return () => clearInterval(interval);
-  }, [reelsList, isPaused, isRTL]);
+  }, [reelsList, isPaused, isRTL, playingReel]);
 
   const scroll = (direction: 'left' | 'right') => {
     const el = scrollRef.current;
@@ -338,7 +371,9 @@ export function ReelsSection() {
               reel={reel} 
               index={i} 
               playingReel={playingReel} 
-              setPlayingReel={setPlayingReel} 
+              setPlayingReel={setPlayingReel}
+              globalMuted={globalMuted}
+              setGlobalMuted={setGlobalMuted}
               t={t} 
             />
           ))}
