@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -29,17 +29,17 @@ import { toast } from 'sonner';
 
 // Pricing config (must match the server-side config in /api/custom-orders/route.ts)
 const PROJECT_TYPES = [
-  { id: 'keychain', icon: KeyRound, labelFr: 'Porte-clés / Petit objet', labelAr: 'مفتاح / كائن صغير', min: 8, max: 25 },
-  { id: 'decor', icon: Sparkles, labelFr: 'Décoration / Sculpture', labelAr: 'ديكور / نحت', min: 20, max: 80 },
-  { id: 'functional', icon: Wrench, labelFr: 'Pièce fonctionnelle', labelAr: 'قطعة وظيفية', min: 15, max: 100 },
-  { id: 'figurine', icon: User, labelFr: 'Figurine / Buste', labelAr: 'مجسم / تمثال', min: 30, max: 150 },
-  { id: 'other', icon: Sparkles, labelFr: 'Autre projet', labelAr: 'مشروع آخر', min: 10, max: 200 },
+  { id: 'keychain', icon: KeyRound, labelFr: 'Porte-clés / Petit objet', labelAr: 'مفتاح / كائن صغير' },
+  { id: 'decor', icon: Sparkles, labelFr: 'Décoration / Sculpture', labelAr: 'ديكور / نحت' },
+  { id: 'functional', icon: Wrench, labelFr: 'Pièce fonctionnelle', labelAr: 'قطعة وظيفية' },
+  { id: 'figurine', icon: User, labelFr: 'Figurine / Buste', labelAr: 'مجسم / تمثال' },
+  { id: 'other', icon: Sparkles, labelFr: 'Autre projet', labelAr: 'مشروع آخر' },
 ];
 
 const DEADLINES = [
-  { id: 'standard', labelFr: 'Standard (5-7 jours)', labelAr: 'عادي (5-7 أيام)', multiplier: 1.0 },
-  { id: 'fast', labelFr: 'Rapide (3-5 jours, +30%)', labelAr: 'سريع (3-5 أيام، +30%)', multiplier: 1.3 },
-  { id: 'urgent', labelFr: 'Très urgent (1-2 jours, +50%)', labelAr: 'عاجل جدًا (1-2 أيام، +50%)', multiplier: 1.5 },
+  { id: 'standard', labelFr: 'Standard (5-7 jours)', labelAr: 'عادي (5-7 أيام)' },
+  { id: 'fast', labelFr: 'Rapide (3-5 jours)', labelAr: 'سريع (3-5 أيام)' },
+  { id: 'urgent', labelFr: 'Très urgent (1-2 jours)', labelAr: 'عاجل جدًا (1-2 أيام)' },
 ];
 
 const AVAILABLE_COLORS = [
@@ -84,30 +84,6 @@ export function CustomOrderClient() {
   const [submitting, setSubmitting] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [estimate, setEstimate] = useState<{ min: number; max: number } | null>(null);
-
-  // --- Live price estimate (matches server-side logic) ---
-  const liveEstimate = useMemo(() => {
-    if (!form.projectType) return null;
-    const project = PROJECT_TYPES.find((p) => p.id === form.projectType);
-    if (!project) return null;
-
-    const deadlineMult = DEADLINES.find((d) => d.id === form.deadline)?.multiplier || 1.0;
-
-    // Quantity discount
-    let discount = 1.0;
-    if (form.quantity >= 10) discount = 0.8;
-    else if (form.quantity >= 5) discount = 0.9;
-    else if (form.quantity >= 3) discount = 0.95;
-
-    const minPerUnit = project.min * discount * deadlineMult;
-    const maxPerUnit = project.max * discount * deadlineMult;
-
-    return {
-      min: Math.round(minPerUnit * form.quantity),
-      max: Math.round(maxPerUnit * form.quantity),
-    };
-  }, [form.projectType, form.quantity, form.deadline]);
 
   // --- Image upload to Cloudinary (via /api/upload config) ---
   const handleImageUpload = async (file: File) => {
@@ -191,7 +167,6 @@ export function CustomOrderClient() {
         throw new Error(data.error || 'Erreur lors de la soumission');
       }
 
-      setEstimate(data.estimate);
       setSubmitted(true);
       toast.success('Demande envoyée avec succès !');
       // Scroll to top to show the success message
@@ -223,25 +198,17 @@ export function CustomOrderClient() {
               </h1>
               <p className="text-muted-foreground mb-6">
                 {isArabic
-                  ? 'شكراً لك. سنتواصل معك قريباً لتأكيد التفاصيل والسعر النهائي.'
-                  : 'Merci ! Nous vous contacterons bientôt pour confirmer les détails et le prix final.'}
+                  ? 'شكراً لك. سنقوم بدراسة طلبك وإرسال تقدير السعر عبر البريد الإلكتروني في أقرب وقت.'
+                  : 'Merci ! Nous allons étudier votre demande et vous envoyer une estimation du prix par email dans les plus brefs délais.'}
               </p>
 
-              {estimate && (
-                <div className="bg-thunder-accent/10 border border-thunder-accent/30 rounded-lg p-4 mb-6">
-                  <p className="text-sm text-muted-foreground mb-1">
-                    {isArabic ? 'تقدير السعر' : 'Estimation du prix'}
-                  </p>
-                  <p className="text-2xl font-bold text-thunder-accent">
-                    {estimate.min} - {estimate.max} TND
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-2">
-                    {isArabic
-                      ? 'السعر النهائي يتم تأكيده بعد مراجعة طلبك'
-                      : 'Le prix final sera confirmé après examen de votre demande'}
-                  </p>
-                </div>
-              )}
+              <div className="bg-thunder-accent/10 border border-thunder-accent/30 rounded-lg p-4 mb-6">
+                <p className="text-sm text-foreground">
+                  {isArabic
+                    ? '📧 ستحصل على تقدير السعر عبر البريد الإلكتروني الذي قدمته'
+                    : '📧 Vous recevrez une estimation du prix par email'}
+                </p>
+              </div>
 
               <div className="flex flex-col sm:flex-row gap-3 justify-center">
                 <Button onClick={() => router.push('/')} variant="outline" className="gap-2">
@@ -252,7 +219,6 @@ export function CustomOrderClient() {
                   onClick={() => {
                     setForm(INITIAL_FORM);
                     setSubmitted(false);
-                    setEstimate(null);
                   }}
                   className="gap-2 bg-thunder-accent hover:bg-thunder-accent/90"
                 >
@@ -316,9 +282,6 @@ export function CustomOrderClient() {
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">
                           {isArabic ? p.labelAr : p.labelFr}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {p.min} - {p.max} TND
                         </p>
                       </div>
                       {isSelected && <Check className="h-4 w-4 text-thunder-accent" />}
@@ -422,8 +385,8 @@ export function CustomOrderClient() {
                     </Button>
                   </div>
                   {form.quantity >= 3 && (
-                    <p className="text-xs text-green-500 mt-1">
-                      {form.quantity >= 10 ? '-20%' : form.quantity >= 5 ? '-10%' : '-5%'} {isArabic ? 'خصم الكمية' : 'remise quantité'}
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {isArabic ? 'قد يكون هناك خصم للكميات الكبيرة' : 'Remise possible pour les grandes quantités'}
                     </p>
                   )}
                 </div>
@@ -584,62 +547,26 @@ export function CustomOrderClient() {
             </CardContent>
           </Card>
 
-          {/* Price estimate + Submit */}
-          {liveEstimate && (
-            <div className="sticky bottom-4 z-10">
-              <Card className="bg-thunder-accent/10 border-thunder-accent/30 backdrop-blur-md">
-                <CardContent className="p-4 flex items-center justify-between gap-4 flex-wrap">
-                  <div>
-                    <p className="text-xs text-muted-foreground">
-                      {isArabic ? 'تقدير السعر' : 'Estimation du prix'}
-                    </p>
-                    <p className="text-xl sm:text-2xl font-bold text-thunder-accent">
-                      {liveEstimate.min} - {liveEstimate.max} TND
-                    </p>
-                  </div>
-                  <Button
-                    type="submit"
-                    disabled={submitting}
-                    className="gap-2 bg-thunder-accent hover:bg-thunder-accent/90"
-                  >
-                    {submitting ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        {isArabic ? 'جاري الإرسال...' : 'Envoi...'}
-                      </>
-                    ) : (
-                      <>
-                        <Send className="h-4 w-4" />
-                        {isArabic ? 'إرسال الطلب' : 'Envoyer ma demande'}
-                      </>
-                    )}
-                  </Button>
-                </CardContent>
-              </Card>
-            </div>
-          )}
-
-          {!liveEstimate && (
-            <div className="flex justify-end">
-              <Button
-                type="submit"
-                disabled={submitting}
-                className="gap-2 bg-thunder-accent hover:bg-thunder-accent/90"
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    {isArabic ? 'جاري الإرسال...' : 'Envoi...'}
-                  </>
-                ) : (
-                  <>
-                    <Send className="h-4 w-4" />
-                    {isArabic ? 'إرسال الطلب' : 'Envoyer ma demande'}
-                  </>
-                )}
-              </Button>
-            </div>
-          )}
+          {/* Submit button */}
+          <div className="flex justify-end">
+            <Button
+              type="submit"
+              disabled={submitting}
+              className="gap-2 bg-thunder-accent hover:bg-thunder-accent/90"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  {isArabic ? 'جاري الإرسال...' : 'Envoi...'}
+                </>
+              ) : (
+                <>
+                  <Send className="h-4 w-4" />
+                  {isArabic ? 'إرسال الطلب' : 'Envoyer ma demande'}
+                </>
+              )}
+            </Button>
+          </div>
         </form>
       </div>
     </div>

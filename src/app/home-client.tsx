@@ -25,6 +25,10 @@ const ReelsSection = dynamic(
   () => import('@/components/thunder/reels-section').then((mod) => ({ default: mod.ReelsSection })),
   { loading: () => <div className="py-6 sm:py-8" style={{ minHeight: '320px' }} /> }
 );
+const CustomOrdersShowcase = dynamic(
+  () => import('@/components/thunder/custom-orders-showcase').then((mod) => ({ default: mod.CustomOrdersShowcase })),
+  { loading: () => <div className="py-6 sm:py-8" style={{ minHeight: '320px' }} /> }
+);
 const TestimonialsSection = dynamic(
   () => import('@/components/thunder/testimonials-section').then((mod) => ({ default: mod.TestimonialsSection })),
   { loading: () => <div className="py-8 sm:py-12" style={{ minHeight: '280px' }} /> }
@@ -111,6 +115,9 @@ export function HomeClient({ dehydratedState }: HomeClientProps) {
         <div className="">
           <ReelsSection />
         </div>
+
+        {/* Custom orders (sur-mesure) showcase */}
+        <CustomOrdersShowcase />
 
         {/* Testimonials section */}
         <div className="px-2 sm:px-3 lg:px-4">
