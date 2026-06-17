@@ -104,7 +104,7 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult | nul
       where: { slug: options.similarToSlug },
       select: { name: true },
     });
-    const message = await summarizeSimilarProducts(products, source?.name ?? 'this product', locale);
+    const message = summarizeSimilarProducts(products, source?.name ?? 'this product', locale);
     return { message, usedTools: ['similar_products'], products };
   }
 

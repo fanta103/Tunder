@@ -9,7 +9,6 @@ import { PackSpeciale } from '@/components/thunder/pack-speciale';
 import { Sidebar } from '@/components/thunder/sidebar';
 import { ProductGrid } from '@/components/thunder/product-grid';
 import { Footer } from '@/components/thunder/footer';
-import { WhatsAppButton } from '@/components/thunder/whatsapp-button';
 import { useStore } from '@/lib/store';
 
 // Dynamic imports for heavy/below-fold components — saves ~150KB+ from initial bundle
@@ -32,10 +31,6 @@ const CustomOrdersShowcase = dynamic(
 const TestimonialsSection = dynamic(
   () => import('@/components/thunder/testimonials-section').then((mod) => ({ default: mod.TestimonialsSection })),
   { loading: () => <div className="py-8 sm:py-12" style={{ minHeight: '280px' }} /> }
-);
-const Chatbot = dynamic(
-  () => import('@/components/thunder/chatbot').then((mod) => ({ default: mod.Chatbot })),
-  { ssr: false }
 );
 const AdminDashboard = dynamic(
   () => import('@/components/thunder/admin-dashboard').then((mod) => ({ default: mod.AdminDashboard })),
@@ -120,8 +115,6 @@ export function HomeClient({ dehydratedState }: HomeClientProps) {
       <Footer />
 
       {/* Floating elements — all dynamically loaded */}
-      <WhatsAppButton />
-      <Chatbot />
       <CartDrawer />
       <ProductModal />
       <AbandonedCartPopup />

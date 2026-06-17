@@ -9,9 +9,10 @@ import type { ChatProduct } from '@/lib/chat/types';
 
 interface ChatProductCardsProps {
   products: ChatProduct[];
+  hideCount?: boolean;
 }
 
-export function ChatProductCards({ products }: ChatProductCardsProps) {
+export function ChatProductCards({ products, hideCount }: ChatProductCardsProps) {
   const { t } = useI18n();
   const tDb = useTDb();
 
@@ -19,9 +20,11 @@ export function ChatProductCards({ products }: ChatProductCardsProps) {
 
   return (
     <div className="mt-2 space-y-2 w-full max-w-full">
-      <p className="text-[11px] font-medium text-muted-foreground px-0.5">
-        {t('chat.productsFound').replace('{n}', String(products.length))}
-      </p>
+      {!hideCount && (
+        <p className="text-[11px] font-medium text-muted-foreground px-0.5">
+          {t('chat.productsFound').replace('{n}', String(products.length))}
+        </p>
+      )}
       <div className="space-y-2">
         {products.map((product) => {
           const categoryLabel =

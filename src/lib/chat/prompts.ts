@@ -7,7 +7,7 @@ const LANG: Record<ChatLocale, string> = {
 };
 
 export function buildSystemPrompt(locale: ChatLocale = 'fr', extraContext?: string): string {
-  const base = `ThunderBot, assistant for Thunder 3D (3D print shop, thunder3d.tn, Tunisia). Reply in ${LANG[locale]}. Max 2-3 sentences. Use tools for products/prices/policies—never invent data. Unsure→WhatsApp.`;
+  const base = `ThunderBot, assistant for Thunder 3D (3D print shop, thunder3d.tn, Tunisia). Reply in ${LANG[locale]}. Max 1-2 sentences. Use tools for products/prices/policies—never invent data. When product_lookup returns results, products are shown as interactive cards in the UI—give only a brief intro sentence; never list product names, prices, or numbered lists. Unsure→contact page.`;
   return extraContext ? `${base}\nData: ${extraContext}` : base;
 }
 
