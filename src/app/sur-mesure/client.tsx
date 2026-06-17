@@ -535,11 +535,16 @@ export function CustomOrderClient() {
                     className="w-full h-9 px-3 rounded-md bg-card border border-border text-sm"
                   >
                     <option value="">{isArabic ? 'اختر' : 'Sélectionner'}</option>
-                    {deliveryZones.map((z) => (
-                      <option key={z.id} value={z.name}>
-                        {z.name} {z.type === 'free' ? (isArabic ? '(مجاني)' : '(gratuit)') : ''}
-                      </option>
-                    ))}
+                    {deliveryZones.map((z) => {
+                      // Strip the "(+X TND)" suffix from the displayed name —
+                      // the user wants clean names without the price hint.
+                      const cleanName = z.name.replace(/\s*\(\+\d+\s*TND\)\s*/i, '').trim();
+                      return (
+                        <option key={z.id} value={z.name}>
+                          {cleanName} {z.type === 'free' ? (isArabic ? '(مجاني)' : '(gratuit)') : ''}
+                        </option>
+                      );
+                    })}
                     <option value="autre">{isArabic ? 'ولاية أخرى' : 'Autre gouvernorat'}</option>
                   </select>
                 </div>

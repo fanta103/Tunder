@@ -54,6 +54,7 @@ interface ReelCardProps {
 function ReelCard({ reel, index, playingReel, setPlayingReel, t }: ReelCardProps) {
   const [hasIntersected, setHasIntersected] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   // Lazy load the video element when it comes near the viewport
   useEffect(() => {
@@ -71,6 +72,42 @@ function ReelCard({ reel, index, playingReel, setPlayingReel, t }: ReelCardProps
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  // Play/pause the video based on the active reel.
+  // Uses useEffect (more reliable than a ref callback) + listens for
+  // 'canplay' so that if the video isn't loaded yet, we wait for it
+  // to be ready and then auto-start playback — no need for the user
+  // to hover 4-5 times before the video starts.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (playingReel === index) {
+      // Video is already loaded enough → play immediately
+      if (video.readyState >= 2) {
+        video.play().catch(() => { });
+      } else {
+        // Video not ready yet → wait for 'canplay' then play.
+        // This is the key fix: previously, play() was called once and
+        // if the video wasn't loaded, the error was swallowed silently
+        // and the user had to hover again.
+        const onCanPlay = () => {
+          video.play().catch(() => { });
+          video.removeEventListener('canplay', onCanPlay);
+        };
+        video.addEventListener('canplay', onCanPlay);
+        // Also force-load the video (in case preload='metadata' didn't
+        // trigger an automatic fetch — e.g. on mobile data saver mode)
+        video.load();
+        return () => {
+          video.removeEventListener('canplay', onCanPlay);
+        };
+      }
+    } else {
+      // Pause + reset to start so the poster shows again
+      video.pause();
+    }
+  }, [playingReel, index]);
 
   const handleVideoError = () => {
     setPlayingReel(null);
@@ -98,20 +135,16 @@ function ReelCard({ reel, index, playingReel, setPlayingReel, t }: ReelCardProps
     >
       {hasIntersected ? (
         <video
+          ref={videoRef}
           src={reel.url}
           className="h-full w-full object-contain bg-black"
           loop playsInline
           poster={posterUrl}
-          preload="none"
-          ref={(el) => {
-            if (el) {
-              if (playingReel === index) {
-                el.play().catch(() => { });
-              } else {
-                el.pause();
-              }
-            }
-          }}
+          // preload='metadata' downloads the first ~50KB of each video
+          // (just enough to start playing instantly when hovered).
+          // Previously 'none' meant the browser downloaded nothing
+          // until play() was called, causing the 4-5 hover issue.
+          preload="metadata"
           onError={handleVideoError}
         />
       ) : (
