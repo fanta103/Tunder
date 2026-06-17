@@ -33,10 +33,6 @@ const TestimonialsSection = dynamic(
   () => import('@/components/thunder/testimonials-section').then((mod) => ({ default: mod.TestimonialsSection })),
   { loading: () => <div className="py-8 sm:py-12" style={{ minHeight: '280px' }} /> }
 );
-const ContactSection = dynamic(
-  () => import('@/components/thunder/contact-section').then((mod) => ({ default: mod.ContactSection })),
-  { loading: () => <div className="py-6 sm:py-8" style={{ minHeight: '400px' }} /> }
-);
 const Chatbot = dynamic(
   () => import('@/components/thunder/chatbot').then((mod) => ({ default: mod.Chatbot })),
   { ssr: false }
@@ -57,15 +53,10 @@ interface HomeClientProps {
 
 export function HomeClient({ dehydratedState }: HomeClientProps) {
   const topRef = useRef<HTMLDivElement>(null);
-  const contactRef = useRef<HTMLDivElement>(null);
   const { adminOpen, setAdminOpen } = useStore();
 
   const scrollToTop = useCallback(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
-
-  const scrollToContact = useCallback(() => {
-    contactRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
   const content = (
@@ -76,7 +67,7 @@ export function HomeClient({ dehydratedState }: HomeClientProps) {
       {/* Navbar */}
       <Navbar
         onHomeClick={scrollToTop}
-        onContactClick={scrollToContact}
+        onContactClick={() => {}}
       />
 
       {/* SEO: Visible H1 for search engines */}
@@ -122,11 +113,6 @@ export function HomeClient({ dehydratedState }: HomeClientProps) {
         {/* Testimonials section */}
         <div className="px-2 sm:px-3 lg:px-4">
           <TestimonialsSection />
-        </div>
-
-        {/* Contact section */}
-        <div ref={contactRef} className="px-2 sm:px-3 lg:px-4">
-          <ContactSection />
         </div>
       </main>
 

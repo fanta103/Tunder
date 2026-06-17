@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Search, ShoppingCart, Menu, X, Home, KeyRound, Gift, Paintbrush, Cpu, PenTool, Phone, Star, Sparkles } from 'lucide-react';
+import { Search, ShoppingCart, Menu, X, Home, KeyRound, Gift, Paintbrush, Cpu, PenTool, Star, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -24,10 +24,9 @@ const navItemConfig = [
   { id: 'homedecor', labelKey: 'nav.homedecor', icon: Paintbrush, href: '/categories/decoration-3d' },
   { id: 'gadgets', labelKey: 'nav.gadgets', icon: Cpu, href: '/categories/gadgets-fidgets' },
   { id: 'custom3d', labelKey: 'nav.custom3d', icon: PenTool, href: '/categories/piece-personnalisee' },
-  { id: 'surmesure', labelKey: 'nav.surmesure', icon: Sparkles, href: '/sur-mesure' },
   { id: 'speciale', labelKey: 'nav.speciale', icon: Gift, href: '/categories/editions-speciales' },
   { id: 'anime', labelKey: 'nav.anime', icon: Star, href: '/categories/figurines-anime-manga' },
-  { id: 'contact', labelKey: 'nav.contact', icon: Phone, href: '#contact' },
+  { id: 'surmesure', labelKey: 'nav.surmesure', icon: Sparkles, href: '/sur-mesure' },
 ];
 
 export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
@@ -119,8 +118,6 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
   const handleNavClick = (id: string) => {
     if (id === 'home') {
       onHomeClick();
-    } else if (id === 'contact') {
-      onContactClick();
     }
     setMobileSidebarOpen(false);
   };
@@ -162,10 +159,6 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
                   if (item.id === 'home' && window.location.pathname === '/') {
                     e.preventDefault();
                     onHomeClick();
-                  }
-                  if (item.id === 'contact' && window.location.pathname === '/') {
-                    e.preventDefault();
-                    onContactClick();
                   }
                 }}
                 className="text-[13px] font-medium text-thunder-dimmed hover:text-thunder-accent px-1.5 xl:px-2 py-1.5 rounded-lg hover:bg-thunder-accent/5 transition-colors whitespace-nowrap"
@@ -293,10 +286,6 @@ export function Navbar({ onHomeClick, onContactClick }: NavbarProps) {
                     if (item.id === 'home' && window.location.pathname === '/') {
                       e.preventDefault();
                       onHomeClick();
-                    }
-                    if (item.id === 'contact' && window.location.pathname === '/') {
-                      e.preventDefault();
-                      onContactClick();
                     }
                     setMobileSidebarOpen(false);
                   }}
