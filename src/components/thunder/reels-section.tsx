@@ -78,10 +78,8 @@ function ReelCard({ reel, index, playingReel, setPlayingReel, t }: ReelCardProps
   }, []);
 
   // Play/pause the video based on the active reel.
-  // Uses useEffect (more reliable than a ref callback) + listens for
-  // 'canplay' so that if the video isn't loaded yet, we wait for it
-  // to be ready and then auto-start playback — no need for the user
-  // to hover 4-5 times before the video starts.
+  // Uses useEffect + listens for 'canplay' so that if the video isn't
+  // loaded yet, we wait for it to be ready and then auto-start playback.
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
@@ -92,23 +90,20 @@ function ReelCard({ reel, index, playingReel, setPlayingReel, t }: ReelCardProps
         video.play().catch(() => { });
       } else {
         // Video not ready yet → wait for 'canplay' then play.
-        // This is the key fix: previously, play() was called once and
-        // if the video wasn't loaded, the error was swallowed silently
-        // and the user had to hover again.
         const onCanPlay = () => {
           video.play().catch(() => { });
           video.removeEventListener('canplay', onCanPlay);
         };
         video.addEventListener('canplay', onCanPlay);
-        // Also force-load the video (in case preload='metadata' didn't
-        // trigger an automatic fetch — e.g. on mobile data saver mode)
+        // Force-load the video
         video.load();
         return () => {
           video.removeEventListener('canplay', onCanPlay);
         };
       }
     } else {
-      // Pause + reset to start so the poster shows again
+      // Pause (but DON'T reset currentTime — that would force a re-buffer
+      // when the user comes back to this reel)
       video.pause();
     }
   }, [playingReel, index]);
@@ -119,23 +114,45 @@ function ReelCard({ reel, index, playingReel, setPlayingReel, t }: ReelCardProps
 
   const posterUrl = reel.img ? getReelPosterUrl(reel.img) : undefined;
 
+  // Click handler — toggles play/pause on the clicked reel.
+  // This is the PRIMARY interaction (more reliable than hover, which
+  // conflicts with the auto-scrolling carousel — see comment below).
+  const handleClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (playingReel === index) {
+      setPlayingReel(null);
+    } else {
+      setPlayingReel(index);
+    }
+  };
+
+  // Double-click → fullscreen
+  const handleDoubleClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const videoEl = videoRef.current;
+    if (videoEl) {
+      if (videoEl.requestFullscreen) {
+        videoEl.requestFullscreen().catch(() => { });
+      } else if ((videoEl as any).webkitRequestFullscreen) {
+        (videoEl as any).webkitRequestFullscreen();
+      }
+    }
+  };
+
   return (
     <div
       ref={cardRef}
       className="reel-card group relative aspect-[9/16] rounded-xl overflow-hidden bg-card cursor-pointer shrink-0 w-[140px] sm:w-[190px] md:w-[220px] lg:w-[260px] xl:w-[290px] snap-start shadow-md hover:shadow-xl transition-shadow animate-fadeIn"
       style={{ animationDelay: `${Math.min(index * 40, 400)}ms` }}
-      onMouseEnter={() => setPlayingReel(index)}
-      onMouseLeave={() => setPlayingReel(null)}
-      onDoubleClick={(e) => {
-        const videoEl = e.currentTarget.querySelector('video');
-        if (videoEl) {
-          if (videoEl.requestFullscreen) {
-            videoEl.requestFullscreen().catch(() => { });
-          } else if ((videoEl as any).webkitRequestFullscreen) {
-            (videoEl as any).webkitRequestFullscreen();
-          }
-        }
-      }}
+      // IMPORTANT: we use onClick as the primary trigger (not onMouseEnter/Leave).
+      // The previous onMouseEnter/Leave implementation had a race condition
+      // with the auto-scrolling carousel: when the carousel auto-scrolled
+      // every 3s, the cursor was no longer "on" the card, so onMouseLeave
+      // fired and paused the video — aborting the in-progress download.
+      // The user had to hover 4-5 times before the video finally had
+      // enough buffer to play. Click is reliable and doesn't conflict.
+      onClick={handleClick}
+      onDoubleClick={handleDoubleClick}
     >
       {hasIntersected ? (
         <video
@@ -143,11 +160,8 @@ function ReelCard({ reel, index, playingReel, setPlayingReel, t }: ReelCardProps
           src={reel.url}
           className="h-full w-full object-contain bg-black"
           loop playsInline
+          muted
           poster={posterUrl}
-          // preload='metadata' downloads the first ~50KB of each video
-          // (just enough to start playing instantly when hovered).
-          // Previously 'none' meant the browser downloaded nothing
-          // until play() was called, causing the 4-5 hover issue.
           preload="metadata"
           onError={handleVideoError}
         />
