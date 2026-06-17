@@ -131,8 +131,12 @@ function ReelCard({ reel, index, playingReel, setPlayingReel, globalMuted, setGl
   // Hover to play (primary interaction)
   const handleMouseEnter = () => setPlayingReel(index);
   const handleMouseLeave = () => {
-    // Only clear if this card is the one currently playing
-    setPlayingReel((prev) => (prev === index ? null : prev));
+    // Only clear if this card is the one currently playing.
+    // Prevents edge cases where onMouseLeave fires on a card that
+    // wasn't the active one (e.g., during fast scrolling between cards).
+    if (playingReel === index) {
+      setPlayingReel(null);
+    }
   };
 
   // Toggle mute on this video (and globally so all future reels respect it)
