@@ -1,6 +1,14 @@
 import type { AgentOptions, AgentResult, ChatLocale, ChatMessage, ChatProduct, GroqMessage } from './types';
 import { buildSystemPrompt, TOOL_DEFINITIONS } from './prompts';
-import { executeTool, isProductQuery, prefetchStoreContext, searchSimilarProductsUI } from './tools';
+import {
+  detectDirectSearchIntent,
+  directSearchIntro,
+  executeTool,
+  isProductQuery,
+  prefetchStoreContext,
+  runDirectSearchIntent,
+  searchSimilarProductsUI,
+} from './tools';
 import { summarizeSimilarProducts } from './summarize';
 import { db } from '@/lib/db';
 
@@ -110,6 +118,24 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult | nul
 
   const lastUser = [...messages].reverse().find((m) => m.role === 'user');
   const lastQuery = lastUser?.content ?? '';
+
+  const directIntent = detectDirectSearchIntent(lastQuery);
+  if (directIntent) {
+    const products = await runDirectSearchIntent(directIntent);
+    const message =
+      products.length > 0
+        ? directSearchIntro(directIntent, locale, products.length)
+        : locale === 'ar'
+          ? 'لم أجد منتجات مطابقة. جرّب صياغة أخرى أو تصفح الكتالوج.'
+          : locale === 'en'
+            ? 'No matching products found. Try another wording or browse the catalog.'
+            : 'Je n’ai pas trouvé de produits correspondants. Reformulez ou parcourez le catalogue.';
+    return {
+      message,
+      usedTools: [`direct_${directIntent.kind}`],
+      products: products.length ? products : undefined,
+    };
+  }
 
   const prefetched = await prefetchStoreContext(lastQuery);
   if (prefetched) {
