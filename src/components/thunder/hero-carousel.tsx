@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useSiteData } from '@/lib/use-data';
 import { useStore } from '@/lib/store';
 import { useI18n, useTDb } from '@/lib/i18n';
-import { optimizeCloudinaryUrl, isCloudinaryUrl, optimizeCloudinaryVideoUrl } from '@/lib/cloudinary';
+import { optimizeCloudinaryUrl, isCloudinaryUrl, optimizeCloudinaryVideoUrl, getVideoPosterUrl } from '@/lib/cloudinary';
 import { getCategorySEOById } from '@/lib/category-seo';
 import type { ProductWithRelations } from '@/lib/use-data';
 
@@ -62,6 +62,8 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   const progressRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [progress, setProgress] = useState(0);
   const isPausedRef = useRef(false);
+  const heroSectionRef = useRef<HTMLElement>(null);
+  const [isOutOfView, setIsOutOfView] = useState(false);
   // Separate video refs for mobile and desktop
   const mobileVideoRefs = useRef<Map<number, HTMLVideoElement>>(new Map());
   const desktopVideoRefs = useRef<Map<number, HTMLVideoElement>>(new Map());
@@ -69,10 +71,6 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
   // Key: `${slideIndex}-${slotIndex}` e.g. "0-0", "0-1", "0-2"
   const [slotIndices, setSlotIndices] = useState<Record<string, number>>({});
   const [activeSlot, setActiveSlot] = useState(0); // which slot (0,1,2) is currently rotating
-  const [mounted, setMounted] = useState(false);
-
-  // Wait for mount to avoid hydration mismatch with video
-  useEffect(() => { setMounted(true); }, []);
 
   // Build category slides with videos + one image per product
   const carouselSlides = useMemo<CategorySlide[]>(() => {
@@ -202,10 +200,11 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
     return () => clearInterval(interval);
   }, [carouselSlides.length, activeSlot]);
 
+
+
   // Video management: play active slide's video, pause others
   // Use both mobile and desktop ref maps
   useEffect(() => {
-    if (!mounted) return;
     const allVideos = new Map<number, HTMLVideoElement[]>();
     mobileVideoRefs.current.forEach((video, idx) => {
       const list = allVideos.get(idx) || [];
@@ -220,8 +219,8 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
 
     allVideos.forEach((videos, idx) => {
       videos.forEach((video) => {
-        if (idx === selectedIndex) {
-          // Only play visible videos (check if element is displayed)
+        if (idx === selectedIndex && !isOutOfView) {
+          // Only play visible videos (check if element is displayed AND section is in view)
           const isHidden = video.offsetParent === null;
           if (isHidden) {
             video.pause();
@@ -233,8 +232,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
             // HAVE_CURRENT_DATA — enough to start playing
             tryPlay();
           } else {
-            // Force load + listen for canplay (faster than waiting for readyState 3)
-            video.load();
+            // Listen for canplay — don't call .load() as it restarts buffering from scratch
             video.addEventListener('canplay', tryPlay, { once: true });
           }
         } else {
@@ -247,7 +245,28 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
         }
       });
     });
-  }, [selectedIndex, mounted]);
+
+    // Start buffering next slide's video so it's ready when the carousel advances
+    const nextSlideIdx = (selectedIndex + 1) % total;
+    const nextVideos = allVideos.get(nextSlideIdx) || [];
+    nextVideos.forEach(v => { v.preload = 'auto'; });
+  }, [selectedIndex, total, isOutOfView]);
+
+  // Pause all videos when hero section scrolls out of view
+  useEffect(() => {
+    const el = heroSectionRef.current;
+    if (!el) return;
+    
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsOutOfView(!entry.isIntersecting);
+      },
+      { threshold: 0 }
+    );
+    
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const scrollPrev = useCallback(() => emblaApi?.scrollPrev(), [emblaApi]);
   const scrollNext = useCallback(() => emblaApi?.scrollNext(), [emblaApi]);
@@ -325,6 +344,7 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
 
   return (
     <div
+      ref={heroSectionRef}
       className="w-full relative overflow-hidden bg-background"
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
@@ -379,11 +399,12 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                               <video
                                 key={`mobile-video-${index}`}
                                 ref={(el) => { if (el) mobileVideoRefs.current.set(index, el); }}
-                                src={mounted ? slide.productVideos[0] : undefined}
+                                src={slide.productVideos[0]}
+                                poster={getVideoPosterUrl(slide.productVideos[0])}
                                 muted
                                 playsInline
                                 loop
-                                preload={index === selectedIndex || index === (selectedIndex + 1) % total ? 'auto' : 'metadata'}
+                                preload={index === selectedIndex ? 'auto' : index === (selectedIndex + 1) % total ? 'metadata' : 'none'}
                                 className="w-full h-full object-cover"
                               />
                               <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4">
@@ -404,11 +425,12 @@ export function HeroCarousel({ onCategoryClick }: HeroCarouselProps) {
                             <video
                               key={`desktop-video-${index}`}
                               ref={(el) => { if (el) desktopVideoRefs.current.set(index, el); }}
-                              src={mounted ? slide.productVideos[0] : undefined}
+                              src={slide.productVideos[0]}
+                              poster={getVideoPosterUrl(slide.productVideos[0])}
                               muted
                               playsInline
                               loop
-                              preload={index === selectedIndex || index === (selectedIndex + 1) % total ? 'auto' : 'metadata'}
+                              preload={index === selectedIndex ? 'auto' : index === (selectedIndex + 1) % total ? 'metadata' : 'none'}
                               className="w-full h-full object-cover"
                             />
                             <div className="absolute top-3 left-3 bg-black/60 backdrop-blur-sm text-white text-[10px] font-semibold px-2.5 py-1 rounded-md flex items-center gap-1.5 z-10">

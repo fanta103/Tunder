@@ -41,7 +41,11 @@ export function ProductCard({ product, priority = false, searchQuery }: ProductC
   const { setSelectedProductId, addToCart, getStock } = useStore();
   const { t } = useI18n();
   const tDb = useTDb();
-  const stock = getStock(product.id);
+  // Use product.stock as initial value to avoid hydration mismatch, then sync with store
+  const [stock, setStock] = useState(product.stock ?? 0);
+  useEffect(() => {
+    setStock(getStock(product.id));
+  }, [product.id, getStock]);
   const isOutOfStock = stock <= 0;
   const hasPromo = product.originalPrice && product.originalPrice > product.price;
   const discount = hasPromo ? Math.round(((product.originalPrice! - product.price) / product.originalPrice!) * 100) : 0;

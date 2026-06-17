@@ -4,6 +4,7 @@ import { HomeClient } from './home-client';
 import Link from 'next/link';
 import { FAQJsonLd } from '@/components/thunder/json-ld';
 import { getCategorySEOById } from '@/lib/category-seo';
+import { optimizeCloudinaryVideoUrl } from '@/lib/cloudinary';
 import { QueryClient, dehydrate } from '@tanstack/react-query';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://thunder3d.vercel.app';
@@ -76,6 +77,7 @@ export default async function Home() {
   // Prefetch critical data server-side and hydrate React Query cache
   // This eliminates client-side API roundtrip for products/categories → no skeleton → no CLS
   const queryClient = new QueryClient();
+  let firstVideoUrl: string | null = null;
 
   try {
     // Fetch products (slim format matching /api/products?slim=1) with colors
@@ -131,6 +133,21 @@ export default async function Home() {
     queryClient.setQueryData(['products'], slimProducts);
     queryClient.setQueryData(['categories'], categoriesDB);
     if (settingsDB) queryClient.setQueryData(['settings'], settingsDB);
+
+    // Find first hero video URL for <link rel="preload"> — starts download during HTML parsing
+    const orderedCats = categoriesDB.filter(c => c.id !== 'all' && c.id !== 'custom3d');
+    for (const cat of orderedCats) {
+      if (firstVideoUrl) break;
+      for (const p of slimProducts) {
+        if (p.cat !== cat.id || firstVideoUrl) continue;
+        for (const m of p.media) {
+          if (m.type === 'video' && m.url) {
+            firstVideoUrl = optimizeCloudinaryVideoUrl(m.url);
+            break;
+          }
+        }
+      }
+    }
   } catch {
     // If DB fails, client will fall back to API fetching (existing behavior)
   }
@@ -149,6 +166,11 @@ export default async function Home() {
 
   return (
     <>
+      {/* Preload first hero video — browser starts fetching during HTML parsing, before React hydrates */}
+      {firstVideoUrl && (
+        <link rel="preload" as="video" href={firstVideoUrl} />
+      )}
+
       {/* Client-side interactive UI with pre-populated data */}
       <HomeClient dehydratedState={dehydratedState} />
 

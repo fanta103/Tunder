@@ -173,6 +173,22 @@ export function optimizeCloudinaryVideoUrl(url: string): string {
 }
 
 /**
+ * Extract the first frame of a Cloudinary video as an optimized poster image.
+ * Returns a lightweight JPEG URL (~10-30KB) for use as a \u003cvideo poster\u003e.
+ * Displays instantly while the actual video buffers, eliminating the black flash.
+ */
+export function getVideoPosterUrl(videoUrl: string): string {
+  if (!videoUrl || !videoUrl.includes('res.cloudinary.com')) return '';
+  const transforms = 'so_0,w_720,c_limit,q_auto,f_auto';
+  return videoUrl
+    .replace(
+      /(res\.cloudinary\.com\/[^/]+\/video\/upload\/)(?:((?:[a-z_]+_[^,/]+,?)+)\/)?(v\d+\/.+)/,
+      `$1${transforms}/$3`
+    )
+    .replace(/\.\w+$/, '.jpg');
+}
+
+/**
  * Generate srcSet for responsive images using Cloudinary
  */
 export function getCloudinarySrcSet(
