@@ -194,15 +194,18 @@ export function PackSpeciale() {
   const [bundlePersonalizedName, setBundlePersonalizedName] = useState('');
 
   const getItemsPerRow = () => {
-    if (typeof window === 'undefined') return 6;
-    const width = window.innerWidth;
+    const width = typeof window !== 'undefined' ? window.innerWidth : 1024;
     if (width >= 1280) return 8;
     if (width >= 1024) return 6;
     if (width >= 768) return 5;
     if (width >= 640) return 4;
     return 3;
   };
-  const [visibleCount, setVisibleCount] = useState(() => getItemsPerRow() * 3);
+  const [visibleCount, setVisibleCount] = useState(18);
+  
+  useEffect(() => {
+    setVisibleCount(getItemsPerRow() * 3);
+  }, []);
 
   const toggleSelect = (id: number) => {
     setSelectedIds(prev => {
