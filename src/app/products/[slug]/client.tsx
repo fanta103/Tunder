@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowLeft, ShoppingCart, Minus, Plus, Check, Star, Truck, Shield, RotateCcw, Share2, Film, MessageCircle, Send, Loader2, PenLine } from 'lucide-react';
+import { ArrowLeft, ShoppingCart, Minus, Plus, Check, Star, Truck, Shield, RotateCcw, Share2, Film, MessageCircle, Send, Loader2, PenLine, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { useI18n, useTDb } from '@/lib/i18n';
 import { getProductModalUrl, getThumbnailUrl, isCloudinaryUrl } from '@/lib/cloudinary';
 import { getCategorySEOById } from '@/lib/category-seo';
+import { useChatStore } from '@/lib/chat-store';
 
 interface ProductColorDB {
   id: number;
@@ -73,6 +74,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
   const { addToCart } = useStore();
   const { t } = useI18n();
   const tDb = useTDb();
+  const openWithSimilar = useChatStore((s) => s.openWithSimilar);
   const [selectedColor, setSelectedColor] = useState<ProductColorDB | null>(
     product.colors?.[0] || null
   );
@@ -431,6 +433,21 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                 <Share2 className="h-5 w-5" />
               </Button>
             </div>
+
+            <Button
+              variant="outline"
+              onClick={() =>
+                openWithSimilar({
+                  slug: product.slug,
+                  name: product.name,
+                  nameAr: product.nameAr,
+                })
+              }
+              className="w-full h-11 gap-2 rounded-xl border-thunder-accent/30 text-thunder-accent hover:bg-thunder-accent/10 hover:text-thunder-accent"
+            >
+              <Sparkles className="h-4 w-4" />
+              {t('chat.askSimilar')}
+            </Button>
 
             {/* Trust badges */}
             <div className="grid grid-cols-3 gap-3 pt-2">
